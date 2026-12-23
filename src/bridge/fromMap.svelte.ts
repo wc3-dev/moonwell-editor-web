@@ -2,6 +2,7 @@ import { SvelteMap } from "svelte/reactivity";
 import type { Shell } from "../controls/index.ts";
 import { errorText } from "./bridge.ts";
 import type { MapInfo } from "./index.ts";
+import { keepSame } from "./keepSame.ts";
 
 /** An answer, and which state of the map it was asked for: the versions of the parts it comes from. */
 type Kept<Answer> = { map: MapInfo; version: string; answer: Answer | null; problem: string };
@@ -78,6 +79,15 @@ export class FromMap<Args extends object, Answer> {
   }
 
   #keep(key: string, kept: Kept<Answer>): void {
+    const old = this.#kept.get(key);
+    if (old && old.map === kept.map && kept.answer !== null) {
+      kept.answer = keepSame(old.answer, kept.answer);
+      if (kept.answer === old.answer) {
+        // What shows it has nothing to draw anew.
+        old.version = kept.version;
+        return;
+      }
+    }
     this.#kept.delete(key);
     this.#kept.set(key, kept);
     for (const oldest of this.#kept.keys()) {

@@ -105,6 +105,22 @@ describe("an answer from the map", () => {
     expect(asked).toHaveLength(2);
   });
 
+  it("that is as it was is not drawn anew, nor asked for again", async () => {
+    await settle();
+    answers[0]?.("one");
+    await settle();
+    for (const version of [2, 3]) {
+      changeTo(version);
+      await settle();
+      answers[version - 1]?.("one");
+      await settle();
+    }
+    expect(texts.get({ id: "hfoo" })).toBe("one");
+    await settle();
+    expect(asked).toHaveLength(3);
+    expect(shown).toEqual([null, "one"]);
+  });
+
   it("does not show in another map, even at the same version", async () => {
     await settle();
     answers[0]?.("one");
