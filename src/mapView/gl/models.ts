@@ -217,10 +217,11 @@ export class ModelLayer {
     for (const batch of batches) this.give(batch);
   }
 
-  /** Whether any loaded model plays an animation or gives off particles, so the view must be drawn again each frame. */
-  get moving(): boolean {
+  /** Whether any loaded model of the batches `shown` plays an animation or gives off particles, so the view must be drawn again each frame. */
+  moves(shown: (batch: Batch) => boolean): boolean {
     return this.loaded.some(
-      ({ stored, emitters }) => stored.model.animation.frames > 1 || emitters.length > 0,
+      ({ batch, stored, emitters }) =>
+        shown(batch) && (stored.model.animation.frames > 1 || emitters.length > 0),
     );
   }
 

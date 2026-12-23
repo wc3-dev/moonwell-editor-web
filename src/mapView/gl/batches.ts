@@ -1,12 +1,19 @@
 /**
  * The copies of each model the view draws together (an instanced draw): a placed thing's place, tint, team colour and
- * number, or a cliff's tile and level. Each copy is `instanceFloats` numbers: its matrix (16, in columns), its tint
- * (3), its team colour (3) and its number (1). A cliff has no team and cannot be picked: it has the bottom left corner
- * of the block of the dark it takes its shade from (see dark.ts) and its place among its model's copies instead.
+ * number, a cliff's tile and level, or a piece of shore. Each copy is `instanceFloats` numbers: its matrix (16, in columns),
+ * its tint (3), its team colour (3) and its number (1). A cliff has no team and cannot be picked: it has the bottom left
+ * corner of the block of the dark it takes its shade from (see dark.ts) and its place among its model's copies instead.
  */
 import { mat4 } from "gl-matrix";
-import { groundRules, type PlacedThing, type Scene, type ThingKind } from "../../bridge/index.ts";
+import {
+  groundRules,
+  type PlacedThing,
+  type Scene,
+  type ShoreLook,
+  type ThingKind,
+} from "../../bridge/index.ts";
 import type { ModelLink, Pose } from "../model/model.ts";
+import type { ShorePiece } from "../shore.ts";
 import { rgb, teamColor } from "./color.ts";
 import { blockTiles } from "./dark.ts";
 
@@ -28,7 +35,7 @@ export type Batch = {
   pose: Pose;
   /** Whether Classic's model is drawn whatever the mode (see models.ts). */
   classic: boolean;
-  /** What the copies are, for the view's layers; null for cliffs. */
+  /** What the copies are, for the view's layers; null for the terrain's own, cliffs and shore. */
   kind: ThingKind | null;
   instances: Float32Array;
   count: number;
@@ -95,6 +102,41 @@ export function cliffBatches(scene: Scene): Batch[] {
       instances,
       count: pieces.length,
       numbers: pieces.map(() => 0),
+    };
+  });
+}
+
+/** The models along the water's shore, a batch per model; none for water without them. */
+export function shoreBatches(shore: ShoreLook | null, pieces: readonly ShorePiece[]): Batch[] {
+  if (!shore) return [];
+  const groups = new Map<string, ShorePiece[]>();
+  for (const piece of pieces) {
+    const model = shore[piece.kind];
+    const group = groups.get(model);
+    if (group) group.push(piece);
+    else groups.set(model, [piece]);
+  }
+  return [...groups].map(([model, group]) => {
+    const instances = new Float32Array(group.length * instanceFloats);
+    group.forEach(({ x, y, z, turns }, index) => {
+      const matrix = mat4.fromTranslation(mat4.create(), [x, y, z]);
+      mat4.rotateZ(matrix, matrix, (turns * Math.PI) / 2);
+      // By its tile, so that a piece's particles keep their places whatever others there are.
+      const tile = (at: number) => Math.floor(at / tileSize) & 1023;
+      write(instances, index, matrix, 0xffffff, [0, 0, 0], tile(x) * 1024 + tile(y));
+    });
+    return {
+      key: `shore|${model}`,
+      model,
+      texture: null,
+      cliff: false,
+      variation: 0,
+      pose: [],
+      classic: false,
+      kind: null,
+      instances,
+      count: group.length,
+      numbers: group.map(() => 0),
     };
   });
 }

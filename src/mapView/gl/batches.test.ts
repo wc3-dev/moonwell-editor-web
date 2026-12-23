@@ -1,6 +1,7 @@
 import { mat4, vec3 } from "gl-matrix";
 import { describe, expect, it } from "vitest";
 import { type PlacedThing, playerRules, type Scene } from "../../bridge/index.ts";
+import type { ShorePiece } from "../shore.ts";
 import { footman } from "../testing.ts";
 import {
   byModel,
@@ -9,6 +10,7 @@ import {
   instanceMatrix,
   linkedBatch,
   markerColor,
+  shoreBatches,
   thingBatches,
 } from "./batches.ts";
 import { rgb } from "./color.ts";
@@ -65,6 +67,45 @@ describe("cliffBatches", () => {
     const east = at(batch?.instances ?? new Float32Array(), 0, [1, 0, 0]);
     expect(east[0]).toBeCloseTo(-768, 5);
     expect(east[1]).toBeCloseTo(-129, 5);
+  });
+});
+
+describe("shoreBatches", () => {
+  const shore = { straight: "Shoreline0.mdx", inside: "Inside0.mdx", outside: "Outside0.mdx" };
+  const pieces: ShorePiece[] = [
+    { kind: "straight", x: 64, y: -192, z: 30, turns: 1 },
+    { kind: "outside", x: 192, y: -192, z: 20, turns: 0 },
+    { kind: "straight", x: 320, y: -192, z: 10, turns: 2 },
+  ];
+
+  it("stands each piece where its shore runs, turned to the left by its quarters", () => {
+    const [straight, outside, ...more] = shoreBatches(shore, pieces);
+    expect(more).toEqual([]);
+    expect(straight).toMatchObject({ model: shore.straight, count: 2, cliff: false, kind: null });
+    expect(outside).toMatchObject({ model: shore.outside, count: 1 });
+    const floats = straight?.instances ?? new Float32Array();
+    const east = at(floats, 0, [50, 0, 5]);
+    expect(east[0]).toBeCloseTo(64);
+    expect(east[1]).toBeCloseTo(-142);
+    expect(east[2]).toBeCloseTo(35);
+    expect(at(floats, 1, [50, 0, 5])[0]).toBeCloseTo(270);
+  });
+
+  it("numbers a piece by its tile, so that its particles keep their places whatever others there are", () => {
+    const number = (list: ShorePiece[], copy: number) =>
+      shoreBatches(shore, list)[0]?.instances[copy * instanceFloats + 22];
+    expect(number(pieces, 1)).toBe(number(pieces.slice(2), 0));
+    expect(number(pieces, 1)).not.toBe(number(pieces, 0));
+    expect(number(pieces, 0)).toBeGreaterThanOrEqual(0);
+  });
+
+  it("puts the pieces together that have one model (Outland's)", () => {
+    const one = { straight: "Abyss0.mdx", inside: "Abyss0.mdx", outside: "Abyss0.mdx" };
+    expect(shoreBatches(one, pieces).map(({ count }) => count)).toEqual([3]);
+  });
+
+  it("is nothing where the water has no such models", () => {
+    expect(shoreBatches(null, pieces)).toEqual([]);
   });
 });
 

@@ -86,6 +86,10 @@ export type MapEmitter = {
   /** When in a round each of its particles is born, and how long a round is, in seconds. */
   births: Float32Array;
   round: number;
+  /** Whether its rounds are apart from its model's loop, so that each copy's begin at a time of their own. */
+  apart: boolean;
+  /** How likely each of its rounds is to come; 1 for one that always gives. */
+  chance: number;
   /** The place of its look (see `lookOfEmitter`) among the model's. */
   look: number;
   /** How far from its model's origin a particle gets. */
@@ -117,6 +121,11 @@ function rateAt({ EmissionRate, Visibility }: ParsedEmitter, moment: Moment): nu
   return numberAt(Visibility, moment, 1) > 0 ? numberAt(EmissionRate, moment, 0) * given : 0;
 }
 
+/** Whether an emitter always gives as many particles, whatever moment of its model's loop it is. */
+function isEven({ EmissionRate, Visibility, Squirt }: ParsedEmitter, start: Moment): boolean {
+  return !changes(EmissionRate, start) && !changes(Visibility, start) && !Squirt;
+}
+
 /**
  * When an emitter gives off its particles, in seconds, and how long it takes until it does so again: evenly for one that
  * always gives as many, else as its rate has it over the loop, or in bursts at its rate's keys. `period` is how long the view
@@ -129,9 +138,7 @@ export function birthsOf(
 ): { births: Float32Array; round: number } {
   const life = emitter.LifeSpan ?? 0;
   const start = momentIn(loop, 0);
-  const varies =
-    changes(emitter.EmissionRate, start) || changes(emitter.Visibility, start) || emitter.Squirt;
-  if (!varies) {
+  if (isEven(emitter, start)) {
     const rate = rateAt(emitter, start);
     if (rate <= 0 || life <= 0) return { births: new Float32Array(), round: 1 };
     const count = Math.min(Math.max(Math.ceil(rate * life), 1), mostBirths);
@@ -327,6 +334,8 @@ export function emittersOf(
         middle: three(emitter.PivotPoint, 0),
         births,
         round,
+        apart: isEven(emitter, momentIn(loop, 0)),
+        chance: 1,
         look: place(look),
         reach: reachOf(emitter, stands, sizes),
       },

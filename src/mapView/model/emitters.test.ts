@@ -143,6 +143,12 @@ describe("emittersOf", () => {
     expect(found[0]?.reach).toBeCloseTo(50 + 5 + 150 + 4 + 30, 5);
   });
 
+  it("goes by its model's loop only where what it gives changes with that", () => {
+    expect(read().found[0]?.apart).toBe(true);
+    const seldom = read({ Visibility: keyed([1000, 0], [2000, 1]) });
+    expect(seldom.found[0]?.apart).toBe(false);
+  });
+
   it("has its turn by where its file has it, however it moves", () => {
     const Translation = { LineType: 0, Keys: [{ Frame: 1000, Vector: [0, 0, 100] }] };
     const moved = {

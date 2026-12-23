@@ -63,6 +63,8 @@ uniform int frames;
 uniform float rate;
 uniform float time;
 uniform vec2 rounds; // how many have gone by, and how long one is
+uniform float chance; // how likely each is to come
+uniform bool apart;
 uniform uint emitter;
 uniform sampler2D births; // when in a round each is born, in order
 uniform bool lies;
@@ -111,7 +113,9 @@ void main() {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   // Each copy starts at its own point of the loop, as its model does (modelShader.ts).
   float ahead = fract(number * 0.618034) * float(frames) / rate;
-  float gone = rounds.x + ahead / rounds.y;
+  uint own = mixed(uint(number + 0.5) * 64u + emitter);
+  state = own;
+  float gone = rounds.x + (apart ? random() : ahead / rounds.y);
   float turn = floor(gone);
   float since = (gone - turn) * rounds.y;
   // The newest come first, so the oldest lie over them (seen in 3.0.1 on the plague's cloud): from the last one born in this
@@ -128,7 +132,10 @@ void main() {
   float age = since - texelFetch(births, ivec2(place, 0), 0).r + (place >= next ? rounds.y : 0.0);
   float life = lifeMiddleTail.x;
   if (age >= life) return;
-  state = mixed(uint(number + 0.5) * 64u + emitter) ^ mixed((uint(int(turn)) & ${mostTurns - 1}u) * 2048u + uint(place));
+  uint first = (uint(int(turn)) & ${mostTurns - 1}u) * 2048u;
+  state = own ^ mixed(first + 2047u);
+  if (chance < 1.0 && random() >= chance) return;
+  state = own ^ mixed(first + uint(place));
 
   float now = (time + ahead) * rate;
   float born = now - age * rate;
@@ -223,7 +230,8 @@ void main() {
   }
   vec3 rgb = texel.rgb * (pbr ? linearOf(vColor.rgb) : vColor.rgb);
   if (pbr && !unshaded) rgb = litRough(rgb, vec3(0.0, 0.0, 1.0), vWorld);
-  if (pbr) rgb = thingOutside(rgb, vWorld);
+  // Classic darkens those of the shore outside the playable area, as its water (measured in 3.0.1).
+  rgb = pbr ? thingOutside(rgb, vWorld) : rgb * (1.0 - 0.87 * darkAt(vWorld).y);
   // What multiplies fades to no change.
   if (blend == ${blends.modulate}) rgb = mix(vec3(1.0), rgb, alpha);
   if (blend == ${blends.modulate2x}) rgb = mix(vec3(0.5), rgb, alpha);
@@ -277,6 +285,8 @@ export class ParticlePass {
         "rate",
         "time",
         "rounds",
+        "chance",
+        "apart",
         "emitter",
         "lies",
         "line",
@@ -337,7 +347,7 @@ export class ParticlePass {
   /** Draws the particles of an emitter for `copies` of its model. */
   draw({ emitter, index, vao, count, picture, births }: DrawnEmitter, copies: number): void {
     const { gl, uniforms } = this;
-    const { texture, round, life, midlife, tailLength, effect } = emitter;
+    const { texture, round, chance, apart, life, midlife, tailLength, effect } = emitter;
     const named = { [teamColorId]: paints.team, [teamGlowId]: paints.glow }[texture.name];
     const paint = effect?.team ? paints.glow : named;
     gl.bindVertexArray(vao);
@@ -347,6 +357,8 @@ export class ParticlePass {
     gl.bindTexture(gl.TEXTURE_2D, births);
     gl.uniform1i(uniforms.look ?? null, emitter.look);
     gl.uniform2f(uniforms.rounds ?? null, (this.time / round) % mostTurns, round);
+    gl.uniform1f(uniforms.chance ?? null, chance);
+    gl.uniform1i(uniforms.apart ?? null, apart ? 1 : 0);
     gl.uniform1ui(uniforms.emitter ?? null, index);
     gl.uniform1i(uniforms.lies ?? null, emitter.flat ? 1 : 0);
     gl.uniform1i(uniforms.line ?? null, emitter.line ? 1 : 0);

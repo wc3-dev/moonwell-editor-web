@@ -16,12 +16,21 @@ import {
   sampleAnimation,
 } from "./animation.ts";
 import { withEffects } from "./effects.ts";
-import { emittersOf, emitterTexels, givesIn, keyedOf, type MapEmitter } from "./emitters.ts";
+import {
+  emittersOf,
+  emitterTexels,
+  givesIn,
+  keyedOf,
+  type MapEmitter,
+  type ParsedEmitter,
+} from "./emitters.ts";
 import { blends, type LayerTexture, layersOf, type ModelLayer, textureAt } from "./layers.ts";
 import {
   BoneSets,
+  isStand,
   type ParsedGeoset,
   type ParsedModel,
+  type ParsedSequence,
   readMdx,
   sequenceFor,
   skinOf,
@@ -192,7 +201,7 @@ function isUnseen(model: ParsedModel, moment: Moment): boolean {
 }
 
 /** The sequence a pose plays, if its model has any, and whether it is the one a thing dies in. */
-type Played = { sequence: ParsedModel["Sequences"][number] | undefined; dead: boolean };
+type Played = { sequence: ParsedSequence | undefined; dead: boolean };
 
 function playedIn(model: ParsedModel, pose: Pose): Played {
   const names = model.Sequences.map((sequence) => sequence.Name);
@@ -213,6 +222,45 @@ function loopOf(model: ParsedModel, pose: Pose, { sequence, dead }: Played): Loo
   const unseenAt = (loop: Loop) => isUnseen(model, momentIn(loop, 0));
   const builds = sequence?.NonLooping === true && unseenAt(loop) && !unseenAt(ended);
   return dead || builds ? ended : loop;
+}
+
+/**
+ * How often the game plays a stand that has a rarity instead of the one without (measured in 3.0.1 on the shoreline's splash, whose
+ * rarity is 3: 81 of them in 15 pictures of 131 pieces of shore).
+ */
+const rarely = 0.09;
+
+// What a model of emitters alone gives off besides `usual` in its rarer stands, which the game plays now and then between the
+// others, as the shoreline's splash (seen in 3.0.1): a round of each is all of its stand.
+function rareEmitters(
+  model: ParsedModel,
+  { sequence, dead }: Played,
+  usual: readonly ParsedEmitter[],
+  place: Parameters<typeof emittersOf>[3],
+): MapEmitter[] {
+  if (model.Geosets.length > 0 || !sequence || dead) return [];
+  const lengthOf = ({ Interval }: ParsedSequence) => (Interval[1] ?? 0) - (Interval[0] ?? 0);
+  const rare = model.Sequences.filter(({ Name, Rarity = 0 }) => Rarity > 0 && isStand(Name));
+  return rare.flatMap((other) => {
+    const [from = 0, to = 0] = Array.from(other.Interval);
+    const globals = Array.from(model.GlobalSequences ?? []);
+    const loop = { from, to, hold: null, globals, length: lengthOf(other) };
+    const start = momentIn(loop, 0);
+    const own = (model.ParticleEmitters2 ?? []).filter(
+      (emitter) => !usual.includes(emitter) && givesIn(emitter, start),
+    );
+    const every = (lengthOf(sequence) * (1 - rarely) + lengthOf(other) * rarely) / 1000;
+    return emittersOf(
+      { ...model, ParticleEmitters2: own },
+      loop,
+      lengthOf(other) / 1000,
+      place,
+    ).map((emitter) => ({
+      ...emitter,
+      apart: true,
+      chance: Math.min((rarely * emitter.round) / every, 1),
+    }));
+  });
 }
 
 // The models that a model's attachments bring along as a loop starts.
@@ -294,12 +342,11 @@ export function mapModel(file: ParsedModel, pose: Pose = []): MapModel {
   loop.length = loopLength(loop.hold === null ? loop.to - loop.from : 0, plays, rounds);
 
   const { frames, rate } = framesOf(loop);
-  const emitters = emittersOf(
-    { ...model, ParticleEmitters2: giving },
-    loop,
-    frames / rate,
-    (look) => place(look, emitterTexels),
-  );
+  const putLook = (look: Look) => place(look, emitterTexels);
+  const emitters = [
+    ...emittersOf({ ...model, ParticleEmitters2: giving }, loop, frames / rate, putLook),
+    ...rareEmitters(model, played, giving, putLook),
+  ];
 
   const sampled: Sampled = {
     loop,

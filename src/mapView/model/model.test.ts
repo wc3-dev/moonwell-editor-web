@@ -346,6 +346,33 @@ describe("a model's emitters", () => {
     expect(mapModel(smoking({ Visibility }), "death").emitters).toHaveLength(1);
   });
 
+  it("come now and then where a model of nothing else has them only in a rarer stand (the shoreline's splash)", () => {
+    const Sequences = [
+      { Name: "Stand 2", Interval: [3600, 5900], Rarity: 0 },
+      { Name: "Stand 3", Interval: [14600, 18400], Rarity: 3 },
+      { Name: "Death", Interval: [20000, 21000], Rarity: 3 },
+    ];
+    const Visibility = track([3600, [0]], [14600, [0]], [15400, [1]], [15600, [0]], [20000, [1]]);
+    const shore = {
+      Sequences,
+      Geosets: [],
+      ParticleEmitters2: [gives(), gives({ Visibility: { ...Visibility, LineType: 0 } })],
+    };
+    const { emitters } = mapModel(parsed(shore));
+    expect(emitters).toHaveLength(2);
+    const [foam, splash] = emitters;
+    expect(foam?.chance).toBe(1);
+    // A round of the splash is all of its stand; it comes in it once, for a fifth of a second.
+    expect(splash?.round).toBeCloseTo(3.8);
+    expect(splash?.births[0]).toBeGreaterThanOrEqual(0.8);
+    expect(splash?.births.at(-1)).toBeLessThanOrEqual(1);
+    expect(splash?.chance).toBeGreaterThan(0.05);
+    expect(splash?.chance).toBeLessThan(0.3);
+    expect(splash?.apart).toBe(true);
+    // One that shows something else keeps to the stand it plays.
+    expect(mapModel(parsed({ ...shore, Geosets: [triangle] })).emitters).toHaveLength(1);
+  });
+
   it("give off nothing more once their pose has ended, but what they always do", () => {
     const EmissionRate = track([2000, [40]], [3000, [0]]);
     expect(mapModel(smoking({ EmissionRate }), "death").emitters).toEqual([]);

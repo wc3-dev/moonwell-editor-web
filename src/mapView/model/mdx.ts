@@ -27,9 +27,20 @@ export type ParsedGeoset = {
   MaximumExtent?: ArrayLike<number>;
 };
 
+/** Whether an animation is one a thing stands in, by its name. */
+export const isStand = (name: string): boolean => wordsOf(name).includes("stand");
+
+/** An animation of a model: from which to which of its frames it goes; the greater its rarity, the seldomer it is played. */
+export type ParsedSequence = {
+  Name: string;
+  Interval: ArrayLike<number>;
+  NonLooping?: boolean;
+  Rarity?: number;
+};
+
 /** A model as war3-model parses it, in what the view reads of it. */
 export type ParsedModel = {
-  Sequences: readonly { Name: string; Interval: ArrayLike<number>; NonLooping?: boolean }[];
+  Sequences: readonly ParsedSequence[];
   GlobalSequences?: ArrayLike<number>;
   Textures: readonly ParsedTexture[];
   Materials: readonly { PriorityPlane?: number; Layers: readonly ParsedLayer[] }[];
