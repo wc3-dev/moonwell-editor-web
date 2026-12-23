@@ -187,6 +187,39 @@ const fire = (
   ];
 };
 
+/** A fire as Reforged has it: large curls of flame that stay low, a light round them and embers. */
+const blaze = (
+  colors: readonly [Color, Color, Color],
+  { size, strength, up = 0, embers = 8, flying = 80 }: Fire,
+): readonly Part[] => [
+  glow(colors[1], 0.35 * strength, 110 * size, 24 * size + up),
+  {
+    picture: "v/fadefire8x8",
+    grid: [8, 8],
+    color: colors,
+    alpha: 17 * strength,
+    size: [34 * size, 52 * size, 50 * size],
+    up: 10 * size + up,
+    life: 1.4,
+    count: 13,
+    around: 50 * size,
+    speed: 60 * size,
+    spread: 20,
+  },
+  {
+    ...embered,
+    color: colors[0],
+    alpha: 3,
+    size: [4, 5, 3],
+    up,
+    life: 1.2,
+    count: embers,
+    around: 60 * size,
+    speed: flying * size,
+    spread: 25,
+  },
+];
+
 /** A wall of rays that stands along the model's y axis, `wide` from end to end, with sparks at its foot. */
 const wall = (wide: number, alpha: number): readonly Part[] => [
   {
@@ -393,19 +426,19 @@ const fires: Record<string, readonly Part[]> = {
   firerocksmall: fire(embers, { size: 0.6, strength: 1, up: 10, embers: 6 }),
   townburningfireemitter: fire(
     [
-      [1, 0.52, 0.08],
-      [1, 0.3, 0],
-      [1, 0.08, 0],
+      [0.95, 0.46, 0.04],
+      [0.85, 0.26, 0],
+      [0.4, 0.04, 0],
     ],
-    { size: 1.4, strength: 0.9, covers: true },
+    { size: 1.4, strength: 1.4, covers: true },
   ),
   townburningfireemitterblue: fire(
     [
-      [0.2, 0.75, 1],
-      [0, 0.45, 1],
-      [0, 0, 1],
+      [0.12, 0.6, 0.95],
+      [0, 0.34, 0.88],
+      [0, 0.03, 0.4],
     ],
-    { size: 1.4, strength: 0.75, covers: true },
+    { size: 1.4, strength: 1.3, covers: true },
   ),
   townburningfireemittergreen: fire(
     [
@@ -945,9 +978,9 @@ const things: Record<string, readonly Part[]> = {
 
 /** The colours of Reforged's largest fires, paler than `embers`. */
 const paler: readonly [Color, Color, Color] = [
-  [1, 0.72, 0.4],
-  [1, 0.52, 0.22],
-  [1, 0.3, 0.1],
+  [1, 0.47, 0.18],
+  [1, 0.37, 0.11],
+  [0.85, 0.13, 0.04],
 ];
 
 /** What only Reforged's models have, or have otherwise. */
@@ -955,24 +988,27 @@ const reforged: Record<string, readonly Part[]> = {
   fire_brazier: torch([1, 0.5, 0.2], [1, 0.58, 0.2], [1, 0.7, 0.35], 0.8),
   fire_brazier_green: torch([0.5, 1, 0.5], [0.6, 1, 0.58], [0.75, 1, 0.75], 0.5),
   fire_brazier_purple: torch([0.8, 0.42, 1], [0.85, 0.47, 1], [0.95, 0.65, 1], 0.7),
-  firepit: fire(paler, { size: 0.45, strength: 4, up: 8, embers: 3 }),
-  brazier: fire(paler, { size: 1.25, strength: 2.3, embers: 5 }),
-  townburningfireemitter: fire(
-    [
-      [1, 0.75, 0.42],
-      [1, 0.58, 0.2],
-      [1, 0.35, 0.08],
-    ],
-    { size: 1.4, strength: 2.1, covers: true },
-  ),
-  townburningfireemitterblue: fire(
-    [
-      [0.5, 0.96, 1],
-      [0.35, 0.88, 1],
-      [0.15, 0.65, 1],
-    ],
-    { size: 1.4, strength: 1.2, covers: true },
-  ),
+  building_fire_large: blaze(paler, { size: 0.75, strength: 0.9 }),
+  building_fire_medium: blaze(paler, { size: 0.6, strength: 0.4, up: 14, embers: 4 }),
+  building_fire_small: blaze(paler, { size: 0.4, strength: 0.6, embers: 4 }),
+  firerocksmall: blaze(paler, { size: 0.65, strength: 0.6, up: 10, embers: 6 }),
+  firepit: blaze(paler, { size: 0.55, strength: 0.9, up: 8, embers: 3 }),
+  brazier: blaze(paler, { size: 1.2, strength: 1.2, embers: 6 }),
+  townburningfireemitter: [
+    ...blaze(paler, { size: 1.45, strength: 1 }),
+    smoke([0.35, 0.22, 0.1], 0.3, 70, 150, { up: 60 }),
+  ],
+  townburningfireemitterblue: [
+    ...blaze(
+      [
+        [0.25, 0.9, 0.95],
+        [0.16, 0.78, 0.82],
+        [0.08, 0.45, 0.5],
+      ],
+      { size: 1.45, strength: 0.6 },
+    ),
+    smoke([0.2, 0.3, 0.34], 0.3, 70, 150, { up: 60 }),
+  ],
   farm_smoke: [smoke([0.55, 0.52, 0.5], 0.3, 22, 60)],
   warwagon_idle: [smoke([0.4, 0.25, 0.15], 0.35, 16, 36)],
   darksmokeranger: [smoke([0.06, 0.02, 0.02], 0.35, 60, 30, { count: 5, around: 60 })],
