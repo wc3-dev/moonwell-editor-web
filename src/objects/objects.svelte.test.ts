@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { connect } from "../bridge/index.ts";
+import { connect, type NewValue } from "../bridge/index.ts";
 import { answered, FakeCore, mapAt, refused } from "../bridge/testing.ts";
 import type { OpenMap, Place } from "../controls/index.ts";
 import { fieldOf } from "../fields/testing.ts";
@@ -33,8 +33,9 @@ const shows = (text: string) => vi.waitFor(() => expect(shown()).toBe(text));
 beforeEach(() => {
   life = "420";
   core = new FakeCore(({ command, args }) => {
-    const { id, value } = args as { id: string; value: string };
-    if (command === "objects.set" && value !== "lots") {
+    const { id, values } = args as { id: string; values?: NewValue[] };
+    const value = values?.[0]?.value;
+    if (command === "objects.set" && value && value !== "lots") {
       life = value;
       map = { info: map.info, state: open("", 2).state };
       return answered();

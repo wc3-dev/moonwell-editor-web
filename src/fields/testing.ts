@@ -20,6 +20,8 @@ export function fieldOf(given: Partial<FieldView> & { id: string }): FieldView {
     meta: null,
     data: 0,
     maxLength: null,
+    fileNames: null,
+    baseFileNames: null,
     ...given,
   };
 }

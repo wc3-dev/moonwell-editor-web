@@ -56,6 +56,7 @@ function compare(a: string, b: string): number {
 /** A field as the graphics mode shows it: some standard values, such as the Priest's icon, are the mode's own. */
 export function inMode(field: FieldView): FieldView {
   const own = field.modes?.[settings.graphicsMode];
-  if (own === undefined) return field;
-  return field.changed ? { ...field, base: own } : { ...field, value: own, base: own };
+  if (!own) return field;
+  const standard = { ...field, base: own.value, baseFileNames: own.fileNames };
+  return field.changed ? standard : { ...standard, value: own.value, fileNames: own.fileNames };
 }

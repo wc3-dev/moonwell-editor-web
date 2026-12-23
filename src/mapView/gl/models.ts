@@ -26,7 +26,7 @@ import { modelReach, radiiOf, reliefReach } from "./culling.ts";
 import type { Lighting } from "./lighting.ts";
 import { bitsOf, type Drawn, type DrawnLayer, ModelPass, textureAt } from "./modelPass.ts";
 import { normalsAcross } from "./modelShader.ts";
-import { ModelStore, type StoredModel } from "./modelStore.ts";
+import { type Files, ModelStore, type StoredModel } from "./modelStore.ts";
 import { type DrawnEmitter, ParticlePass } from "./particles.ts";
 import type { Standing } from "./posed.ts";
 import { floatTexture, plainTexture } from "./program.ts";
@@ -132,14 +132,14 @@ export class ModelLayer {
   constructor(
     private readonly gl: WebGL2RenderingContext,
     private readonly terrain: Terrain,
-    url: (path: string, classic?: boolean) => string,
+    files: Files,
     private readonly changed: () => void,
     private readonly failed: (batch: Batch) => void,
     mode: GraphicsMode,
   ) {
     this.pbr = mode !== "sd";
     this.pass = new ModelPass(gl);
-    this.store = new ModelStore(gl, url, mode);
+    this.store = new ModelStore(gl, files, mode);
     this.eye = new Sight(gl);
     this.sun = this.pbr ? { sight: new Sight(gl), pass: new CastPass(gl) } : null;
     this.relief = {

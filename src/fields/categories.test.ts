@@ -41,21 +41,34 @@ describe("a field whose standard value the graphics modes have their own of", ()
     id: "uico",
     value: "BTNPriest.blp",
     base: "BTNPriest.blp",
-    modes: { de: "BTNPriestV1.blp" },
+    fileNames: "Priest",
+    baseFileNames: "Priest",
+    modes: { de: { value: "BTNPriestV1.blp", fileNames: "Priest, Healer" } },
   });
 
-  it("shows the mode's", () => {
-    expect(inMode(icon)).toMatchObject({ value: "BTNPriestV1.blp", base: "BTNPriestV1.blp" });
+  it("shows the mode's, by World Editor's names for it", () => {
+    expect(inMode(icon)).toMatchObject({
+      value: "BTNPriestV1.blp",
+      base: "BTNPriestV1.blp",
+      fileNames: "Priest, Healer",
+      baseFileNames: "Priest, Healer",
+    });
   });
 
   it("shows the map's when the map changes it", () => {
-    const changed = { ...icon, value: "BTNOwn.blp", changed: true };
-    expect(inMode(changed)).toMatchObject({ value: "BTNOwn.blp", base: "BTNPriestV1.blp" });
+    const changed = { ...icon, value: "BTNOwn.blp", fileNames: null, changed: true };
+    expect(inMode(changed)).toMatchObject({
+      value: "BTNOwn.blp",
+      base: "BTNPriestV1.blp",
+      fileNames: null,
+      baseFileNames: "Priest, Healer",
+    });
   });
 
   it("is itself where the modes agree", () => {
     const life = fieldOf({ id: "uhpm", value: "420" });
     expect(inMode(life)).toBe(life);
-    expect(inMode({ ...icon, modes: { sd: "BTNPriest.blp" } }).value).toBe("BTNPriest.blp");
+    const others = { sd: { value: "BTNOld.blp", fileNames: null } };
+    expect(inMode({ ...icon, modes: others }).value).toBe("BTNPriest.blp");
   });
 });

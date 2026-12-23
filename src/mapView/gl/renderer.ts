@@ -152,8 +152,8 @@ export class MapRenderer {
     this.marks = new MarksLayer(gl, terrain, scene.regions, scene.cameras, scene.bounds);
     this.pathing = new PathingTexture(gl);
     this.pick = new PickPass(gl);
-    this.terrainModels = new ModelLayer(gl, terrain, asks.file, asks.redraw, () => {}, scene.mode);
-    this.things = new ModelLayer(gl, terrain, asks.file, asks.redraw, this.isBare, scene.mode);
+    this.terrainModels = new ModelLayer(gl, terrain, asks, asks.redraw, () => {}, scene.mode);
+    this.things = new ModelLayer(gl, terrain, asks, asks.redraw, this.isBare, scene.mode);
     // HD and Definitive Edition show no foam (seen in 3.0.1).
     const shore = pbr ? [] : shoreBatches(scene.water.shore, shorePieces(terrain));
     this.terrainModels.replace([...cliffBatches(scene), ...shore]);

@@ -95,6 +95,10 @@ its bones are in each frame, how its layers look and what its emitters give off 
 of it, with `modelStore.ts` for what is on the card, `modelPass.ts` for the geosets, `castPass.ts` for their shadows and
 `particles.ts` for the particles. Nothing is kept of a particle between frames: the clock says where each one is.
 
+`ModelView` (`mapView/modelView.ts`) shows one model by itself on a small canvas, for the pages that let the user pick or look at
+one. It draws with the same `ModelLayer`, so a model looks as it does on the map. A page may have only so many WebGL contexts:
+`attach` gives a function that hands the context back, and it is to be called when the preview goes.
+
 The effects of Reforged and Definitive Edition (fires, runes, glows) are files of another program, PopcornFX, whose format
 is closed. `model/effectParts.ts` describes those most used anew, as particles fitted to pictures of Definitive Edition, by the
 names of their files, and `model/effects.ts` puts them into the models. An effect without a description is not drawn. A model
@@ -144,8 +148,8 @@ Comments that name a person and a date, such as "(mdlsvensson, 2026-10-29)", are
 
 They run without a core. `bridge/testing.ts` has two stand-ins:
 
-- `editAUnit()` answers from a conversation the real core was recorded in (the bridge package's `samples/`).
-  `src/editor.test.ts` walks through the whole page with it.
+- `editAUnit()` answers from a conversation the real core was recorded in (the bridge package's `samples/`), as do the others
+  beside it. `src/editor.test.ts` walks through the whole page with it.
 - `FakeCore` answers what the test says.
 
 `shell/testing.ts` starts the whole shell on a `FakeCore`, with the files of a `.moonwell` folder that the test writes

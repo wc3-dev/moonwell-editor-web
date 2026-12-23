@@ -90,7 +90,7 @@ export class ObjectEditor {
   ): Promise<string | null> => {
     const { kind, id } = object;
     try {
-      await messages.set({ kind, id, field, level, value });
+      await messages.set({ kind, id, values: [{ field, level, value }] });
       await this.#views.caughtUp({ kind, id });
       return null;
     } catch (error) {

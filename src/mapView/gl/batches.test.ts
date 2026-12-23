@@ -11,6 +11,7 @@ import {
   linkedBatch,
   markerColor,
   shoreBatches,
+  singleBatch,
   thingBatches,
 } from "./batches.ts";
 import { rgb } from "./color.ts";
@@ -186,6 +187,16 @@ describe("what a dead thing brings along", () => {
     const [gate] = thingBatches([footman({ dead: true })]);
     if (!gate) throw new Error("no batch");
     expect(linkedBatch(gate, { path: "Doors.mdl", matrix: mat4.create() }).pose).toBe("still");
+  });
+});
+
+describe("a model by itself", () => {
+  it("stands in the middle in its team's colour, and what it brings along stands beside its animation", () => {
+    const single = singleBatch("Footman.mdl", "Own.blp", 3, [0, 0.5, 1]);
+    expect(single).toMatchObject({ model: "Footman.mdl", texture: "Own.blp", pose: 3, count: 1 });
+    expect(Array.from(at(single.instances, 0, [1, 2, 3]))).toEqual([1, 2, 3]);
+    expect(Array.from(single.instances.subarray(16))).toEqual([1, 1, 1, 0, 0.5, 1, 0]);
+    expect(linkedBatch(single, { path: "Doors.mdl", matrix: mat4.create() }).pose).toEqual([]);
   });
 });
 

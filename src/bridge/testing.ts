@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { ErrorCode, MapInfo } from "@wc3-dev/moonwell-editor-bridge";
 import editing from "@wc3-dev/moonwell-editor-bridge/samples/edit-a-unit.json";
 import looking from "@wc3-dev/moonwell-editor-bridge/samples/look-at-a-map.json";
+import making from "@wc3-dev/moonwell-editor-bridge/samples/make-an-object.json";
 import starting from "@wc3-dev/moonwell-editor-bridge/samples/start.json";
 import type { Connection } from "./connection.ts";
 
@@ -95,6 +96,11 @@ export function start(): FakeCore {
 /** A core for the conversation in which a map is opened, and a Footman's hit points are set, undone, set again and saved. */
 export function editAUnit(): FakeCore {
   return recorded(editing);
+}
+
+/** A core for the conversation in which a map is opened, and a hero is made from the Paladin and deleted. */
+export function makeAnObject(): FakeCore {
+  return recorded(making);
 }
 
 /** A core for the conversation in which a map with terrain is opened and looked at. */

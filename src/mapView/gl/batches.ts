@@ -189,9 +189,34 @@ export function thingBatches(things: readonly PlacedThing[]): Batch[] {
   });
 }
 
+/** A model by itself, standing in the middle, in a team's colour: `texture` is what its replaceable texture takes. */
+export function singleBatch(
+  model: string,
+  texture: string | null,
+  pose: Pose,
+  team: [number, number, number],
+): Batch {
+  const instances = new Float32Array(instanceFloats);
+  // The first number, with which the animation starts at its beginning.
+  write(instances, 0, mat4.create(), 0xffffff, team, 0);
+  return {
+    key: model,
+    model,
+    texture,
+    cliff: false,
+    pose,
+    classic: false,
+    kind: null,
+    instances,
+    count: 1,
+    numbers: [0],
+  };
+}
+
 /**
  * The batch of a model that a batch's model brings along: one with each of its copies, where the link says. What a dead thing
- * brings keeps still as it starts, as a dead gate's broken doors stand (seen in 3.0.1).
+ * brings keeps still as it starts, as a dead gate's broken doors stand (seen in 3.0.1). An animation's number is its own
+ * model's, so beside it what it brings stands.
  */
 export function linkedBatch(batch: Batch, { path, matrix }: ModelLink): Batch {
   const instances = batch.instances.slice();
@@ -199,7 +224,8 @@ export function linkedBatch(batch: Batch, { path, matrix }: ModelLink): Batch {
     const own = instances.subarray(copy * instanceFloats, copy * instanceFloats + 16);
     mat4.multiply(own, own, matrix);
   }
-  const pose = batch.pose === "death" ? "still" : batch.pose;
+  const { pose: own } = batch;
+  const pose = own === "death" ? "still" : typeof own === "number" ? [] : own;
   return { ...batch, key: `${batch.key}|${path}`, model: path, pose, instances };
 }
 
