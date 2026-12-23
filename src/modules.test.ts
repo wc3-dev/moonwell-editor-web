@@ -8,6 +8,7 @@ const modules: Record<string, string[]> = {
   bridge: ["controls"],
   lists: ["controls", "bridge"],
   fields: ["controls", "bridge", "lists"],
+  mapView: ["bridge"],
   objects: ["controls", "bridge", "lists", "fields"],
   shell: ["controls", "bridge"],
 };

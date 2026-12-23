@@ -26,12 +26,15 @@
     "@unocss/extractor-svelte": "66.12.0",
     "@wc3-dev/moonwell-editor-bridge": "file:../moonwell-editor-core/contract",
     "bits-ui": "2.20.4",
+    "dds-parser": "1.0.1",
+    "gl-matrix": "3.3.0",
     "jsdom": "30.1.3",
     "svelte": "5.57.3",
     "svelte-check": "4.7.8",
     "typescript": "6.0.3",
     "unocss": "66.12.0",
     "vite": "8.3.5",
-    "vitest": "5.1.0"
+    "vitest": "5.1.0",
+    "war3-model": "github:wc3-dev/war3-model#v4.0.1-moonwell.1"
   }
 }

@@ -7,4 +7,6 @@ if (typeof HTMLElement !== "undefined") {
     unobserve(): void {}
     disconnect(): void {}
   };
+  // They draw nothing either.
+  HTMLCanvasElement.prototype.getContext = () => null;
 }

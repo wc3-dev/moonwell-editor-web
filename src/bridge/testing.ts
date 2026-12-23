@@ -1,12 +1,15 @@
 /** Cores for the page's tests, in place of the real one at the other end of the connection. */
 import { isDeepStrictEqual } from "node:util";
 import type { ErrorCode } from "@wc3-dev/moonwell-editor-bridge";
-import sample from "@wc3-dev/moonwell-editor-bridge/samples/edit-a-unit.json";
+import editing from "@wc3-dev/moonwell-editor-bridge/samples/edit-a-unit.json";
+import looking from "@wc3-dev/moonwell-editor-bridge/samples/look-at-a-map.json";
 import type { Connection } from "./connection.ts";
 
 type Told = { event: string; payload: unknown };
 type Asked = { command: string; args: unknown };
 type Reply = { ok: boolean; result?: unknown; error?: { code: string; message: string } };
+/** A file the page loaded by its address; its bytes are in base 64. */
+type Loaded = { file: string; query: string; type: string; bytes: string };
 
 /** What a core does with a message: what it tells first, and its reply. */
 type Answer = Reply & { told?: Told[] };
@@ -19,13 +22,24 @@ export class FakeCore implements Connection {
   /** Those the test has no answer for. */
   readonly unanswered: Asked[] = [];
   readonly #answer: (asked: Asked) => Answer | undefined;
+  readonly #loaded: Loaded[];
   #receive: (text: string) => void = () => {};
   /** Breaks the connection. */
   lose = () => {};
 
-  constructor(answer: (asked: Asked) => Answer | undefined) {
+  /** @param loaded The files it has. */
+  constructor(answer: (asked: Asked) => Answer | undefined, loaded: Loaded[] = []) {
     this.#answer = answer;
+    this.#loaded = loaded;
   }
+
+  /** Its files, for `vi.stubGlobal("fetch", core.fetch)`. */
+  readonly fetch = async (address: string): Promise<Response> => {
+    const found = this.#loaded.find(({ file, query }) => address === this.files + file + query);
+    return found
+      ? new Response(Buffer.from(found.bytes, "base64"))
+      : new Response(null, { status: 404 });
+  };
 
   /** The names of the messages the page sent. */
   get names(): string[] {
@@ -66,19 +80,30 @@ export function refused(code: ErrorCode, message = `Refused: ${code}`): Answer {
   return { ok: false, error: { code, message } };
 }
 
+/** A core for the conversation in which a map is opened, and a Footman's hit points are set, undone, set again and saved. */
+export function editAUnit(): FakeCore {
+  return recorded(editing);
+}
+
+/** A core for the conversation in which a map with terrain is opened and looked at. */
+export function lookAtAMap(): FakeCore {
+  return recorded(looking);
+}
+
 /**
  * A core that answers as the real one did in a recorded conversation (the bridge package's `samples/`), so a test sees what
- * the core sends and not what its writer believes it sends. In this one a map is opened, and a Footman's hit points are
- * set, undone, set again and saved. The page must do what changes something in the recording's order; what it only reads in
- * between it may ask in any order, as often as it likes.
+ * the core sends and not what its writer believes it sends. The page must do what changes something in the recording's
+ * order; what it only reads in between it may ask in any order, as often as it likes.
  */
-export function editAUnit(): FakeCore {
+function recorded(sample: unknown): FakeCore {
   const start: Told[] = [];
+  const loaded: Loaded[] = [];
   const exchanges: (Asked & { answer: Answer })[] = [];
   let told = start;
   let asked: Asked | undefined;
-  for (const line of sample as (Told | Asked | Reply)[]) {
+  for (const line of sample as (Told | Asked | Reply | Loaded)[]) {
     if ("event" in line) told.push(line);
+    else if ("file" in line) loaded.push(line);
     else if ("command" in line) {
       asked = line;
       told = [];
@@ -96,7 +121,7 @@ export function editAUnit(): FakeCore {
     if (found < 0 || (next >= 0 && found > next)) return undefined;
     if (found === next) at = found;
     return exchanges[found]?.answer;
-  });
+  }, loaded);
   setTimeout(() => core.tell(...start));
   return core;
 }
