@@ -7,12 +7,14 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import { tick, untrack } from "svelte";
 import type { Kind, TreeEntry } from "../bridge/index.ts";
-import { t } from "../controls/index.ts";
+import { type MenuPlace, t } from "../controls/index.ts";
 import {
   customKey,
   groupKeys,
-  iconOf,
+  iconPath,
+  kindLooks,
   nextObject,
+  Picture,
   standardKey,
   treeLines,
 } from "../lists/index.ts";
@@ -24,11 +26,33 @@ type Props = {
   /** Why they could not be read; "" when they could. */
   problem: string;
   selected: string | null;
+  /**
+   * Whether the user is in the tree, where a copy takes its object: elsewhere it only shows faintly which one is open
+   * (mdlsvensson, 2026-10-27).
+   */
+  active: boolean;
+  /** The object whose name is in a box to change (mdlsvensson, 2026-10-29); null for none. */
+  renaming: string | null;
   filter: string;
   onpick: (id: string) => void;
+  /** An object's menu is asked for. */
+  onmenu: (id: string, at: MenuPlace) => void;
+  /** A name was typed for the object renamed; null when the user gave it up. */
+  onrename: (id: string, name: string | null) => void;
 };
 
-let { kind, entries, problem, selected, filter = $bindable(), onpick }: Props = $props();
+let {
+  kind,
+  entries,
+  problem,
+  selected,
+  active,
+  renaming,
+  filter = $bindable(),
+  onpick,
+  onmenu,
+  onrename,
+}: Props = $props();
 
 const rowHeight = 22;
 const beyond = 12;
@@ -89,6 +113,45 @@ function onkeydown(event: KeyboardEvent): void {
   if (next) onpick(next);
 }
 
+/** The key for a menu goes to the scroller too, which has the focus, and opens the menu of the object selected at its row. */
+function menuByKey(event: MouseEvent): void {
+  if (event.button === 2 || event.target !== scroller || selected === null) return;
+  event.preventDefault();
+  const row = scroller?.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+  onmenu(
+    selected,
+    row ? { x: row.left + 28, y: row.bottom } : { x: event.clientX, y: event.clientY },
+  );
+}
+
+/** The box of a new name: it has the cursor with the name selected, and is left once. */
+function renameBox(id: string) {
+  return (box: HTMLInputElement) => {
+    box.focus();
+    box.select();
+    let left = false;
+    const leave = (name: string | null) => {
+      if (left) return;
+      left = true;
+      onrename(id, name);
+    };
+    const key = (event: KeyboardEvent) => {
+      event.stopPropagation();
+      if (event.isComposing || !["Enter", "Escape"].includes(event.key)) return;
+      event.preventDefault();
+      leave(event.key === "Enter" ? box.value : null);
+      focusTree();
+    };
+    const blur = () => leave(box.value);
+    box.addEventListener("keydown", key);
+    box.addEventListener("blur", blur);
+    return () => {
+      box.removeEventListener("keydown", key);
+      box.removeEventListener("blur", blur);
+    };
+  };
+}
+
 function clearOnEscape(event: KeyboardEvent): void {
   if (event.key === "Escape" && filter) {
     event.stopPropagation();
@@ -119,12 +182,13 @@ function clearOnEscape(event: KeyboardEvent): void {
   <div
     class="min-h-0 flex-1 overflow-auto outline-none"
     role="tree"
-    aria-label={t("kind.unit")}
+    aria-label={kindLooks[kind].name}
     tabindex="0"
     bind:this={scroller}
     bind:clientHeight={height}
     onscroll={() => (scrollTop = scroller?.scrollTop ?? 0)}
     {onkeydown}
+    oncontextmenu={menuByKey}
   >
     <div class="relative" style:height="{lines.length * rowHeight}px">
       <div class="absolute inset-x-0 top-0" style:transform="translateY({first * rowHeight}px)">
@@ -150,36 +214,51 @@ function clearOnEscape(event: KeyboardEvent): void {
               {line.name}
               <span class="ml-auto font-mono text-mono font-normal text-faint">{line.count}</span>
             </button>
+          {:else if line.entry.id === renaming}
+            <div
+              class="flex w-full items-center gap-1.5 bg-selection pr-2.5"
+              style:height="{rowHeight}px"
+              style:padding-left="{28 + line.depth * 16}px"
+            >
+              <input
+                class="min-w-0 flex-1 rounded-ui border border-accent bg-field px-1 py-0 text-normal outline-none"
+                value={line.entry.name}
+                aria-label={t("tree.newName", { id: line.entry.id })}
+                spellcheck="false"
+                {@attach untrack(() => renameBox(line.entry.id))}
+              />
+              <span class="pl-2 font-mono text-mono text-faint">{line.entry.id}</span>
+            </div>
           {:else}
             {@const { entry } = line}
-            {@const icon = iconOf(entry)}
+            {@const icon = iconPath(entry)}
             <button
               type="button"
               role="treeitem"
               tabindex="-1"
               aria-selected={entry.id === selected}
-              class="flex w-full items-center gap-1.5 pr-2.5 text-left whitespace-nowrap {entry.id === selected
-                ? 'bg-selection text-normal [&_*]:text-inherit'
-                : 'hover:bg-hover'}"
+              class="flex w-full items-center gap-1.5 pr-2.5 text-left whitespace-nowrap {entry.id !== selected
+                ? 'hover:bg-hover'
+                : active
+                  ? 'bg-selection text-normal [&_*]:text-inherit'
+                  : 'bg-raised text-normal'}"
               style:height="{rowHeight}px"
               style:padding-left="{28 + line.depth * 16}px"
               onclick={() => {
                 focusTree();
                 onpick(entry.id);
               }}
+              oncontextmenu={(event) => {
+                event.preventDefault();
+                focusTree();
+                onmenu(entry.id, { x: event.clientX, y: event.clientY });
+              }}
             >
               <!-- As World Editor shows one beside each object (mdlsvensson, 2026-10-27). The frame covers the border the game's
                    icons have (mdlsvensson, 2026-10-29). -->
               {#if icon}
                 <span class="relative size-4 shrink-0">
-                  <img
-                    src={icon}
-                    alt=""
-                    class="block size-full rounded-[2px]"
-                    loading="lazy"
-                    draggable="false"
-                    onerror={(event) => ((event.currentTarget as HTMLImageElement).style.visibility = "hidden")}
-                  />
+                  <Picture path={icon} class="size-full" />
                   <span
                     class="pointer-events-none absolute inset-0 rounded-[2px] shadow-[inset_0_0_0_1px_var(--text-faint)]"
                   ></span>

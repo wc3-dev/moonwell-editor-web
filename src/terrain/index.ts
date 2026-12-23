@@ -1,5 +1,5 @@
 import MountainSnow from "@lucide/svelte/icons/mountain-snow";
-import { page, type Shell, type Subject, t } from "../controls/index.ts";
+import { type Shell, type Subject, t, view } from "../controls/index.ts";
 import { nextGrid, nextPathing } from "./layers.ts";
 import TerrainPage from "./TerrainPage.svelte";
 import { TerrainEditor } from "./terrain.svelte.ts";
@@ -8,7 +8,13 @@ import { TerrainEditor } from "./terrain.svelte.ts";
 export function terrain(shell: Shell): Subject {
   const editor = new TerrainEditor(shell);
   return {
-    page: page("showTerrain", t("terrain.page"), MountainSnow, TerrainPage, { editor }),
+    page: {
+      id: "showTerrain",
+      name: t("terrain.page"),
+      icon: MountainSnow,
+      view: view(TerrainPage, { editor }),
+    },
+    changed: ({ parts }) => (parts.terrain?.changes ? t("terrain.changed") : ""),
     commands: [
       // World Editor's keys.
       {

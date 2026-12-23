@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/sv
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { answered, mapAt, refused } from "../bridge/testing.ts";
+import { Popover, view } from "../controls/index.ts";
 import { settings } from "../settings/index.ts";
 import { aSubject, changed, command, press, showWindow, stateOf } from "./testing.ts";
 
@@ -115,6 +116,46 @@ describe("a key", () => {
     box.remove();
   });
 
+  it("of what a box or an open panel has itself is theirs", async () => {
+    const paste = { ...command("paste", "Ctrl+V"), boxHasIt: true, panelHasIt: true };
+    const { shell } = await showWindow({}, undefined, [
+      aSubject("showObjects", "Object Editor", paste),
+    ]);
+    await shell.session.open("A");
+    flushSync();
+    const panel = document.body.appendChild(document.createElement("div"));
+    panel.dataset.popup = "";
+    const inPanel = panel.appendChild(document.createElement("button"));
+    const box = document.body.appendChild(document.createElement("input"));
+    for (const element of [inPanel, box]) {
+      element.focus();
+      await press("v", { ctrlKey: true });
+    }
+    expect(paste.run).not.toHaveBeenCalled();
+    box.blur();
+    await press("v", { ctrlKey: true });
+    expect(paste.run).toHaveBeenCalledOnce();
+    panel.remove();
+    box.remove();
+  });
+
+  it("of a copy is the browser's while text is selected", async () => {
+    const copy = command("copy", "Ctrl+C");
+    const { shell } = await showWindow({}, undefined, [
+      aSubject("showObjects", "Object Editor", copy),
+    ]);
+    await shell.session.open("A");
+    const text = document.body.appendChild(document.createElement("p"));
+    text.textContent = "Footman";
+    getSelection()?.selectAllChildren(text);
+    expect(await press("c", { ctrlKey: true })).toBe(true);
+    expect(copy.run).not.toHaveBeenCalled();
+    getSelection()?.removeAllRanges();
+    text.remove();
+    await press("c", { ctrlKey: true });
+    expect(copy.run).toHaveBeenCalledOnce();
+  });
+
   it("of Esc lets go of a button, whose ring would show from then on", async () => {
     await showWindow();
     button("Menu").focus();
@@ -211,6 +252,27 @@ describe("the pages", () => {
       "true",
     ]);
   });
+});
+
+it("the page that shows has its tools in the header", async () => {
+  const terrain = aSubject("showTerrain", "Terrain Editor");
+  terrain.page.tools = view(Popover, {
+    label: "Brushes",
+    anchor: document.body,
+    onclose: () => {},
+    children: (() => {}) as never,
+  });
+  const { shell } = await showWindow({}, undefined, [
+    terrain,
+    aSubject("showObjects", "Object Editor"),
+  ]);
+  const tools = () => screen.queryByRole("dialog", { name: "Brushes" });
+  expect(tools()).toBeNull();
+  await shell.session.open("A");
+  flushSync();
+  expect(tools()).toBeTruthy();
+  await fireEvent.click(button("Object Editor"));
+  await waitFor(() => expect(tools()).toBeNull());
 });
 
 describe("the title bar", () => {
@@ -322,6 +384,25 @@ describe("the status bar", () => {
     cleanup();
     await showWindow(open({}));
     expect(screen.getByText("Game data Warcraft III · base tables")).toBeTruthy();
+  });
+
+  it("says what of the map is not saved", async () => {
+    const [terrain, objects] = [
+      aSubject("showTerrain", "Terrain Editor"),
+      aSubject("showObjects", "Object Editor"),
+    ];
+    const { shell, core } = await showWindow({}, undefined, [terrain, objects]);
+    await shell.session.open("A");
+    flushSync();
+    expect(screen.getByText("No unsaved changes")).toBeTruthy();
+    core.tell(changed(stateOf(2, true)));
+    flushSync();
+    expect(screen.getByText("● Unsaved changes")).toBeTruthy();
+    terrain.changed = () => "terrain";
+    objects.changed = ({ parts }) => `${parts.objects?.changes} object`;
+    core.tell(changed(stateOf(3, true)));
+    flushSync();
+    expect(screen.getByText("● Terrain and 1 object changed, not saved")).toBeTruthy();
   });
 
   it("shows a map's problems when it opens, until they are closed", async () => {

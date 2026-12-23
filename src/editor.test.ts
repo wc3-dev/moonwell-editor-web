@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { flushSync, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { editAUnit, type FakeCore, start } from "./bridge/testing.ts";
+import { editAUnit, type FakeCore, makeAnObject, start } from "./bridge/testing.ts";
 import { startEditor } from "./editor.ts";
 import { useFolder } from "./settings/testing.ts";
 
@@ -27,8 +27,8 @@ afterEach(() => {
   expect(core.unanswered).toEqual([]);
 });
 
-async function openTheMap(): Promise<void> {
-  await startOn(editAUnit());
+async function openTheMap(conversation = editAUnit()): Promise<void> {
+  await startOn(conversation);
   // What the editor opens with until the settings turn it off.
   const notice = await screen.findByRole("dialog", { name: /alpha software/ });
   await fireEvent.click(within(notice).getByRole("button", { name: "Close" }));
@@ -99,7 +99,7 @@ describe("the editor", () => {
 
     await fireEvent.input(life(), { target: { value: "500" } });
     await press("Enter", life());
-    await screen.findByText("● Unsaved changes");
+    await screen.findByText("● 1 object changed, not saved");
     await waitFor(() =>
       expect(core.names.filter((each) => each === "objects.object").length).toBe(2),
     );
@@ -131,6 +131,41 @@ describe("the editor", () => {
     expect(screen.getByText("No unsaved changes")).toBeTruthy();
   });
 
+  it("makes a hero from the Paladin, and deletes it", async () => {
+    await openTheMap(makeAnObject());
+    await fireEvent.input(screen.getByLabelText("Filter the tree"), { target: { value: "hpal" } });
+    await fireEvent.click(await screen.findByRole("treeitem", { name: /Hpal$/ }));
+    await screen.findByRole("heading", { level: 1, name: /Hpal/ });
+
+    await fireEvent.contextMenu(screen.getByRole("treeitem", { name: /Hpal$/ }), { button: 2 });
+    const copy = await screen.findByRole("menuitem", { name: /^Copy Ctrl C$/ });
+    await press("Escape", copy);
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    await press("N", document.body, { ctrlKey: true, shiftKey: true });
+    const dialog = within(await screen.findByRole("dialog", { name: /^New Paladin/ }));
+    const id = dialog.getByLabelText("Id") as HTMLInputElement;
+    expect(id.value).toBe("H000");
+    await fireEvent.input(id, { target: { value: "hfoo" } });
+    expect(dialog.getByRole("alert").textContent).toBe("hfoo is taken by Changed Name.");
+    await press("Enter", id);
+    expect(core.names).not.toContain("objects.create");
+    await fireEvent.input(id, { target: { value: "H00X" } });
+    await press("Enter", id);
+    await screen.findByRole("heading", { level: 1, name: /H00X/ });
+    expect(status()).toBe("Made H00X, based on Paladin");
+    expect(screen.getByText("● 1 object changed, not saved")).toBeTruthy();
+
+    await press("Delete");
+    await fireEvent.click(
+      within(await screen.findByRole("dialog", { name: /^Delete Paladin/ })).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    await screen.findByRole("heading", { level: 1, name: /Hpal/ });
+    await waitFor(() => expect(status()).toBe("Deleted Paladin (H00X) · Ctrl Z brings it back"));
+  });
+
   it("sends what is typed before the page goes", async () => {
     await openTheMap();
     await pickTheFootman();
@@ -138,7 +173,7 @@ describe("the editor", () => {
 
     window.dispatchEvent(new Event("beforeunload"));
 
-    await screen.findByText("● Unsaved changes");
+    await screen.findByText("● 1 object changed, not saved");
   });
 
   it("says when the core is gone", async () => {

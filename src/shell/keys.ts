@@ -48,7 +48,19 @@ export function typingIn(target: EventTarget | null): boolean {
   if (target instanceof HTMLInputElement) {
     return !["checkbox", "radio", "button", "submit", "reset"].includes(target.type);
   }
-  return target instanceof HTMLTextAreaElement;
+  if (target instanceof HTMLTextAreaElement) return true;
+  return target instanceof HTMLElement && target.isContentEditable === true;
+}
+
+/**
+ * Whether text is selected on the page that a copy would take. A box the user has left keeps its selection, which the browser
+ * still gives as the page's: that one does not count.
+ */
+export function hasTextToCopy(selection: Selection | null): boolean {
+  if (!selection || selection.toString() === "") return false;
+  const at = selection.anchorNode?.childNodes[selection.anchorOffset];
+  const inBox = at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement;
+  return !inBox || at === document.activeElement;
 }
 
 const isIn = (target: EventTarget | null, selector: string): boolean =>

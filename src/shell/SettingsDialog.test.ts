@@ -35,10 +35,14 @@ describe("the general settings", () => {
     await fireEvent.click(dialog.getByRole("radio", { name: "120%" }));
     await fireEvent.click(dialog.getByRole("checkbox", { name: /^Ask before reloading/ }));
     await fireEvent.click(dialog.getByRole("checkbox", { name: /^Show the alpha notice/ }));
+    await fireEvent.click(dialog.getByRole("checkbox", { name: /hidden objects/ }));
+    await fireEvent.click(dialog.getByRole("radio", { name: "Player 2: Blue" }));
     expect(written("settings.json").at(-1)).toEqual({
       "game.graphicsMode": "sd",
       "appearance.uiScale": 120,
       "editor.confirm": false,
+      "objects.showHidden": true,
+      "objects.teamColor": "blue",
     });
     expect([settings.graphicsMode, settings.scale]).toEqual(["sd", 120]);
   });

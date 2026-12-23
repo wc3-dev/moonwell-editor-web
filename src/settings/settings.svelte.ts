@@ -1,5 +1,5 @@
 import { type GraphicsMode, settingsRules } from "../bridge/index.ts";
-import { t } from "../controls/index.ts";
+import { playerColors, t } from "../controls/index.ts";
 import { EditedFile } from "./editedFile.svelte.ts";
 import type { Problem } from "./jsonc.ts";
 import { defaultTheme } from "./themes/shipped.ts";
@@ -48,7 +48,11 @@ const table = {
   ),
   /** The mode the page shows the map, icons and values in (mdlsvensson, 2026-10-27). */
   graphicsMode: setting<GraphicsMode>("game.graphicsMode", "de", oneOf(["sd", "hd", "de"])),
-  /** Whether to ask before unsaved changes are lost; off asks nothing at all (mdlsvensson, 2026-10-29). */
+  /** Whose colour a model shows in where no player owns it, by the colour's id (mdlsvensson, 2026-10-29). */
+  teamColor: setting<string>("objects.teamColor", "red", oneOf(playerColors.map(({ id }) => id))),
+  /** Whether the objects World Editor does not show are listed. */
+  showHidden: setting<boolean>("objects.showHidden", false, flag),
+  /** Whether to ask before unsaved changes are lost or an object is deleted; off asks nothing (mdlsvensson, 2026-10-29). */
   confirm: setting<boolean>("editor.confirm", true, flag),
   /** Whether the alpha notice opens at start: only the settings turn it off (mdlsvensson, 2026-10-28). */
   alphaNotice: setting<boolean>("editor.alphaNotice", true, flag),

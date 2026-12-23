@@ -4,7 +4,7 @@ import { flushSync } from "svelte";
 import { vi } from "vitest";
 import { connect, type GameDataState, type MapState } from "../bridge/index.ts";
 import { answered, FakeCore, mapAt } from "../bridge/testing.ts";
-import type { Command, Subject } from "../controls/index.ts";
+import { type Command, type Subject, view } from "../controls/index.ts";
 import { startSettings } from "../settings/index.ts";
 import { useFolder } from "../settings/testing.ts";
 import { EditorShell } from "./shell.svelte.ts";
@@ -66,7 +66,7 @@ export const command = (id: string, ...keys: string[]): Command => ({
 /** A subject with an empty page. */
 export function aSubject(id: string, name: string, ...commands: Command[]): Subject {
   const nothing = (() => ({})) as never;
-  return { page: { id, name, icon: nothing, view: nothing, props: {} }, commands };
+  return { page: { id, name, icon: nothing, view: view(nothing, {}) }, commands };
 }
 
 export type Folder = NonNullable<Parameters<typeof useFolder>[0]>;

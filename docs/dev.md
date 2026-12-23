@@ -7,17 +7,18 @@ Svelte 5 and TypeScript, built with Vite. The classes in the markup are UnoCSS's
 
 Each folder in `src/` is a module. What another module may use of it is what its `index.ts` exports.
 
-| Module     | What it is                                                               | May also use                              |
-| ---------- | ------------------------------------------------------------------------ | ----------------------------------------- |
-| `controls` | Dialogs, menus, the page's texts, and how a subject plugs into the shell | The bridge's types                        |
-| `bridge`   | The connection to the core, and a function for each message              | Controls                                  |
-| `settings` | The user's settings, hotkeys and themes, as the files in `.moonwell` say | Controls, bridge                          |
-| `lists`    | Every object's name, icon and folder, by kind                            | Controls, bridge, settings                |
-| `fields`   | What a field is, and the box that edits it                               | Controls, bridge, settings, lists         |
-| `mapView`  | Draws the map and what stands on it                                      | Bridge                                    |
-| `objects`  | The object page: the tree, and one object's fields                       | Controls, bridge, settings, lists, fields |
-| `terrain`  | The terrain page: the map in its view, its layers and the minimap        | Controls, bridge, settings, map view      |
-| `shell`    | Everything around the pages (below)                                      | Controls, bridge, settings                |
+| Module         | What it is                                                               | May also use                                             |
+| -------------- | ------------------------------------------------------------------------ | -------------------------------------------------------- |
+| `controls`     | Dialogs, menus, the page's texts, and how a subject plugs into the shell | The bridge's types                                       |
+| `bridge`       | The connection to the core, and a function for each message              | Controls                                                 |
+| `settings`     | The user's settings, hotkeys and themes, as the files in `.moonwell` say | Controls, bridge                                         |
+| `lists`        | Every object's name, icon and folder, by kind, and a panel to pick one   | Controls, bridge, settings                               |
+| `mapView`      | Draws the map and what stands on it                                      | Bridge                                                   |
+| `modelPreview` | One of the game's models, turning                                        | Controls, bridge, settings, map view                     |
+| `fields`       | An object's fields: what each is, and the boxes that edit them           | Controls, bridge, settings, lists, model preview         |
+| `objects`      | The object page: the tree, one object, and what is done with whole ones  | Controls, bridge, settings, lists, fields, model preview |
+| `terrain`      | The terrain page: the map in its view, its layers and the minimap        | Controls, bridge, settings, map view                     |
+| `shell`        | Everything around the pages (below)                                      | Controls, bridge, settings                               |
 
 `src/modules.test.ts` has the same list, and fails on any other import. `src/editor.ts` is the one file that uses everything:
 it lists the subjects. `src/main.ts` picks the connection and starts it.
@@ -26,7 +27,8 @@ it lists the subjects. `src/main.ts` picks the connection and starts it.
 
 The shell is everything around the pages: the title bar with back and forward, the header and its menu, the status bar, the
 start page, the command palette, the settings, and opening, saving and closing. It knows no subject. A subject is a function
-that takes the `Shell` and gives a `Subject`: its page and its commands (`controls/subject.ts`). `editor.ts` calls each one.
+that takes the `Shell` and gives a `Subject`: its page, with what it has in the header, its commands, and what of it is
+changed and not saved (`controls/subject.ts`). `editor.ts` calls each one.
 
 - **A command** has an id, a name, its keys, and what it does. Once a subject has it, it is in the palette and in the list of
   hotkeys, and its key works while the subject's page shows. The id is its name in the user's `hotkeys.json`, so it never
@@ -65,7 +67,8 @@ message is there as soon as the core has written it. Only the `bridge` module im
 - **No queue.** The core runs what touches the map in the order it was sent.
 - **The core says what changed.** After an edit, an undo or a redo it tells `map.changed`, with a version for each subject's
   part of the map. `FromMap` keeps the core's answers and asks again when the version is another one, so an edit does not have
-  to say what is to be read again.
+  to say what is to be read again. What is the same in the new answer stays the same object (`keepSame`), so an edit draws
+  anew only what it changed. What takes long to make, such as a model, follows a `$derived` of the values it is made from.
 - **The core decides.** The page never works out from a text on screen what something is, and does not check first whether an
   edit is allowed: it sends it, and shows the refusal.
 

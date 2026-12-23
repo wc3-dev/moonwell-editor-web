@@ -6,7 +6,7 @@ import About from "./About.svelte";
 import AlphaNotice from "./AlphaNotice.svelte";
 import { wear } from "./appearance.ts";
 import Header from "./Header.svelte";
-import { inPopup, isOwn, keyOf, typingIn } from "./keys.ts";
+import { hasTextToCopy, inPopup, isOwn, keyOf, typingIn } from "./keys.ts";
 import Palette from "./Palette.svelte";
 import Questions from "./Questions.svelte";
 import SettingsDialog from "./SettingsDialog.svelte";
@@ -37,7 +37,8 @@ function onkeydown(event: KeyboardEvent): void {
   const key = keyOf(event);
   const command = key && shell.commandOf(key);
   if (!command || isOwn(target, key) || (command.boxHasIt && typingIn(target))) return;
-  if (command.id === "commandPalette" && inPopup(target)) return;
+  if (command.panelHasIt && inPopup(target)) return;
+  if (key === "Ctrl+C" && hasTextToCopy(getSelection())) return;
   // The browser has its own use for some, such as saving the page.
   event.preventDefault();
   if (command.ready?.() ?? true) void command.run();
@@ -67,7 +68,7 @@ function onmouseup(event: MouseEvent): void {
   <TitleBar {shell} />
   <Header {shell} />
   {#if shell.page}
-    {@const { view: View, props } = shell.page}
+    {@const { component: View, props } = shell.page.view}
     <div class="min-h-0"><View {...props} /></div>
   {:else}
     <StartPage {shell} />

@@ -1,8 +1,13 @@
+export { copyText } from "./clipboard.ts";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as DialogButton } from "./DialogButton.svelte";
 export { dialogOpen, dialogOpens } from "./dialogs.ts";
-export { default as Menu, type MenuItem } from "./Menu.svelte";
-export { default as Select } from "./Select.svelte";
+export { default as IconButton } from "./IconButton.svelte";
+export { default as Menu, type MenuItem, type MenuPlace } from "./Menu.svelte";
+export { default as PlayerColors } from "./PlayerColors.svelte";
+export { default as Popover } from "./Popover.svelte";
+export { playerColors, playerOf } from "./playerColors.ts";
+export { default as Select, type Option } from "./Select.svelte";
 export {
   type Command,
   type Icon,
@@ -10,9 +15,11 @@ export {
   type OpenMap,
   type Page,
   type Place,
-  page,
   type Shell,
   type Subject,
+  type View,
+  view,
 } from "./subject.ts";
+export { default as Toolbar, type Tool } from "./Toolbar.svelte";
 export { type TextKey, t, tCount } from "./text.ts";
 export { sendTyped, typing } from "./typing.ts";

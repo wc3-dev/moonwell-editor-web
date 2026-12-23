@@ -47,6 +47,11 @@ const items = $derived<MenuItem[]>([
       </button>
     {/each}
   </div>
+  {#if shell.page?.tools}
+    {@const { component: Tools, props } = shell.page.tools}
+    <span class="toolbar-rule h-5 w-px shrink-0" aria-hidden="true"></span>
+    <Tools {...props} />
+  {/if}
   <button
     type="button"
     class="dropdown tool-button ml-auto shrink-0 text-muted hover:text-normal"
@@ -61,5 +66,5 @@ const items = $derived<MenuItem[]>([
 </header>
 
 {#if menu}
-  <Menu label={t("header.menu")} {items} anchor={menu} joined onclose={() => (menu = null)} />
+  <Menu label={t("header.menu")} {items} at={menu} joined onclose={() => (menu = null)} />
 {/if}

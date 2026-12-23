@@ -1,3 +1,13 @@
+<script module lang="ts">
+/** A choice of a dropdown. */
+export type Option = {
+  value: string;
+  label: string;
+  /** The heading it is listed under, with the ones around it that have the same. */
+  group?: string | null;
+};
+</script>
+
 <script lang="ts">
 /**
  * A dropdown in the page's colours (mdlsvensson, 2026-10-27), on Bits UI's select (mdlsvensson, 2026-10-28): a button that
@@ -7,34 +17,71 @@
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import { Select } from "bits-ui";
 import type { Snippet } from "svelte";
+import type { HTMLButtonAttributes } from "svelte/elements";
 
 type Props = {
   /** Its name for screen readers. */
   label: string;
-  options: { value: string; label: string }[];
+  options: Option[];
   value: string;
   onpick: (value: string) => void;
+  /** What the button shows for a value that is not among the options. */
+  missing?: string;
+  disabled?: boolean;
+  /**
+   * As wide as the choice it shows, and while it is open as the widest (mdlsvensson, 2026-10-29). Without it, it fills the
+   * place it is in.
+   */
+  snug?: boolean;
   /** What stands before a choice's name, by its value. */
   leading?: Snippet<[string]>;
-};
+  /** The button's border, background and text. */
+  class?: string;
+} & Pick<HTMLButtonAttributes, "title"> & { "data-field"?: string };
 
-let { label, options, value, onpick, leading }: Props = $props();
+let {
+  label,
+  options,
+  value,
+  onpick,
+  missing = value,
+  disabled = false,
+  snug = false,
+  leading,
+  class: look = "border-transparent bg-field text-normal hover:border-muted",
+  ...rest
+}: Props = $props();
 
-const name = $derived(options.find((option) => option.value === value)?.label ?? value);
+let open = $state(false);
+
+const name = $derived(options.find((option) => option.value === value)?.label ?? missing);
 </script>
 
 <Select.Root
   type="single"
   {value}
+  bind:open
   items={options}
+  {disabled}
   onValueChange={(picked) => picked !== value && onpick(picked)}
 >
   <Select.Trigger
-    class="dropdown flex w-full min-w-0 cursor-pointer items-center gap-1 rounded-ui border border-transparent bg-field py-px pr-1 pl-1.5 text-left text-normal hover:border-muted focus:border-accent focus:outline-none"
+    class="dropdown flex min-w-0 cursor-pointer items-center gap-1 rounded-ui border py-px pr-1 pl-1.5 text-left focus:border-solid focus:border-accent focus:outline-none disabled:cursor-default disabled:text-faint {snug
+      ? 'max-w-full'
+      : 'w-full'} {look}"
     aria-label={label}
+    {...rest}
   >
     {@render leading?.(value)}
-    <span class="min-w-0 flex-1 truncate">{name}</span>
+    <span class="grid min-w-0 flex-1">
+      <span class="col-start-1 row-start-1 truncate">{name}</span>
+      {#if snug && open}
+        <!-- The list is under the whole button, so the button is as wide as the widest choice. -->
+        {#each options as option (option.value)}
+          <span class="invisible col-start-1 row-start-1 truncate" aria-hidden="true">{option.label}</span>
+        {/each}
+      {/if}
+    </span>
     <ChevronDown size={12} class="shrink-0 text-faint" />
   </Select.Trigger>
   <Select.Portal>
@@ -46,14 +93,19 @@ const name = $derived(options.find((option) => option.value === value)?.label ??
       class="dropdown-list z-40 w-max max-w-[360px] rounded-ui border border-line bg-panel p-0.5 text-soft outline-none"
     >
       <Select.Viewport class="max-h-[306px]">
-        {#each options as option (option.value)}
+        {#each options as option, index (option.value)}
+          {#if option.group && option.group !== options[index - 1]?.group}
+            <div class="px-1 pt-1.5 pb-0.5 text-small text-faint" role="presentation">{option.group}</div>
+          {/if}
           <Select.Item
             value={option.value}
             label={option.label}
-            class="flex cursor-pointer items-center gap-1 py-0.5 pr-2 pl-1 outline-none data-highlighted:bg-selection data-highlighted:text-normal data-selected:text-accent-text"
+            class="flex cursor-pointer items-center gap-1 py-0.5 pr-2 outline-none data-highlighted:bg-selection data-highlighted:text-normal data-selected:text-accent-text {option.group
+              ? 'pl-3'
+              : 'pl-1'}"
           >
             {@render leading?.(option.value)}
-            <span class="truncate">{option.label}</span>
+            <span class="truncate" title={option.label}>{option.label}</span>
           </Select.Item>
         {/each}
       </Select.Viewport>

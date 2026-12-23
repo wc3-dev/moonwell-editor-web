@@ -78,6 +78,7 @@ export class EditorShell implements Shell {
       }),
       command("settings", t("command.settings"), ["F10"], { run: shows("settings") }),
       command("commandPalette", t("command.commandPalette"), ["Ctrl+Shift+P"], {
+        panelHasIt: true,
         run: shows("palette"),
       }),
       command("openFolder", t("command.openFolder"), [], {
@@ -111,6 +112,13 @@ export class EditorShell implements Shell {
   get page(): Page | null {
     const hasGame = this.game.view !== "missing" && this.game.view !== "failed";
     return (this.map && hasGame && this.current?.page) || null;
+  }
+
+  /** What of the open map is changed and not saved, as the subjects call it; "" for nothing. */
+  get changed(): string {
+    const { map } = this;
+    const all = this.subjects.map(({ changed }) => (map && changed?.(map.state)) || "");
+    return new Intl.ListFormat("en").format(all.filter(Boolean));
   }
 
   /** Whether the user can open a map now. */

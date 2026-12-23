@@ -14,6 +14,11 @@ import type { EditorShell } from "./shell.svelte.ts";
 let { shell }: { shell: EditorShell } = $props();
 
 const map = $derived(shell.map);
+const unsaved = $derived.by(() => {
+  const what = shell.changed;
+  if (!what) return t("status.unsaved");
+  return t("status.changed", { what: what.charAt(0).toUpperCase() + what.slice(1) });
+});
 const problems = $derived(map?.info.problems ?? []);
 const folder = $derived(shell.game.state?.folder ?? "");
 const folderName = $derived(placeOf(folder).name);
@@ -76,7 +81,7 @@ function onkeydown(event: KeyboardEvent): void {
   {/if}
   {#if map}
     <span class="shrink-0 {map.state.dirty ? 'text-changed' : ''}">
-      {map.state.dirty ? t("status.unsaved") : t("status.saved")}
+      {map.state.dirty ? unsaved : t("status.saved")}
     </span>
   {/if}
   <span class="flex min-w-0">

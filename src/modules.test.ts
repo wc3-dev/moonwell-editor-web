@@ -8,9 +8,10 @@ const modules: Record<string, string[]> = {
   bridge: ["controls"],
   settings: ["controls", "bridge"],
   lists: ["controls", "bridge", "settings"],
-  fields: ["controls", "bridge", "settings", "lists"],
+  fields: ["controls", "bridge", "settings", "lists", "modelPreview"],
   mapView: ["bridge"],
-  objects: ["controls", "bridge", "settings", "lists", "fields"],
+  modelPreview: ["controls", "bridge", "settings", "mapView"],
+  objects: ["controls", "bridge", "settings", "lists", "fields", "modelPreview"],
   terrain: ["controls", "bridge", "settings", "mapView"],
   shell: ["controls", "bridge", "settings"],
 };

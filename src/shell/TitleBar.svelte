@@ -144,7 +144,7 @@ const tag =
       note: visit.place.note,
       run: () => shell.walk(by),
     }))}
-    anchor={listing.arrow}
+    at={listing.arrow}
     onclose={() => (listing = null)}
   />
 {/if}

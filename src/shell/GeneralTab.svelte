@@ -1,7 +1,7 @@
 <script lang="ts">
 /** The settings of the whole editor, which show at once. The switches are together at the bottom (mdlsvensson, 2026-10-29). */
 import { settingsRules } from "../bridge/index.ts";
-import { t } from "../controls/index.ts";
+import { PlayerColors, playerColors, playerOf, t } from "../controls/index.ts";
 import { graphicsModes, settings } from "../settings/index.ts";
 import Choice from "./Choice.svelte";
 import Heading from "./Heading.svelte";
@@ -9,6 +9,7 @@ import ThemeSettings from "./ThemeSettings.svelte";
 
 const scales = settingsRules.scales.map((percent) => ({ of: percent, name: `${percent}%` }));
 const switches = [
+  { of: "showHidden", text: t("settings.showHidden") },
   { of: "confirm", text: t("settings.confirm") },
   { of: "alphaNotice", text: t("settings.alphaNotice") },
   { of: "reopenLastMap", text: t("settings.reopenLastMap") },
@@ -23,6 +24,13 @@ const switches = [
 
 <Heading text={t("settings.theme")} />
 <ThemeSettings />
+
+<Heading text={t("settings.teamColor")} />
+<PlayerColors
+  label={t("settings.teamColor")}
+  player={playerOf(settings.teamColor)}
+  onpick={(player) => (settings.teamColor = playerColors[player]?.id ?? "")}
+/>
 
 <Heading text={t("settings.switches")} />
 <div class="flex flex-col gap-1.5">

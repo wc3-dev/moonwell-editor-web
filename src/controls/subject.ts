@@ -11,6 +11,8 @@ export type Icon = Component<{ size?: number }>;
 export type Subject = {
   page: Page;
   commands: Command[];
+  /** What of it is changed and not saved, such as `2 objects`; "" for nothing. */
+  changed?: (state: MapState) => string;
 };
 
 /** A subject's page, which shows in the window while its button in the header is on. */
@@ -19,20 +21,24 @@ export type Page = {
   id: string;
   name: string;
   icon: Icon;
-  // biome-ignore lint/suspicious/noExplicitAny: `page` checks that the props are the component's own.
-  view: Component<any>;
+  view: View;
+  /** What stands in the header while it shows. */
+  tools?: View;
+};
+
+/** A component of a subject, which the shell gives a place. */
+export type View = {
+  // biome-ignore lint/suspicious/noExplicitAny: `view` checks that the props are the component's own.
+  component: Component<any>;
   props: Record<string, unknown>;
 };
 
-/** A page of a component with its props. */
-export function page<Props extends Record<string, unknown>>(
-  id: string,
-  name: string,
-  icon: Icon,
-  view: Component<Props>,
+/** A component with its props. */
+export function view<Props extends Record<string, unknown>>(
+  component: Component<Props>,
   props: Props,
-): Page {
-  return { id, name, icon, view, props };
+): View {
+  return { component, props };
 }
 
 /** Something the user can ask for. */
@@ -50,6 +56,8 @@ export type Command = {
   ready?: () => boolean;
   /** True for what a text box does by itself, such as undo: while the user types in one, its keys are the box's. */
   boxHasIt?: boolean;
+  /** True for what would go past an open menu or panel to the page under it, such as Delete: its keys are the panel's. */
+  panelHasIt?: boolean;
   run: () => unknown;
 };
 
@@ -59,6 +67,8 @@ export type Shell = {
   readonly map: OpenMap | null;
   /** Shows a short message in the status bar for a while. */
   say(text: string, options?: Notice): void;
+  /** The first of a command's keys as the page shows it, such as `Ctrl C`; "" for none. */
+  keyOf(command: string): string;
   /** The user is at another place now. Back and forward go to it, on the page that shows now. */
   visit(place: Place): void;
 };
