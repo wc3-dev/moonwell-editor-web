@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { showsIn, withEffects } from "./effects.ts";
+import { type ParsedEffect, showsIn, withEffects } from "./effects.ts";
 import type { ParsedModel } from "./mdx.ts";
 
-const model = (...effects: { Path?: string; AnimVisibilityGuide?: string }[]): ParsedModel => ({
+const model = (...effects: Partial<ParsedEffect>[]): ParsedModel => ({
   Sequences: [],
   Textures: [{ Image: "Textures\\Own.blp" }],
   Materials: [],
@@ -18,6 +18,8 @@ const model = (...effects: { Path?: string; AnimVisibilityGuide?: string }[]): P
 });
 
 const brazier = "SharedFX/Fire_Brazier/Fire_Brazier.pkfx";
+const stand = { Name: "Stand", Interval: [1000, 3000] };
+const death = { Name: "Death", Interval: [3033, 5000] };
 
 describe("showsIn", () => {
   it("follows what an effect says of Always, and of the sequence by its name", () => {
@@ -46,7 +48,7 @@ describe("withEffects", () => {
       ParticleEmitters2 = [],
       ParticleEmitterPopcorns,
       Textures,
-    } = withEffects(model({ Path: "Some\\Folder\\FIRE_BRAZIER.pkfx" }), "Stand");
+    } = withEffects(model({ Path: "Some\\Folder\\FIRE_BRAZIER.pkfx" }), stand);
     const [own, first] = ParticleEmitters2;
     expect(own?.ObjectId).toBe(9);
     expect(ParticleEmitters2.length).toBeGreaterThan(2);
@@ -62,13 +64,53 @@ describe("withEffects", () => {
 
   it("lets smoke cover what is behind it, and has light round a thing shine from behind the thing", () => {
     const emittersOf = (path: string) =>
-      withEffects(model({ Path: path }), "Stand").ParticleEmitters2?.slice(1) ?? [];
+      withEffects(model({ Path: path }), stand).ParticleEmitters2?.slice(1) ?? [];
     expect(emittersOf("SharedFX/Building_Smoke_Small.pkfx").map((each) => each.FilterMode)).toEqual(
       [0],
     );
     const light = emittersOf("SharedFX/ItemGold.pkfx");
     expect(light[0]?.FilterMode).toBe(1);
     expect(light[0]?.effect?.beneath).toBe(true);
+  });
+
+  it("has Reforged's own where that shows an effect otherwise, or alone has it", () => {
+    const glow = model({ Path: "SharedFX/Hero_Glow.pkfx" });
+    const [own, reforged] = (["de", "hd"] as const).map(
+      (mode) => withEffects(glow, stand, mode).ParticleEmitters2?.[1]?.Alpha?.[1] ?? 0,
+    );
+    expect(reforged).toBeGreaterThan(0);
+    expect(reforged).toBeLessThan(own ?? 0);
+    const gate = model({ Path: "Buildings/WayGate.pkfx" });
+    expect(withEffects(gate, stand, "hd").ParticleEmitterPopcorns).toEqual([]);
+    expect(withEffects(gate, stand, "de").ParticleEmitterPopcorns).toHaveLength(1);
+  });
+
+  it("has a wall's rays start along a line, and turn as the wall does", () => {
+    const wall = withEffects(model({ Path: "Doodads/ForceWall.pkfx" }), stand);
+    const rays = wall.ParticleEmitters2?.[1];
+    expect(rays?.Width).toBe(0);
+    expect(rays?.Length).toBeGreaterThan(500);
+    expect(rays?.effect?.upright).toBe(false);
+  });
+
+  it("leaves out an effect whose rate is 0 all through the sequence", () => {
+    const rate = (...rates: [number, number][]) => ({
+      Keys: rates.map(([Frame, value]) => ({ Frame, Vector: [value] })),
+    });
+    const shown = (EmissionRate: unknown) =>
+      withEffects(model({ Path: brazier, EmissionRate }), stand).ParticleEmitters2?.length ?? 0;
+    expect(shown(rate([1000, 0], [3000, 0], [3033, 1]))).toBe(1);
+    expect(shown(rate([1000, 0], [2000, 1], [3000, 0]))).toBeGreaterThan(1);
+    expect(shown(rate([1000, 1], [3000, 1], [3033, 0]))).toBeGreaterThan(1);
+  });
+
+  it("knows of some effects that they show nothing", () => {
+    const { ParticleEmitters2, ParticleEmitterPopcorns } = withEffects(
+      model({ Path: "Doodads/LightningBolt.pkfx" }),
+      stand,
+    );
+    expect(ParticleEmitters2).toHaveLength(1);
+    expect(ParticleEmitterPopcorns).toEqual([]);
   });
 
   it("leaves out what does not show in the sequence, and keeps what is not known", () => {
@@ -79,7 +121,7 @@ describe("withEffects", () => {
         { ...lamp, AnimVisibilityGuide: "Death=off" },
         { ...lamp, AnimVisibilityGuide: "Always=on" },
       ),
-      "Death",
+      death,
     );
     expect(ParticleEmitters2).toHaveLength(1);
     expect(ParticleEmitterPopcorns).toHaveLength(1);
@@ -87,6 +129,6 @@ describe("withEffects", () => {
 
   it("gives a model without effects back as it is", () => {
     const { ParticleEmitterPopcorns: _, ...plain } = model();
-    expect(withEffects(plain, "Stand")).toEqual(plain);
+    expect(withEffects(plain, stand)).toEqual(plain);
   });
 });

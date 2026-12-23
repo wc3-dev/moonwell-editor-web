@@ -5,6 +5,7 @@
  * thousands of trees mostly stand still.
  */
 import { mat4, vec3 } from "gl-matrix";
+import type { GraphicsMode } from "../../bridge/index.ts";
 import {
   type Animation,
   framesOf,
@@ -253,9 +254,9 @@ function linksOf(model: ParsedModel, loop: Loop): ModelLink[] {
 }
 
 /** What the view draws of a parsed model in a pose, leaving out what the pose never shows. */
-export function mapModel(file: ParsedModel, pose: Pose = []): MapModel {
+export function mapModel(file: ParsedModel, pose: Pose = [], mode: GraphicsMode = "de"): MapModel {
   const played = playedIn(file, pose);
-  const model = withEffects(file, played.sequence?.Name ?? "");
+  const model = withEffects(file, played.sequence, mode);
   const sets = new BoneSets();
   const loop = loopOf(model, pose, played);
   const start = momentIn(loop, 0);
@@ -416,11 +417,15 @@ function move(list: Float32Array, at: number, matrix: mat4, point: boolean): voi
 }
 
 /** The model at a game file's URL as the view draws it in a pose; null when it is missing or cannot be read. */
-export async function loadModel(url: string, pose: Pose = []): Promise<MapModel | null> {
+export async function loadModel(
+  url: string,
+  pose: Pose = [],
+  mode: GraphicsMode = "de",
+): Promise<MapModel | null> {
   try {
     const response = await fetch(url);
     if (!response.ok) return null;
-    return mapModel(readMdx(await response.arrayBuffer()), pose);
+    return mapModel(readMdx(await response.arrayBuffer()), pose, mode);
   } catch {
     return null;
   }

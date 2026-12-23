@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { blends } from "./layers.ts";
 import type { ParsedModel } from "./mdx.ts";
-import { loadModel, type MapGeoset, mapModel, pageAt } from "./model.ts";
+import { loadModel, mapModel, pageAt } from "./model.ts";
 import type { ModelNode } from "./nodes.ts";
 import type { Track } from "./tracks.ts";
 

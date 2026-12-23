@@ -12,6 +12,7 @@
  * effects are the game's own particles, but fainter.
  */
 import { mat3, type mat4 } from "gl-matrix";
+import type { GraphicsMode } from "../../bridge/index.ts";
 import { isSparse } from "../model/animation.ts";
 import { mapPaths, texturePaths } from "../model/files.ts";
 import { blends, type LayerTexture, teamColorId, teamGlowId } from "../model/layers.ts";
@@ -102,7 +103,7 @@ const borrowed = 0.12;
 const strengthOf = ({ batch }: Loaded, picking: boolean): number =>
   batch.classic && !picking ? borrowed : 1;
 
-const turnOf = ({ priority, middle }: Turn): Turn => ({ priority, middle });
+const turnOf = ({ priority, middle }: Turn, last = false): Turn => ({ priority, middle, last });
 
 // What a pass draws of a batch for a part, what blends in its order.
 function partsOf(
@@ -120,6 +121,8 @@ type Put = { shows: boolean; links: ModelLink[]; effects: boolean };
 const nothing: Put = { shows: false, links: [], effects: false };
 
 export class ModelLayer {
+  /** Whether it lights as HD and Definitive Edition do, in linear colour. */
+  private readonly pbr: boolean;
   private readonly program: WebGLProgram;
   private readonly store: ModelStore;
   /** The ground's heights without cliff levels, which cliffs stand on, and the greatest of them either way. */
@@ -149,11 +152,11 @@ export class ModelLayer {
     url: (path: string, classic?: boolean) => string,
     private readonly changed: () => void,
     private readonly failed: (batch: Batch) => void,
-    /** Whether it lights as HD and Definitive Edition do, in linear colour. */
-    private readonly pbr: boolean,
+    mode: GraphicsMode,
   ) {
+    this.pbr = mode !== "sd";
     this.program = program(gl, modelVertex, modelFragment);
-    this.store = new ModelStore(gl, url);
+    this.store = new ModelStore(gl, url, mode);
     this.uniforms = Object.fromEntries(
       modelUniforms.map((name) => [name, gl.getUniformLocation(this.program, name)]),
     );
@@ -161,7 +164,7 @@ export class ModelLayer {
       texture: floatTexture(gl, terrain.columns, terrain.rows, terrain.relief),
       reach: reliefReach(terrain.relief),
     };
-    this.missing = plainTexture(gl, pbr ? [0, 0, 0, 255] : [255, 255, 255, 255]);
+    this.missing = plainTexture(gl, this.pbr ? [0, 0, 0, 255] : [255, 255, 255, 255]);
   }
 
   // Lights the loaded cliffs without seams.
@@ -539,7 +542,10 @@ export class ModelLayer {
       ...geosets
         .filter(({ geoset }) => !geoset.solid)
         .map((drawn) => ({ ...turnOf(drawn.geoset), drawn })),
-      ...giving.map((drawn) => ({ ...turnOf(drawn.emitter), drawn })),
+      // An effect that shines over its thing does so over all of it.
+      ...giving.map((drawn) => {
+        return { ...turnOf(drawn.emitter, (drawn.emitter.effect?.over ?? 0) > 0), drawn };
+      }),
     ];
     this.loaded.push({
       batch,
