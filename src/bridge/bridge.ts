@@ -53,7 +53,8 @@ class Line {
   readonly connection: Connection;
   readonly #waiting = new Map<number, Waiting>();
   readonly #listeners = new Map<string, Set<(payload: unknown) => void>>();
-  #lastId = 0;
+  // When the window loads the page again, the core's answers to the page before may still come here: their ids are others.
+  #lastId = Math.trunc(Math.random() * 2 ** 40);
   #lost = false;
 
   constructor(connection: Connection) {

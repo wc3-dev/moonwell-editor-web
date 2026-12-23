@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { connect, type MapInfo } from "../bridge/index.ts";
 import { answered, FakeCore, refused } from "../bridge/testing.ts";
 import type { OpenMap } from "../controls/index.ts";
@@ -22,15 +22,12 @@ let life: string;
 let map = $state.raw<OpenMap>(open("A"));
 let editor: ObjectEditor;
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
-
-/** The object that shows, once what was asked for has come. */
-async function shown(): Promise<string | undefined> {
-  void editor.shown;
-  await settle();
+/** The object that shows. */
+function shown(): string | undefined {
   const view = editor.shown;
   return view ? `${view.id} ${view.fields[0]?.value}` : undefined;
 }
+const shows = (text: string) => vi.waitFor(() => expect(shown()).toBe(text));
 
 beforeEach(() => {
   life = "420";
@@ -60,29 +57,27 @@ beforeEach(() => {
 
 describe("the object page", () => {
   it("shows the object picked", async () => {
-    expect(await shown()).toBeUndefined();
+    expect(shown()).toBeUndefined();
     editor.pick("hfoo");
-    expect(await shown()).toBe("hfoo 420");
+    await shows("hfoo 420");
   });
 
   it("shows the one before until the next is there", async () => {
     editor.pick("hfoo");
-    await shown();
+    await shows("hfoo 420");
     editor.pick("hkni");
-    expect(editor.shown?.id).toBe("hfoo");
-    expect(await shown()).toBe("hkni 420");
+    expect(shown()).toBe("hfoo 420");
+    await shows("hkni 420");
   });
 
   it("says why an object cannot be shown", async () => {
     editor.pick("gone");
-    void editor.problem;
-    await settle();
-    expect(editor.problem).toBe("No gone.");
+    await vi.waitFor(() => expect(editor.problem).toBe("No gone."));
   });
 
   it("starts with none in another map, and keeps its object when the map is read again", async () => {
     editor.pick("hfoo");
-    await shown();
+    await shows("hfoo 420");
     map = open("A", 9);
     expect(editor.id).toBe("hfoo");
     map = open("B");
@@ -93,12 +88,12 @@ describe("the object page", () => {
 
   it("has the new value once an edit is said to be done, or says why it was refused", async () => {
     editor.pick("hfoo");
-    await shown();
+    await shows("hfoo 420");
     const view = editor.shown;
     if (!view) throw new Error("Nothing shows.");
 
     expect(await editor.set(view, "uhpm", 0, "500")).toBeNull();
-    expect(editor.shown?.fields[0]?.value).toBe("500");
+    expect(shown()).toBe("hfoo 500");
     expect(await editor.set(view, "uhpm", 0, "lots")).toBe("No hfoo.");
   });
 });

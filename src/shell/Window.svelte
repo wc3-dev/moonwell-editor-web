@@ -1,6 +1,6 @@
 <script lang="ts">
 /** The whole page: the header, the page of a subject (the start page while no map is open) and the status bar. */
-import { t } from "../controls/index.ts";
+import { sendTyped, t } from "../controls/index.ts";
 import Header from "./Header.svelte";
 import { keyOf, typingIn } from "./keys.ts";
 import Questions from "./Questions.svelte";
@@ -30,8 +30,10 @@ function onkeydown(event: KeyboardEvent): void {
 
 <svelte:head><title>{title}</title></svelte:head>
 
+<!-- A page that goes sends what is typed first. The app's window raises this event too, before it closes. -->
 <svelte:window
   {onkeydown}
+  onbeforeunload={sendTyped}
   oncontextmenu={(event) => {
     if (!typingIn(event.target)) event.preventDefault();
   }}

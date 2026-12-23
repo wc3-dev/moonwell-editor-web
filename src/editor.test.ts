@@ -28,6 +28,16 @@ async function openTheMap(): Promise<void> {
   await screen.findByRole("tree");
 }
 
+/** Opens the tree's folders one by one, and picks the Footman. */
+async function pickTheFootman(): Promise<void> {
+  const tree = screen.getByRole("tree");
+  await fireEvent.click(await within(tree).findByRole("button", { name: /^Human/ }));
+  await fireEvent.click(within(tree).getByRole("button", { name: /^Melee/ }));
+  await fireEvent.click(within(tree).getAllByRole("button", { name: /^Units/ })[0] as Element);
+  await fireEvent.click(within(tree).getByRole("treeitem", { name: /hfoo$/ }));
+  await screen.findByRole("heading", { level: 1, name: /hfoo/ });
+}
+
 const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const status = () => screen.getByRole("status").textContent?.trim();
 const life = () => screen.getByRole("textbox", { name: /^Hit Points Maximum/ }) as HTMLInputElement;
@@ -41,13 +51,7 @@ describe("the editor", () => {
     expect(document.title).toBe(`${map} — Moonwell Editor`);
     expect(screen.getByText("No unsaved changes")).toBeTruthy();
 
-    // The tree: the folders open one by one.
-    const tree = screen.getByRole("tree");
-    await fireEvent.click(await within(tree).findByRole("button", { name: /^Human/ }));
-    await fireEvent.click(within(tree).getByRole("button", { name: /^Melee/ }));
-    await fireEvent.click(within(tree).getAllByRole("button", { name: /^Units/ })[0] as Element);
-    await fireEvent.click(within(tree).getByRole("treeitem", { name: /hfoo$/ }));
-    await screen.findByRole("heading", { level: 1, name: /hfoo/ });
+    await pickTheFootman();
     const before = life().value;
 
     // A value the core refuses stays, with the reason.
@@ -91,6 +95,16 @@ describe("the editor", () => {
     await ctrl("s");
     await waitFor(() => expect(status()).toMatch(/^Saved 1 file · backup in Sample.backup\\/));
     expect(screen.getByText("No unsaved changes")).toBeTruthy();
+  });
+
+  it("sends what is typed before the page goes", async () => {
+    await openTheMap();
+    await pickTheFootman();
+    await fireEvent.input(life(), { target: { value: "500" } });
+
+    window.dispatchEvent(new Event("beforeunload"));
+
+    await screen.findByText("● Unsaved changes");
   });
 
   it("says when the core is gone", async () => {

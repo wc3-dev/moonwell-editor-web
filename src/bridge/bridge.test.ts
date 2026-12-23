@@ -46,6 +46,15 @@ describe("a message", () => {
     await expect(second).resolves.toBe(false);
   });
 
+  it("takes no answer meant for the page before, when the page was loaded again", async () => {
+    const before = silent();
+    void map.undo();
+    const after = silent();
+    void map.undo();
+
+    expect(after.sent[0]?.id).not.toBe(before.sent[0]?.id);
+  });
+
   it("that is refused throws why, by code and in words", async () => {
     connect(new FakeCore(() => refused("changedOnDisk", "It changed.")));
 
