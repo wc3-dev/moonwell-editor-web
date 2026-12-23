@@ -73,6 +73,7 @@ class Line {
       }
       const id = ++this.#lastId;
       this.#waiting.set(id, { resolve, reject });
+      this.#tellWaiting();
       this.connection.send(JSON.stringify({ id, command, args }));
     });
   }
@@ -97,6 +98,7 @@ class Line {
     }
     const waiting = this.#waiting.get(message.id);
     this.#waiting.delete(message.id);
+    this.#tellWaiting();
     if (message.ok) waiting?.resolve(message.result);
     else waiting?.reject(new Refusal(message.error.code, message.error.message));
   }
@@ -110,12 +112,18 @@ class Line {
   #refuseAll(error: Error): void {
     const all = [...this.#waiting.values()];
     this.#waiting.clear();
+    this.#tellWaiting();
     for (const waiting of all) waiting.reject(error);
+  }
+
+  #tellWaiting(): void {
+    for (const listener of this.#listeners.get(waits) ?? []) listener(this.#waiting.size > 0);
   }
 }
 
-// No event of the core has this name: those have their subject's name first.
+// No event of the core has these names: those have their subject's name first.
 const lost = "lost";
+const waits = "waits";
 
 // The page has one line, whatever the number of modules that use it.
 let line: Line | undefined;
@@ -157,6 +165,11 @@ export function on<S extends SubjectName, E extends keyof Bridge[S]["events"] & 
 /** Listens to the connection being lost, after which every message is refused. */
 export function onLost(listener: () => void): () => void {
   return theLine().on(lost, listener);
+}
+
+/** Listens to whether a message waits for the core's answer. */
+export function onWaiting(listener: (waiting: boolean) => void): () => void {
+  return theLine().on(waits, (waiting) => listener(waiting as boolean));
 }
 
 /** The address of a file of a subject (`address("assets", "icon", { path })`), for an image's `src`. */

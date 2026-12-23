@@ -1,5 +1,6 @@
 import { address, FromMap, type Kind, part, type TreeEntry } from "../bridge/index.ts";
-import { graphics, type Shell } from "../controls/index.ts";
+import type { Shell } from "../controls/index.ts";
+import { settings } from "../settings/index.ts";
 
 /** Every object of the open map and the game, by kind: its name, icon and folder. The page has one of these. */
 export class ObjectLists {
@@ -22,7 +23,7 @@ export class ObjectLists {
 
 /** The address of an object's icon; "" for one without. */
 export function iconOf(entry: TreeEntry): string {
-  const { mode } = graphics;
+  const mode = settings.graphicsMode;
   const path = entry.iconModes?.[mode] ?? entry.icon;
   return path && address("assets", "icon", { path, mode });
 }

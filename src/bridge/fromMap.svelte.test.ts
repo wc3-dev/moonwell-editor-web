@@ -3,6 +3,7 @@ import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { OpenMap } from "../controls/index.ts";
 import { FromMap } from "./fromMap.svelte.ts";
+import { mapAt } from "./testing.ts";
 
 type Args = { id: string };
 
@@ -15,7 +16,7 @@ let texts: FromMap<Args, string>;
 let stop = () => {};
 
 const open = (name: string, version: number): OpenMap => ({
-  info: { name, path: name, archive: false, title: null, problems: [] },
+  info: mapAt(name),
   state: at(version),
 });
 const at = (version: number) => ({

@@ -8,7 +8,7 @@ import { ObjectEditor } from "./objects.svelte.ts";
 export function objects(shell: Shell, lists: ObjectLists): Subject {
   const editor = new ObjectEditor(shell, lists);
   return {
-    page: page(t("objects.page"), Boxes, ObjectsPage, { editor }),
+    page: page("showObjects", t("objects.page"), Boxes, ObjectsPage, { editor }),
     commands: [
       {
         id: "fieldIds",

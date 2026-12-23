@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { connect, type MapInfo } from "../bridge/index.ts";
-import { answered, FakeCore, refused } from "../bridge/testing.ts";
-import type { OpenMap } from "../controls/index.ts";
+import { connect } from "../bridge/index.ts";
+import { answered, FakeCore, mapAt, refused } from "../bridge/testing.ts";
+import type { OpenMap, Place } from "../controls/index.ts";
 import { fieldOf } from "../fields/testing.ts";
 import { ObjectLists } from "../lists/index.ts";
 import { ObjectEditor } from "./objects.svelte.ts";
 
 const open = (path: string, version = 1): OpenMap => ({
-  info: { name: path, path, archive: false, title: null, problems: [] } satisfies MapInfo,
+  info: mapAt(path),
   state: {
     dirty: false,
     canUndo: false,
@@ -21,6 +21,7 @@ let core: FakeCore;
 let life: string;
 let map = $state.raw<OpenMap>(open("A"));
 let editor: ObjectEditor;
+let visited: Place[];
 
 /** The object that shows. */
 function shown(): string | undefined {
@@ -38,6 +39,7 @@ beforeEach(() => {
       map = { info: map.info, state: open("", 2).state };
       return answered();
     }
+    if (command === "objects.tree") return answered([{ id: "hfoo", name: "Footman" }]);
     if (command === "objects.object" && id !== "gone") {
       const fields = [fieldOf({ id: "uhpm", value: life })];
       return answered({ kind: "unit", id, fields });
@@ -51,7 +53,9 @@ beforeEach(() => {
       return map;
     },
     say: () => {},
+    visit: (place: Place) => visited.push(place),
   };
+  visited = [];
   editor = new ObjectEditor(shell, new ObjectLists(shell));
 });
 
@@ -95,5 +99,45 @@ describe("the object page", () => {
     expect(await editor.set(view, "uhpm", 0, "500")).toBeNull();
     expect(shown()).toBe("hfoo 500");
     expect(await editor.set(view, "uhpm", 0, "lots")).toBe("No hfoo.");
+  });
+});
+
+describe("an object as a place to go back to", () => {
+  const scroller = document.createElement("div");
+
+  it("is called what the tree calls it, and by its id until that is there", async () => {
+    editor.pick("hfoo");
+    const [place] = visited;
+    expect([place?.key, place?.name(), place?.note]).toEqual(["unit:hfoo", "hfoo", "hfoo"]);
+    await vi.waitFor(() => expect(place?.name()).toBe("Footman"));
+  });
+
+  it("shows again scrolled as it was left, without being visited anew", async () => {
+    editor.scroller = scroller;
+    editor.pick("hfoo");
+    await shows("hfoo 420");
+    const [place] = visited;
+    scroller.scrollTop = 120;
+    place?.leave?.();
+    editor.pick("hkni");
+    await shows("hkni 420");
+    scroller.scrollTop = 0;
+
+    await place?.show();
+
+    expect([editor.id, scroller.scrollTop, visited.length]).toEqual(["hfoo", 120, 2]);
+  });
+
+  it("leaves the scroll alone when the user has gone on already", async () => {
+    editor.scroller = scroller;
+    editor.pick("hfoo");
+    scroller.scrollTop = 120;
+    visited[0]?.leave?.();
+    editor.pick("hkni");
+    scroller.scrollTop = 40;
+    const back = visited[0]?.show();
+    editor.pick("hkni");
+    await back;
+    expect(scroller.scrollTop).toBe(40);
   });
 });

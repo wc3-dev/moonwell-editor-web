@@ -9,8 +9,9 @@ import {
   part,
   type Scene,
 } from "../bridge/index.ts";
-import { graphics, type Shell, t } from "../controls/index.ts";
+import { type Shell, t } from "../controls/index.ts";
 import { allLayers, type Graphics, type Layers, MapView } from "../mapView/index.ts";
+import { settings } from "../settings/index.ts";
 import { type Picked, picked } from "./picked.ts";
 
 const messages = part("terrain");
@@ -44,15 +45,15 @@ export class TerrainEditor {
   #failure = $state("");
   #graphics = $state<Graphics>("card");
 
-  readonly #land = $derived.by(() => this.#lands.get({ mode: graphics.mode }));
-  readonly #placed = $derived.by(() => this.#things.get({ mode: graphics.mode }));
+  readonly #land = $derived.by(() => this.#lands.get({ mode: settings.graphicsMode }));
+  readonly #placed = $derived.by(() => this.#things.get({ mode: settings.graphicsMode }));
   readonly #cells = $derived.by(() =>
     this.layers.pathing === "none" ? null : this.#pathing.get({}),
   );
 
   /** What there is to say about the drawing. */
   readonly notes: Note[] = $derived.by(() => {
-    const { mode } = graphics;
+    const mode = settings.graphicsMode;
     const error = this.#lands.problem({ mode }) || this.#things.problem({ mode }) || this.#failure;
     const notes: Note[] = [];
     if (error) notes.push({ text: t("terrain.failed", { error }), warn: true });
@@ -65,7 +66,7 @@ export class TerrainEditor {
 
   /** The graphics mode the map is drawn in: the one chosen, or the one the game shows a map in that does not have that. */
   get mode(): GraphicsMode {
-    return this.#land?.scene.mode ?? graphics.mode;
+    return this.#land?.scene.mode ?? settings.graphicsMode;
   }
 
   constructor(shell: Pick<Shell, "map">) {

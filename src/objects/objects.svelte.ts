@@ -1,5 +1,6 @@
+import { tick } from "svelte";
 import { errorText, FromMap, type Kind, type ObjectView, part } from "../bridge/index.ts";
-import type { Shell } from "../controls/index.ts";
+import type { Place, Shell } from "../controls/index.ts";
 import { inMode } from "../fields/index.ts";
 import type { ObjectLists } from "../lists/index.ts";
 
@@ -11,6 +12,8 @@ export class ObjectEditor {
   filter = $state("");
   /** True while each field shows its id. */
   showIds = $state(false);
+  /** What the fields scroll in, while an object shows. */
+  scroller = $state.raw<HTMLElement | undefined>();
 
   readonly lists: ObjectLists;
   readonly #shell: Shell;
@@ -48,9 +51,35 @@ export class ObjectEditor {
   }
 
   pick = (id: string): void => {
+    this.#shell.visit(this.#placeOf(id));
+    this.#show(id);
+  };
+
+  #show(id: string): void {
     const map = this.#shell.map;
     if (map) this.#picked = { map: map.info.path, id };
-  };
+  }
+
+  /** An object as a place to go back to, where its fields are scrolled as they were. */
+  #placeOf(id: string): Place {
+    const { kind } = this;
+    let scrolled = 0;
+    return {
+      key: `${kind}:${id}`,
+      name: () => this.lists.of(kind)?.find((entry) => entry.id === id)?.name ?? id,
+      note: id,
+      leave: () => {
+        scrolled = this.scroller?.scrollTop ?? scrolled;
+      },
+      show: async () => {
+        this.#show(id);
+        await this.#views.caughtUp({ kind, id });
+        await tick();
+        // The user may have gone on already.
+        if (this.id === id && this.scroller) this.scroller.scrollTop = scrolled;
+      },
+    };
+  }
 
   /** Sets a field of an object. Gives why the core refused, or null once the page has the new value. */
   set = async (

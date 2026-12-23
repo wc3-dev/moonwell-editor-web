@@ -1,12 +1,19 @@
 <script lang="ts">
-/** The whole page: the header, the page of a subject (the start page while no map is open) and the status bar. */
-import { sendTyped, t } from "../controls/index.ts";
+/** The whole page: the title bar, the header, the page of a subject or the start page, and the status bar. */
+import { dialogOpen, sendTyped, t } from "../controls/index.ts";
+import { currentTheme, settings } from "../settings/index.ts";
+import About from "./About.svelte";
+import AlphaNotice from "./AlphaNotice.svelte";
+import { wear } from "./appearance.ts";
 import Header from "./Header.svelte";
-import { keyOf, typingIn } from "./keys.ts";
+import { inPopup, isOwn, keyOf, typingIn } from "./keys.ts";
+import Palette from "./Palette.svelte";
 import Questions from "./Questions.svelte";
+import SettingsDialog from "./SettingsDialog.svelte";
 import StartPage from "./StartPage.svelte";
 import StatusBar from "./StatusBar.svelte";
 import type { EditorShell } from "./shell.svelte.ts";
+import TitleBar from "./TitleBar.svelte";
 
 let { shell }: { shell: EditorShell } = $props();
 
@@ -16,33 +23,51 @@ const title = $derived(
     : t("window.app"),
 );
 
+// Before the page is there: it never shows in other colours than the theme's.
+$effect.pre(() => wear(currentTheme(), shell.frame));
+$effect(() => shell.frame.scale(settings.scale));
+$effect(() => void shell.frame.appear());
+
 function onkeydown(event: KeyboardEvent): void {
+  const { target } = event;
   // An open dialog has the keys.
-  if (event.defaultPrevented || shell.session.question) return;
+  if (event.defaultPrevented || dialogOpen()) return;
+  // A button clicked last would show its focus ring from now on.
+  if (event.key === "Escape" && target instanceof HTMLButtonElement) target.blur();
   const key = keyOf(event);
   const command = key && shell.commandOf(key);
-  if (!command || (command.boxHasIt && typingIn(event.target))) return;
+  if (!command || isOwn(target, key) || (command.boxHasIt && typingIn(target))) return;
+  if (command.id === "commandPalette" && inPopup(target)) return;
   // The browser has its own use for some, such as saving the page.
   event.preventDefault();
-  if (command.ready?.() ?? true) command.run();
+  if (command.ready?.() ?? true) void command.run();
+}
+
+/** The mouse's buttons for back and forward. */
+function onmouseup(event: MouseEvent): void {
+  if (event.button !== 3 && event.button !== 4) return;
+  event.preventDefault();
+  if (!dialogOpen()) shell.walk(event.button === 3 ? -1 : 1);
 }
 </script>
 
 <svelte:head><title>{title}</title></svelte:head>
 
-<!-- A page that goes sends what is typed first. The app's window raises this event too, before it closes. -->
+<!-- A page that goes sends what is typed first. -->
 <svelte:window
   {onkeydown}
+  {onmouseup}
   onbeforeunload={sendTyped}
   oncontextmenu={(event) => {
     if (!typingIn(event.target)) event.preventDefault();
   }}
 />
 
-<div class="grid h-full grid-cols-1 grid-rows-[30px_1fr_22px]">
+<div class="grid h-full grid-cols-1 grid-rows-[23px_30px_1fr_22px]">
+  <TitleBar {shell} />
   <Header {shell} />
-  {#if shell.map && shell.current}
-    {@const { view: View, props } = shell.current.page}
+  {#if shell.page}
+    {@const { view: View, props } = shell.page}
     <div class="min-h-0"><View {...props} /></div>
   {:else}
     <StartPage {shell} />
@@ -50,4 +75,13 @@ function onkeydown(event: KeyboardEvent): void {
   <StatusBar {shell} />
 </div>
 
+{#if shell.dialog === "settings"}
+  <SettingsDialog {shell} />
+{:else if shell.dialog === "about"}
+  <About {shell} />
+{:else if shell.dialog === "alpha"}
+  <AlphaNotice onclose={() => (shell.dialog = null)} />
+{:else if shell.dialog === "palette"}
+  <Palette {shell} />
+{/if}
 <Questions session={shell.session} />

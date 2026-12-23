@@ -1,8 +1,9 @@
 /** Cores for the page's tests, in place of the real one at the other end of the connection. */
 import { isDeepStrictEqual } from "node:util";
-import type { ErrorCode } from "@wc3-dev/moonwell-editor-bridge";
+import type { ErrorCode, MapInfo } from "@wc3-dev/moonwell-editor-bridge";
 import editing from "@wc3-dev/moonwell-editor-bridge/samples/edit-a-unit.json";
 import looking from "@wc3-dev/moonwell-editor-bridge/samples/look-at-a-map.json";
+import starting from "@wc3-dev/moonwell-editor-bridge/samples/start.json";
 import type { Connection } from "./connection.ts";
 
 type Told = { event: string; payload: unknown };
@@ -80,6 +81,17 @@ export function refused(code: ErrorCode, message = `Refused: ${code}`): Answer {
   return { ok: false, error: { code, message } };
 }
 
+/** A map folder at a path, with nothing known of it but what is given. */
+export function mapAt(path: string, more: Partial<MapInfo> = {}): MapInfo {
+  const unknown = { title: null, expansion: null, options: null, problems: [] };
+  return { name: path, path, archive: false, ...unknown, ...more };
+}
+
+/** A core for the start of a page whose user has settings, a theme and two recent maps, one of which is gone. */
+export function start(): FakeCore {
+  return recorded(starting);
+}
+
 /** A core for the conversation in which a map is opened, and a Footman's hit points are set, undone, set again and saved. */
 export function editAUnit(): FakeCore {
   return recorded(editing);
@@ -89,6 +101,9 @@ export function editAUnit(): FakeCore {
 export function lookAtAMap(): FakeCore {
   return recorded(looking);
 }
+
+/** What the page may keep in the user's settings at any time. It changes nothing the page is told of. */
+const kept = ["settings.write", "settings.keep"];
 
 /**
  * A core that answers as the real one did in a recorded conversation (the bridge package's `samples/`), so a test sees what
@@ -114,6 +129,7 @@ function recorded(sample: unknown): FakeCore {
   // The last exchange that changed something: the page is between it and the next one.
   let at = -1;
   const core = new FakeCore((wanted) => {
+    if (kept.includes(wanted.command)) return answered();
     const next = exchanges.findIndex((exchange, index) => index > at && changes(exchange));
     const found = exchanges.findIndex(
       ({ command, args }, index) => index > at && isDeepStrictEqual({ command, args }, wanted),

@@ -8,7 +8,7 @@ import { TerrainEditor } from "./terrain.svelte.ts";
 export function terrain(shell: Shell): Subject {
   const editor = new TerrainEditor(shell);
   return {
-    page: page(t("terrain.page"), MountainSnow, TerrainPage, { editor }),
+    page: page("showTerrain", t("terrain.page"), MountainSnow, TerrainPage, { editor }),
     commands: [
       // World Editor's keys.
       {

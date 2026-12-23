@@ -1,4 +1,5 @@
 export type {
+  About,
   CameraMark,
   FieldView,
   GameDataState,
@@ -8,10 +9,12 @@ export type {
   MapBounds,
   MapFog,
   MapInfo,
+  MapOptions,
   MapRect,
   MapState,
   ObjectView,
   PlacedThing,
+  RecentMap,
   RegionMark,
   SaveReport,
   Scene,
@@ -21,8 +24,14 @@ export type {
   ThingKind,
   TreeEntry,
   WaterLook,
+  WindowState,
 } from "@wc3-dev/moonwell-editor-bridge";
-export { groundRules, pathingRules, playerRules } from "@wc3-dev/moonwell-editor-bridge";
+export {
+  groundRules,
+  pathingRules,
+  playerRules,
+  settingsRules,
+} from "@wc3-dev/moonwell-editor-bridge";
 export {
   address,
   bytes,
@@ -31,6 +40,7 @@ export {
   isRefusal,
   on,
   onLost,
+  onWaiting,
   type Part,
   part,
 } from "./bridge.ts";

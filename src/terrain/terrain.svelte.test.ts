@@ -3,7 +3,9 @@ import { flushSync } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { connect, type MapInfo, type MapState, on, part } from "../bridge/index.ts";
 import { type FakeCore, lookAtAMap } from "../bridge/testing.ts";
-import { graphics, type OpenMap } from "../controls/index.ts";
+import type { OpenMap } from "../controls/index.ts";
+import { settings } from "../settings/index.ts";
+import { useFolder } from "../settings/testing.ts";
 import { TerrainEditor } from "./terrain.svelte.ts";
 
 const path = "C:\\Maps\\Sample";
@@ -36,7 +38,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
   stop();
-  graphics.mode = "de";
+  useFolder();
   vi.unstubAllGlobals();
 });
 
@@ -77,7 +79,7 @@ describe("the map", () => {
 
   it("stays while it is got in another graphics mode", async () => {
     await drawn();
-    graphics.mode = "sd";
+    settings.graphicsMode = "sd";
     flushSync();
     expect(editor.view.map).toBe(path);
     expect(texts()).toContain("Drawing the map…");

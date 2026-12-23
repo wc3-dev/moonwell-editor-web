@@ -50,3 +50,19 @@ export function typingIn(target: EventTarget | null): boolean {
   }
   return target instanceof HTMLTextAreaElement;
 }
+
+const isIn = (target: EventTarget | null, selector: string): boolean =>
+  target instanceof Element && target.closest(selector) !== null;
+
+/** Whether what has the focus is in a menu, a list of choices or another small panel over the page. */
+export const inPopup = (target: EventTarget | null) => isIn(target, "[data-popup]");
+
+/**
+ * Whether a key is for what has the focus, whatever command it stands for: Enter and Space for a button, and in a box or a
+ * popup every key that is pressed without Ctrl or Alt, but for F1 to F12.
+ */
+export function isOwn(target: EventTarget | null, key: string): boolean {
+  if (["Enter", "Space"].includes(key) && isIn(target, "button, a, [role='option']")) return true;
+  const plain = !/^(Ctrl|Alt)\+|^(Shift\+)?F\d+$/.test(key);
+  return plain && (typingIn(target) || inPopup(target));
+}

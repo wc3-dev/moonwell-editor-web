@@ -7,27 +7,52 @@ Svelte 5 and TypeScript, built with Vite. The classes in the markup are UnoCSS's
 
 Each folder in `src/` is a module. What another module may use of it is what its `index.ts` exports.
 
-| Module     | What it is                                                        | May also use                    |
-| ---------- | ----------------------------------------------------------------- | ------------------------------- |
-| `controls` | Dialogs, the page's texts, and how a subject plugs into the shell | The bridge's types              |
-| `bridge`   | The connection to the core, and a function for each message       | Controls                        |
-| `lists`    | Every object's name, icon and folder, by kind                     | Controls, bridge                |
-| `fields`   | What a field is, and the box that edits it                        | Controls, bridge, lists         |
-| `mapView`  | Draws the map and what stands on it                               | Bridge                          |
-| `objects`  | The object page: the tree, and one object's fields                | Controls, bridge, lists, fields |
-| `terrain`  | The terrain page: the map in its view, its layers and the minimap | Controls, bridge, map view      |
-| `shell`    | The header, the status bar, the keys, and opening and saving      | Controls, bridge                |
+| Module     | What it is                                                               | May also use                              |
+| ---------- | ------------------------------------------------------------------------ | ----------------------------------------- |
+| `controls` | Dialogs, menus, the page's texts, and how a subject plugs into the shell | The bridge's types                        |
+| `bridge`   | The connection to the core, and a function for each message              | Controls                                  |
+| `settings` | The user's settings, hotkeys and themes, as the files in `.moonwell` say | Controls, bridge                          |
+| `lists`    | Every object's name, icon and folder, by kind                            | Controls, bridge, settings                |
+| `fields`   | What a field is, and the box that edits it                               | Controls, bridge, settings, lists         |
+| `mapView`  | Draws the map and what stands on it                                      | Bridge                                    |
+| `objects`  | The object page: the tree, and one object's fields                       | Controls, bridge, settings, lists, fields |
+| `terrain`  | The terrain page: the map in its view, its layers and the minimap        | Controls, bridge, settings, map view      |
+| `shell`    | Everything around the pages (below)                                      | Controls, bridge, settings                |
 
 `src/modules.test.ts` has the same list, and fails on any other import. `src/editor.ts` is the one file that uses everything:
 it lists the subjects. `src/main.ts` picks the connection and starts it.
 
 ## Subjects and the shell
 
-The shell knows no subject. A subject is a function that takes the `Shell` and gives a `Subject`: its page and its commands
-(`controls/subject.ts`). `editor.ts` calls each one.
+The shell is everything around the pages: the title bar with back and forward, the header and its menu, the status bar, the
+start page, the command palette, the settings, and opening, saving and closing. It knows no subject. A subject is a function
+that takes the `Shell` and gives a `Subject`: its page and its commands (`controls/subject.ts`). `editor.ts` calls each one.
 
-A command has an id, which is its name in the user's `hotkeys.json`, a name, its keys, and what it does. The command of the
-page that shows comes before one of the shell with the same key.
+- **A command** has an id, a name, its keys, and what it does. Once a subject has it, it is in the palette and in the list of
+  hotkeys, and its key works while the subject's page shows. The id is its name in the user's `hotkeys.json`, so it never
+  changes, and it has to be in that file's schema. Commands are listed in the order they have there, and the first of two that
+  have the same key runs.
+- **A place** is something the user looks at, such as an object. The subject hands it to `Shell.visit`, and back and forward go
+  there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`).
+- **The window** has no title bar of its own: the page draws it, and works the window through the core (`shell/frame.svelte.ts`).
+  When the user closes it, the page has to answer at once, and says when it may close. In a browser there is no window.
+
+## Settings
+
+The user's files are in `.moonwell` in their home. The core reads them, writes them and says when one has changed on disk; what
+they mean is written here only. [settings.md](settings.md) and [themes.md](themes.md) describe them for the people who edit them.
+**They are public:** a key is added, never renamed or removed.
+
+- **People edit them too.** A change made on the page is edited into the file's latest text (`EditedFile`), so comments and
+  order stay. A file with a mistake is never written to, and what was read last counts until it is mended.
+- **A setting is a property of `settings`.** To add one, give it its key, its default and a check in `settings.svelte.ts`, and
+  add it to `schemas/settings.schema.json` and to settings.md. Only what differs from the default is in the file.
+- **A theme needs four colours.** `themes/fill.ts` works out the others. `themes/page.ts` puts them on the page as the CSS
+  variables that the classes' colours are made of.
+- **What the editor remembers by itself** is in `state.json` (`remember`), and never in the user's files.
+
+Nothing flashes at the start. The page mounts nothing before it has the settings, and the theme is among them. The window shows
+the background of the last theme (`shell/appearance.ts` keeps it) until the page says that it has painted (`Frame.appear`).
 
 ## The bridge
 
@@ -110,7 +135,8 @@ A box registers itself while it holds something typed that is not sent (`typing`
 ## Texts
 
 Every text the page writes is in `controls/strings.json`, by a key named for where it shows. A test fails on a key that is
-missing, not used, or filled with other values than its text has.
+missing, not used, or filled with other values than its text has. The names of what the page is made with are in
+`shell/About.svelte`: add a new package there, with its licence.
 
 Comments that name a person and a date, such as "(mdlsvensson, 2026-10-29)", are decisions: ask before going against one.
 
@@ -121,5 +147,8 @@ They run without a core. `bridge/testing.ts` has two stand-ins:
 - `editAUnit()` answers from a conversation the real core was recorded in (the bridge package's `samples/`).
   `src/editor.test.ts` walks through the whole page with it.
 - `FakeCore` answers what the test says.
+
+`shell/testing.ts` starts the whole shell on a `FakeCore`, with the files of a `.moonwell` folder that the test writes
+(`showWindow`).
 
 A test of anything that shows needs `// @vitest-environment jsdom` as its first line.

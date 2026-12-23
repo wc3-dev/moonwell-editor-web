@@ -14,9 +14,11 @@ type Props = {
     level: number,
     value: string,
   ) => Promise<string | null>;
+  /** What the fields scroll in. */
+  scroller?: HTMLElement | undefined;
 };
 
-let { view, showIds, onset }: Props = $props();
+let { view, showIds, onset, scroller = $bindable() }: Props = $props();
 
 const categories = $derived(categoriesOf(view.fields));
 const changed = $derived(view.fields.filter((field) => field.changed).length);
@@ -43,7 +45,7 @@ const changed = $derived(view.fields.filter((field) => field.changed).length);
   {/if}
 </div>
 
-<div class="min-h-0 flex-1 overflow-auto pb-4">
+<div class="min-h-0 flex-1 overflow-auto pb-4" bind:this={scroller}>
   <!-- Another object's boxes are made anew, so nothing typed for one shows in the next. -->
   {#key `${view.kind}:${view.id}`}
     {#each categories as category (category.key)}

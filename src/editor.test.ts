@@ -2,12 +2,22 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { flushSync, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { editAUnit, type FakeCore } from "./bridge/testing.ts";
+import { editAUnit, type FakeCore, start } from "./bridge/testing.ts";
 import { startEditor } from "./editor.ts";
+import { useFolder } from "./settings/testing.ts";
 
 const map = "C:\\Maps\\Sample";
 let core: FakeCore;
 let app: Record<string, unknown> | undefined;
+
+/** Starts the editor on a core. */
+async function startOn(started: FakeCore): Promise<void> {
+  core = started;
+  useFolder();
+  vi.stubGlobal("fetch", core.fetch);
+  app = await startEditor(core, document.body);
+  flushSync();
+}
 
 afterEach(() => {
   if (app) void unmount(app);
@@ -18,10 +28,10 @@ afterEach(() => {
 });
 
 async function openTheMap(): Promise<void> {
-  core = editAUnit();
-  vi.stubGlobal("fetch", core.fetch);
-  app = startEditor(core, document.body);
-  flushSync();
+  await startOn(editAUnit());
+  // What the editor opens with until the settings turn it off.
+  const notice = await screen.findByRole("dialog", { name: /alpha software/ });
+  await fireEvent.click(within(notice).getByRole("button", { name: "Close" }));
   await waitFor(() => expect(button("Open map folder…").disabled).toBe(false));
   await fireEvent.click(button("Open map folder…"));
   const box = await screen.findByLabelText("The path of a map folder or archive (.w3x, .w3m)");
@@ -51,6 +61,25 @@ const press = (key: string, target: EventTarget = document.body, more: KeyboardE
 const ctrl = (key: string, target?: EventTarget) => press(key, target, { ctrlKey: true });
 
 describe("the editor", () => {
+  it("starts with the user's settings, hotkeys, theme and recent maps", async () => {
+    await startOn(start());
+    const { style, dataset } = document.documentElement;
+    expect([dataset.scheme, style.getPropertyValue("--background-base")]).toEqual([
+      "light",
+      "#f0f0f0",
+    ]);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await screen.findByText("Edit Warcraft III: Reforged maps · 0.1.0");
+    const recent = await screen.findByRole("list", { name: "Recent" });
+    expect(within(recent).getByRole("button", { name: "Sample" }).title).toBe(map);
+    expect(within(recent).getByRole("button", { name: "Gone.w3x" }).title).toBe(
+      "C:\\Maps\\Gone.w3x is not there any more.",
+    );
+    await waitFor(() => expect(button("Open map folder…").disabled).toBe(false));
+    expect(button("Open map folder…").textContent).toContain("Ctrl O");
+    expect(core.names[0]).toBe("settings.files");
+  });
+
   it("opens a map, changes a unit, undoes, redoes and saves", async () => {
     await openTheMap();
     expect(document.title).toBe(`${map} — Moonwell Editor`);
@@ -71,14 +100,14 @@ describe("the editor", () => {
     await fireEvent.input(life(), { target: { value: "500" } });
     await press("Enter", life());
     await screen.findByText("● Unsaved changes");
-    await waitFor(() => expect(button("Undo").disabled).toBe(false));
     await waitFor(() =>
       expect(core.names.filter((each) => each === "objects.object").length).toBe(2),
     );
     expect(life().value).toBe("500");
 
     // Another map waits for what happens to the edit.
-    await fireEvent.click(button("Open a map folder"));
+    await fireEvent.click(button("Menu"));
+    await fireEvent.click(await screen.findByRole("menuitem", { name: "Open Folder" }));
     const box = await screen.findByLabelText("The path of a map folder or archive (.w3x, .w3m)");
     await fireEvent.input(box, { target: { value: map } });
     await fireEvent.click(button("Open"));

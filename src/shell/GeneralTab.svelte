@@ -1,0 +1,35 @@
+<script lang="ts">
+/** The settings of the whole editor, which show at once. The switches are together at the bottom (mdlsvensson, 2026-10-29). */
+import { settingsRules } from "../bridge/index.ts";
+import { t } from "../controls/index.ts";
+import { graphicsModes, settings } from "../settings/index.ts";
+import Choice from "./Choice.svelte";
+import Heading from "./Heading.svelte";
+import ThemeSettings from "./ThemeSettings.svelte";
+
+const scales = settingsRules.scales.map((percent) => ({ of: percent, name: `${percent}%` }));
+const switches = [
+  { of: "confirm", text: t("settings.confirm") },
+  { of: "alphaNotice", text: t("settings.alphaNotice") },
+  { of: "reopenLastMap", text: t("settings.reopenLastMap") },
+] as const;
+</script>
+
+<Heading text={t("settings.graphicsMode")} />
+<Choice label={t("settings.graphicsMode")} options={graphicsModes} bind:value={settings.graphicsMode} />
+
+<Heading text={t("settings.scale")} />
+<Choice label={t("settings.scale")} options={scales} bind:value={settings.scale} />
+
+<Heading text={t("settings.theme")} />
+<ThemeSettings />
+
+<Heading text={t("settings.switches")} />
+<div class="flex flex-col gap-1.5">
+  {#each switches as { of, text } (of)}
+    <label class="flex items-center gap-2">
+      <input type="checkbox" bind:checked={settings[of]} />
+      {text}
+    </label>
+  {/each}
+</div>
