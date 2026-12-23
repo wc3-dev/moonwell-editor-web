@@ -29,8 +29,6 @@ export type Batch = {
   texture: string | null;
   /** Whether the copies are cliffs, whose vertices stand on the ground beneath them. */
   cliff: boolean;
-  /** The copies' variation, which picks the geosets of a model that holds several shapes. */
-  variation: number;
   /** What the copies do: stand, in the animation with some words beside, or lie dead. */
   pose: Pose;
   /** Whether Classic's model is drawn whatever the mode (see models.ts). */
@@ -95,7 +93,6 @@ export function cliffBatches(scene: Scene): Batch[] {
       model: first?.model ?? "",
       texture: scene.cliffTextures[first?.cliffType ?? 0] ?? null,
       cliff: true,
-      variation: 0,
       pose: [],
       classic: false,
       kind: null,
@@ -130,7 +127,6 @@ export function shoreBatches(shore: ShoreLook | null, pieces: readonly ShorePiec
       model,
       texture: null,
       cliff: false,
-      variation: 0,
       pose: [],
       classic: false,
       kind: null,
@@ -155,8 +151,8 @@ export function byModel(things: readonly PlacedThing[]): Map<string, PlacedThing
   const groups = new Map<string, PlacedThing[]>();
   for (const thing of things) {
     if (!thing.model) continue;
-    const { model, texture, variation, dead, animation } = thing;
-    const key = [model, texture ?? "", variation, dead, animation].join("|");
+    const { model, texture, dead, animation } = thing;
+    const key = [model, texture ?? "", dead, animation].join("|");
     const group = groups.get(key);
     if (group) group.push(thing);
     else groups.set(key, [thing]);
@@ -164,7 +160,7 @@ export function byModel(things: readonly PlacedThing[]): Map<string, PlacedThing
   return groups;
 }
 
-/** The placed things with a model, a batch per model, texture, variation and pose. */
+/** The placed things with a model, a batch per model, texture and pose. */
 export function thingBatches(things: readonly PlacedThing[]): Batch[] {
   return [...byModel(things)].map(([key, group]) => {
     const instances = new Float32Array(group.length * instanceFloats);
@@ -183,7 +179,6 @@ export function thingBatches(things: readonly PlacedThing[]): Batch[] {
       model: group[0]?.model ?? "",
       texture: group[0]?.texture ?? null,
       cliff: false,
-      variation: group[0]?.variation ?? 0,
       pose: group[0]?.dead ? "death" : (group[0]?.animation ?? "").split(" ").filter(Boolean),
       classic: false,
       kind: group[0]?.kind ?? null,
@@ -205,7 +200,7 @@ export function linkedBatch(batch: Batch, { path, matrix }: ModelLink): Batch {
     mat4.multiply(own, own, matrix);
   }
   const pose = batch.pose === "death" ? "still" : batch.pose;
-  return { ...batch, key: `${batch.key}|${path}`, model: path, variation: 0, pose, instances };
+  return { ...batch, key: `${batch.key}|${path}`, model: path, pose, instances };
 }
 
 /** A marker's colour by what it marks, red, green and blue from 0 to 1. */

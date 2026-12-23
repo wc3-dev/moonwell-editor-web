@@ -111,11 +111,10 @@ describe("shoreBatches", () => {
 
 describe("thingBatches", () => {
   const thing = (change: Partial<PlacedThing>) =>
-    footman({ number: 7, x: 10, y: 20, z: 30, player: 1, tint: 0xff8000, variation: 4, ...change });
+    footman({ number: 7, x: 10, y: 20, z: 30, player: 1, tint: 0xff8000, ...change });
 
   it("gives each copy its tint, team colour and number", () => {
     const [batch] = thingBatches([thing({})]);
-    expect(batch?.variation).toBe(4);
     const floats = batch?.instances ?? new Float32Array();
     expect(Array.from(floats.subarray(16, 19))).toEqual(
       [1, 128 / 255, 0].map((v) => Math.fround(v)),
@@ -191,21 +190,20 @@ describe("what a dead thing brings along", () => {
 });
 
 describe("byModel", () => {
-  it("groups by model, texture, variation and pose, and leaves markers out", () => {
+  it("groups by model, texture and pose, and leaves markers out", () => {
     const groups = byModel([
       footman({ number: 1 }),
       footman({ number: 2 }),
       footman({ number: 3, model: "Doodads\\Tree.mdl", texture: "Ashen.blp" }),
       footman({ number: 4, model: "Doodads\\Tree.mdl", texture: "Summer.blp" }),
       footman({ number: 5, model: null }),
-      footman({ number: 6, variation: 2 }),
+      footman({ number: 6 }),
       footman({ number: 7, dead: true }),
     ]);
     expect([...groups.values()].map((group) => group.map((each) => each.number))).toEqual([
-      [1, 2],
+      [1, 2, 6],
       [3],
       [4],
-      [6],
       [7],
     ]);
   });

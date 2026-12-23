@@ -57,8 +57,6 @@ export type MapGeoset = {
   /** Each vertex's four sets of bones and their weights out of 255, by the animation's. */
   bones: Uint16Array;
   weights: Uint8Array;
-  /** The variation it belongs to in a model that holds several shapes; null for one drawn in every variation. */
-  variation: number | null;
   /** Its place among what blends of the model (see gl/turns.ts): the higher over the lower. */
   priority: number;
   /** The middle of the extents its file gives it, in no pose. */
@@ -83,8 +81,6 @@ export type MapModel = {
   emitters: MapEmitter[];
   /** Whether it shows effects too that are not known (see effects.ts), and so not drawn. */
   effects: boolean;
-  /** The shapes it holds; 1 for most. */
-  variations: number;
   animation: Animation;
   loop: Loop;
 };
@@ -98,25 +94,6 @@ export const layerTexels = 3;
 /** Below this a geoset or a layer is not seen, and above the other it is not see-through. */
 const seen = 0.01;
 const full = 0.99;
-
-/**
- * A geoset's variation by its name, for a model that holds several shapes in one (the HD Northrend tree names its geosets
- * northrendTree_rig:nt0_main_geo to nt9_...; how the game picks one is not checked): the number after the
- * letters that start the name's last part.
- */
-function variationOf(name: string | undefined): number | null {
-  const match = /(?:^|:)[a-z]+(\d+)_/i.exec(name ?? "");
-  return match ? Number(match[1]) : null;
-}
-
-// The variation of each geoset, and how many there are: shapes only when the numbers run 0, 1, 2 ... with none missing (a
-// body1 and a cape2 are not shapes).
-function variationsOf(geosets: readonly ParsedGeoset[]): { own: (number | null)[]; count: number } {
-  const own = geosets.map((geoset) => variationOf(geoset.Name));
-  const numbers = new Set(own.filter((each) => each !== null));
-  const several = numbers.size > 1 && [...numbers].every((each) => each < numbers.size);
-  return several ? { own, count: numbers.size } : { own: own.map(() => null), count: 1 };
-}
 
 /** The bit of a geoset animation's flags that says it has a colour. */
 const hasColor = 2;
@@ -279,7 +256,6 @@ function linksOf(model: ParsedModel, loop: Loop): ModelLink[] {
 export function mapModel(file: ParsedModel, pose: Pose = []): MapModel {
   const played = playedIn(file, pose);
   const model = withEffects(file, played.sequence?.Name ?? "");
-  const { own: variation, count: variations } = variationsOf(model.Geosets);
   const sets = new BoneSets();
   const loop = loopOf(model, pose, played);
   const start = momentIn(loop, 0);
@@ -312,7 +288,6 @@ export function mapModel(file: ParsedModel, pose: Pose = []): MapModel {
           : [new Float32Array(count * 2)],
       indices: Uint16Array.from(geoset.Faces),
       ...skinOf(geoset, sets),
-      variation: variation[index] ?? null,
       priority: material.PriorityPlane ?? 0,
       middle: middleOf(geoset),
       look,
@@ -370,7 +345,7 @@ export function mapModel(file: ParsedModel, pose: Pose = []): MapModel {
   });
   const links = linksOf(model, loop);
   const effects = (model.ParticleEmitterPopcorns ?? []).length > 0;
-  return settled({ geosets, links, emitters, effects, variations, animation, loop });
+  return settled({ geosets, links, emitters, effects, animation, loop });
 }
 
 /** The most a layer's alpha, its look's first number, is over an animation's frames. */
@@ -449,16 +424,4 @@ export async function loadModel(url: string, pose: Pose = []): Promise<MapModel 
   } catch {
     return null;
   }
-}
-
-/**
- * The geosets a thing of `variation` draws: those of its own shape and those of every shape. None when its shape's
- * geosets all draw nothing, and then the thing is a marker.
- */
-export function ownGeosets(
-  model: Pick<MapModel, "geosets" | "variations">,
-  variation: number,
-): MapGeoset[] {
-  const shape = variation % model.variations;
-  return model.geosets.filter((geoset) => geoset.variation === null || geoset.variation === shape);
 }

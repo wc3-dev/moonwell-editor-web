@@ -15,13 +15,7 @@ import { mat3, type mat4 } from "gl-matrix";
 import { isSparse } from "../model/animation.ts";
 import { mapPaths, texturePaths } from "../model/files.ts";
 import { blends, type LayerTexture, teamColorId, teamGlowId } from "../model/layers.ts";
-import {
-  type MapGeoset,
-  type MapLayer,
-  type ModelLink,
-  ownGeosets,
-  pageAt,
-} from "../model/model.ts";
+import { type MapGeoset, type MapLayer, type ModelLink, pageAt } from "../model/model.ts";
 import type { Terrain } from "../terrain.ts";
 import { type Batch, instanceFloats, linkedBatch } from "./batches.ts";
 import { blendAs, covers } from "./blending.ts";
@@ -499,13 +493,11 @@ export class ModelLayer {
   private async put(batch: Batch): Promise<Put> {
     const stored = await this.store.model(batch.model, batch.pose, batch.classic);
     if (!stored || this.stopped || !this.instances.has(batch)) return nothing;
-    const { links, emitters, effects } = stored.model;
-    // A model of several shapes draws the batch's variation's geosets, and those of every variation.
-    const own = ownGeosets(stored.model, batch.variation);
-    if (own.length === 0 && emitters.length === 0) return { shows: false, links, effects };
+    const { geosets: shapes, links, emitters, effects } = stored.model;
+    if (shapes.length === 0 && emitters.length === 0) return { shows: false, links, effects };
     const [layers, pictures] = await Promise.all([
       Promise.all(
-        own.map(({ layers, tangents }) =>
+        shapes.map(({ layers, tangents }) =>
           Promise.all(layers.map((layer) => this.loadLayer(layer, batch, tangents !== null))),
         ),
       ),
@@ -513,8 +505,8 @@ export class ModelLayer {
     ]);
     const copies = this.instances.get(batch);
     if (this.stopped || !copies) return nothing;
-    const geosets = own.flatMap((geoset, index): Drawn[] => {
-      const buffers = stored.buffers[stored.model.geosets.indexOf(geoset)];
+    const geosets = shapes.flatMap((geoset, index): Drawn[] => {
+      const buffers = stored.buffers[index];
       const drawn = layers[index] ?? [];
       if (!buffers) return [];
       return [
@@ -539,7 +531,7 @@ export class ModelLayer {
       return [{ emitter, index, vao, count, births, picture }];
     });
     if (giving.length > 0) this.particles ??= new ParticlePass(this.gl);
-    const positions = own.map((geoset) => geoset.positions);
+    const positions = shapes.map((geoset) => geoset.positions);
     // A cliff stands on the ground's relief, which its copy's place leaves out.
     const reach =
       modelReach(positions, stored.model.animation) + (batch.cliff ? this.relief.reach : 0);

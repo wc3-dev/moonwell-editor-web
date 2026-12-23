@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { blends } from "./layers.ts";
 import type { ParsedModel } from "./mdx.ts";
-import { loadModel, type MapGeoset, mapModel, ownGeosets, pageAt } from "./model.ts";
+import { loadModel, type MapGeoset, mapModel, pageAt } from "./model.ts";
 import type { ModelNode } from "./nodes.ts";
 import type { Track } from "./tracks.ts";
 
@@ -54,10 +54,9 @@ const lookOf = (model: ReturnType<typeof mapModel>, look = 0) =>
 
 describe("mapModel", () => {
   it("keeps a geoset with its material's layers, in order", () => {
-    const { geosets, variations } = mapModel(
+    const { geosets } = mapModel(
       layered({ FilterMode: 0, TextureID: 1 }, { FilterMode: 2, TextureID: 0 }),
     );
-    expect(variations).toBe(1);
     expect(geosets).toHaveLength(1);
     expect(geosets[0]?.solid).toBe(true);
     expect(geosets[0]?.layers.map(({ texture, blend }) => [texture.name, blend])).toEqual([
@@ -102,22 +101,6 @@ describe("mapModel", () => {
       parsed({ Geosets: [triangle, { ...triangle, LevelOfDetail: 1 }] }),
     );
     expect(geosets).toHaveLength(1);
-  });
-
-  it("tells each geoset's variation in a model that holds several (an HD tree's nt0 to nt9)", () => {
-    const named = (...names: string[]) =>
-      mapModel(parsed({ Geosets: names.map((Name) => ({ ...triangle, Name })) }));
-    const tree = named(
-      "northrendTree_rig:nt0_main_geo",
-      "northrendTree_rig:nt1_main_geo",
-      "northrendTree_rig:shadow",
-    );
-    expect(tree.variations).toBe(2);
-    expect(tree.geosets.map((each) => each.variation)).toEqual([0, 1, null]);
-    // Only numbers that run 0, 1, 2 ... are shapes: a cape2 is not a second one.
-    const hero = named("hero_rig:body1_geo", "hero_rig:cape2_geo");
-    expect(hero.variations).toBe(1);
-    expect(hero.geosets.map((each) => each.variation)).toEqual([null, null]);
   });
 
   it("gives a geoset its colour and its alpha", () => {
@@ -273,20 +256,6 @@ describe("loadModel", () => {
   it("is null when the file is missing", async () => {
     vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
     expect(await loadModel("https://game.moonwelleditor/file?path=x")).toBeNull();
-  });
-});
-
-describe("ownGeosets", () => {
-  const geoset = (variation: number | null) => ({ variation }) as unknown as MapGeoset;
-
-  it("gives a thing its own shape's geosets and those of every shape", () => {
-    const model = { variations: 2, geosets: [geoset(0), geoset(1), geoset(null)] };
-    expect(ownGeosets(model, 3).map((each) => each.variation)).toEqual([1, null]);
-    expect(ownGeosets(model, 0).map((each) => each.variation)).toEqual([0, null]);
-  });
-
-  it("gives none for a shape whose geosets all draw nothing, so the thing is a marker", () => {
-    expect(ownGeosets({ variations: 2, geosets: [geoset(0)] }, 1)).toEqual([]);
   });
 });
 
