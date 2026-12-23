@@ -76,6 +76,7 @@ uniform vec3 sizes;
 uniform vec3 pages[4];
 uniform vec2 grid;
 uniform bool upright;
+uniform bool effect; // whether it stands for one of Reforged's or Definitive Edition's
 uniform float over;
 uniform bool beneath;
 uniform bool unshaded;
@@ -163,7 +164,9 @@ void main() {
   bool young = past < middle;
   float part = young ? past / middle : (past - middle) / max(1.0 - middle, 0.001);
   vColor = young ? mix(colors[0], colors[1], part) : mix(colors[1], colors[2], part);
-  float size = (young ? mix(sizes.x, sizes.y, part) : mix(sizes.y, sizes.z, part)) * length(whole[0].xyz);
+  // A larger copy gives them off over more ground and faster, but no larger ones, but for an effect (seen in 3.0.1 on fires).
+  float grown = length(whole[0].xyz) / (effect ? 1.0 : max(length(m0.xyz), 0.001));
+  float size = (young ? mix(sizes.x, sizes.y, part) : mix(sizes.y, sizes.z, part)) * grown;
 
   vec2 corner = vec2(gl_VertexID & 1, (gl_VertexID >> 1) & 1) * 2.0 - 1.0;
   bool trail = slot.y > 0.5;
@@ -211,7 +214,7 @@ uniform bool unshaded;
 uniform bool unfogged;
 uniform bool picking;
 uniform float strength;
-uniform bool effect; // whether it stands for one of Reforged's or Definitive Edition's
+uniform bool effect;
 out vec4 color;
 ${litGlsl}
 ${blendFogGlsl}

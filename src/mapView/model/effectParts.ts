@@ -192,7 +192,7 @@ const blaze = (
   colors: readonly [Color, Color, Color],
   { size, strength, up = 0, embers = 8, flying = 80 }: Fire,
 ): readonly Part[] => [
-  glow(colors[1], 0.35 * strength, 110 * size, 24 * size + up),
+  glow(colors[1], 0.35 * strength, 110 * size, 24 * size + up, { over: 60 * size }),
   {
     picture: "v/fadefire8x8",
     grid: [8, 8],
@@ -205,6 +205,7 @@ const blaze = (
     around: 50 * size,
     speed: 60 * size,
     spread: 20,
+    over: 60 * size,
   },
   {
     ...embered,
@@ -978,9 +979,9 @@ const things: Record<string, readonly Part[]> = {
 
 /** The colours of Reforged's largest fires, paler than `embers`. */
 const paler: readonly [Color, Color, Color] = [
-  [1, 0.47, 0.18],
-  [1, 0.37, 0.11],
-  [0.85, 0.13, 0.04],
+  [1, 0.49, 0.23],
+  [1, 0.38, 0.15],
+  [0.88, 0.16, 0.06],
 ];
 
 /** What only Reforged's models have, or have otherwise. */
@@ -995,10 +996,11 @@ const reforged: Record<string, readonly Part[]> = {
   firepit: blaze(paler, { size: 0.55, strength: 0.9, up: 8, embers: 3 }),
   brazier: blaze(paler, { size: 1.2, strength: 1.2, embers: 6 }),
   townburningfireemitter: [
+    smoke([0.72, 0.45, 0.23], 0.65, 95, 170, { up: 100, count: 6, over: 87 }),
     ...blaze(paler, { size: 1.45, strength: 1 }),
-    smoke([0.35, 0.22, 0.1], 0.3, 70, 150, { up: 60 }),
   ],
   townburningfireemitterblue: [
+    smoke([0.4, 0.62, 0.7], 0.5, 95, 170, { up: 100, count: 6, over: 87 }),
     ...blaze(
       [
         [0.25, 0.9, 0.95],
@@ -1007,7 +1009,6 @@ const reforged: Record<string, readonly Part[]> = {
       ],
       { size: 1.45, strength: 0.6 },
     ),
-    smoke([0.2, 0.3, 0.34], 0.3, 70, 150, { up: 60 }),
   ],
   farm_smoke: [smoke([0.55, 0.52, 0.5], 0.3, 22, 60)],
   warwagon_idle: [smoke([0.4, 0.25, 0.15], 0.35, 16, 36)],
