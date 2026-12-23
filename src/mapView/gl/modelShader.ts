@@ -27,8 +27,8 @@ export const paints = { texture: 0, team: 1, glow: 2 };
 
 /**
  * How much nearer things count than they are, by the square of how far they are, and the most: what blends, since a pool of
- * blood lies in the ground's own plane or a little under it, and shows; and in Classic what is solid, by next to nothing, so
- * that floors that lie on the ground do (both measured in 3.0.1, whose view ends at 5000).
+ * blood lies in the ground's own plane or a little under it, and shows; and what is solid, by next to nothing, so that floors
+ * that lie on the ground do (both measured in 3.0.1, whose view ends at 5000).
  */
 export const nearerBy = { blended: 1.65e-6, solid: 1.5e-8, most: 41 };
 

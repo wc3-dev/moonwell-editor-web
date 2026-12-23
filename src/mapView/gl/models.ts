@@ -341,7 +341,7 @@ export class ModelLayer {
     gl.bindVertexArray(drawn.vao);
     gl.uniform1i(uniforms.geosetLook ?? null, geoset.look);
     gl.uniform1i(uniforms.fades ?? null, geoset.solid ? 0 : 1);
-    const solid = this.pbr || batch.cliff ? 0 : nearerBy.solid;
+    const solid = batch.cliff ? 0 : nearerBy.solid;
     gl.uniform1f(uniforms.nearer ?? null, geoset.solid ? solid : nearerBy.blended);
     gl.uniform1i(uniforms.joined ?? null, joined ? 1 : 0);
     if (joined) {
