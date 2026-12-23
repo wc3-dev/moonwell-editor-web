@@ -194,7 +194,7 @@ export function vertexArray(
   list(attributes.normal, buffers.normals, 3);
   list(attributes.tangent, buffers.tangents, 4);
   list(attributes.coordinates, buffers.coordinates[0], 2);
-  list(attributes.moreCoordinates, buffers.coordinates[1], 2);
+  list(attributes.moreCoordinates, buffers.coordinates[1] ?? buffers.coordinates[0], 2);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffers.bones);
   gl.enableVertexAttribArray(attributes.bones);
   gl.vertexAttribIPointer(attributes.bones, 4, gl.UNSIGNED_SHORT, 0, 0);

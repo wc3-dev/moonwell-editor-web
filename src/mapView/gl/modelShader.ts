@@ -7,7 +7,7 @@
  * HD and Definitive Edition light it at each point in linear colour (lighting.ts). An HD layer has its normal map (as HiveWE has
  * it: the map's two channels the tangent and bitangent parts, the bitangent the normal across the tangent on the
  * tangent's fourth number's side), its roughness and metal, the team's colour where its ORM texture's alpha says, drawn
- * in hue more than in brightness, the light it gives off, and a colour of its own at its edges. A Classic layer among
+ * in hue more than in brightness, the light it gives off, the shade baked into some, and a colour of its own at its edges. A Classic layer among
  * them is rough all over and keeps its colours as they are. A face seen from behind is lit as its back in both, not in Classic.
  *
  * A model whose bones move, or face the camera, is moved by their poses, and its colours and texture go by its looks,
@@ -85,6 +85,7 @@ export const modelUniforms = [
   "mapped",
   "glossy",
   "glowing",
+  "baked",
   "rim",
   "rimTeam",
   "unshaded",
@@ -139,6 +140,7 @@ uniform bool pbr;
 uniform float nearer;
 uniform float strength;
 out vec2 vUv;
+out vec2 vMoreUv;
 out vec3 vNormal;
 out vec4 vTangent;
 out vec3 vWorld;
@@ -222,6 +224,7 @@ void main() {
   vec4 look = framed(looks, layerLook);
   vec3 coordinates = vec3(second ? moreUv : uv, 1.0);
   vUv = vec2(dot(framed(looks, layerLook + 1).xyz, coordinates), dot(framed(looks, layerLook + 2).xyz, coordinates));
+  vMoreUv = moreUv;
   vLook = vec3(own.a * look.x * strength, look.yz);
   vWorld = world.xyz;
   // A cliff's team is the corner of the block it takes its shade from (see cliffBatches); its cells start a bit before it.
@@ -249,6 +252,7 @@ void main() {
 export const modelFragment = `#version 300 es
 precision highp float;
 in vec2 vUv;
+in vec2 vMoreUv;
 in vec3 vNormal;
 in vec4 vTangent;
 in vec3 vWorld;
@@ -267,6 +271,7 @@ uniform bool hd;
 uniform bool mapped;
 uniform bool glossy;
 uniform bool glowing;
+uniform bool baked;
 uniform vec3 rim;
 uniform float rimTeam;
 uniform bool unshaded;
@@ -300,6 +305,7 @@ vec3 inLight(vec4 texel, vec3 n, float edge) {
   vec4 finish = glossy ? texture(orm, vUv) : vec4(1.0, 0.9, 0.0, 0.0);
   if (!cliff) rgb = toward(rgb, team, sqrt(finish.a), 0.95 * finish.a * finish.a);
   vec3 shaded = unshaded ? rgb : litBySky(rgb, finish.g, finish.b, n, vWorld);
+  if (baked && !unlit) shaded *= texture(orm, vMoreUv).r;
   if (glowing && !unlit) {
     vec3 light = texture(emissive, vUv).rgb;
     shaded += mix(light, light * team, finish.a) * vLook.y;

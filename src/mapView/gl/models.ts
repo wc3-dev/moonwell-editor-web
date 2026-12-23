@@ -398,6 +398,7 @@ export class ModelLayer {
     if (!hd) return;
     gl.uniform1i(uniforms.glossy ?? null, orm ? 1 : 0);
     gl.uniform1i(uniforms.glowing ?? null, emissive ? 1 : 0);
+    gl.uniform1i(uniforms.baked ?? null, hd.baked && orm ? 1 : 0);
     gl.uniform3fv(uniforms.rim ?? null, hd.rim?.color ?? [0, 0, 0]);
     gl.uniform1f(uniforms.rimTeam ?? null, hd.rim?.team ?? 0);
     this.bind(modelUnits.orm, orm);
