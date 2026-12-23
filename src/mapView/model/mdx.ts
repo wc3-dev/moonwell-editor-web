@@ -3,6 +3,7 @@
  * needs of them beside the geometry: which bones move each vertex, and which animation a thing stands in.
  */
 import { parseMDX } from "war3-model";
+import type { ParsedEffect } from "./effects.ts";
 import type { ParsedEmitter } from "./emitters.ts";
 import type { ParsedLayer, ParsedTexture } from "./layers.ts";
 import type { Nodes } from "./nodes.ts";
@@ -45,7 +46,7 @@ export type ParsedModel = {
   Attachments?: readonly { ObjectId: number; Path?: string; Visibility?: unknown }[];
   ParticleEmitters2?: readonly ParsedEmitter[];
   /** Reforged's effects, files of PopcornFX. */
-  ParticleEmitterPopcorns?: readonly unknown[];
+  ParticleEmitterPopcorns?: readonly ParsedEffect[];
   Cameras?: readonly unknown[];
 };
 

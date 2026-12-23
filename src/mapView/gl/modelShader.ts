@@ -16,7 +16,7 @@
 import { groundRules } from "../../bridge/index.ts";
 import { blends } from "../model/layers.ts";
 import { facing } from "../model/nodes.ts";
-import { blendFogGlsl } from "./blending.ts";
+import { blendFogGlsl, glaringGlsl } from "./blending.ts";
 import { blockTiles } from "./dark.ts";
 import { lightingUniforms, litGlsl, steepenedGlsl, vertexLightGlsl } from "./lighting.ts";
 
@@ -92,6 +92,7 @@ export const modelUniforms = [
   "fades",
   "nearer",
   "picking",
+  "strength",
   ...lightingUniforms,
 ];
 
@@ -136,6 +137,7 @@ uniform bool unshaded;
 uniform bool unlit;
 uniform bool pbr;
 uniform float nearer;
+uniform float strength;
 out vec2 vUv;
 out vec3 vNormal;
 out vec4 vTangent;
@@ -220,7 +222,7 @@ void main() {
   vec4 look = framed(looks, layerLook);
   vec3 coordinates = vec3(second ? moreUv : uv, 1.0);
   vUv = vec2(dot(framed(looks, layerLook + 1).xyz, coordinates), dot(framed(looks, layerLook + 2).xyz, coordinates));
-  vLook = vec3(own.a * look.x, look.yz);
+  vLook = vec3(own.a * look.x * strength, look.yz);
   vWorld = world.xyz;
   // A cliff's team is the corner of the block it takes its shade from (see cliffBatches); its cells start a bit before it.
   vShade = cliff ? vec3(clamp(world.xy, team.xy - 4.0, team.xy + ${blockTiles * tileSize - 4}.0), world.z) : vWorld;
@@ -275,6 +277,7 @@ uniform bool cliff;
 out vec4 color;
 ${litGlsl}
 ${blendFogGlsl}
+${glaringGlsl}
 // A linear colour drawn toward the team's, as far as \`much\` says, in hue as far as \`hue\` does.
 vec3 toward(vec3 rgb, vec3 team, float hue, float much) {
   float bright = most(rgb);
@@ -335,7 +338,8 @@ void main() {
     float aside = 1.0 - clamp(dot(n, normalize(eye - vWorld)), 0.0, 1.0);
     float edge = hd ? aside * aside * vLook.z : 0.0;
     alpha = clamp(alpha + texel.a * edge, 0.0, 1.0);
-    shaded = srgbOf(inFog(inLight(texel, n, edge), linearOf(fogColor)));
+    shaded = inFog(inLight(texel, n, edge), linearOf(fogColor));
+    shaded = srgbOf(hd ? shaded : glaring(blend, shaded, alpha));
   } else {
     shaded = classic(texel);
   }

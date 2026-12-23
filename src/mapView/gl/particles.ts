@@ -8,7 +8,7 @@ import type { mat3, mat4 } from "gl-matrix";
 import type { Animation } from "../model/animation.ts";
 import type { MapEmitter } from "../model/emitters.ts";
 import { blends, teamColorId, teamGlowId } from "../model/layers.ts";
-import { blendAs, blendFogGlsl } from "./blending.ts";
+import { blendAs, blendFogGlsl, glaringGlsl } from "./blending.ts";
 import {
   type Lighting,
   lightingUniforms,
@@ -73,6 +73,9 @@ uniform vec4 colors[3];
 uniform vec3 sizes;
 uniform vec3 pages[4];
 uniform vec2 grid;
+uniform bool upright;
+uniform float over;
+uniform bool beneath;
 uniform bool unshaded;
 uniform bool unlit;
 uniform bool pbr;
@@ -139,6 +142,10 @@ void main() {
     : vec3(-sin(round) * sin(stray), cos(round) * sin(stray), cos(stray));
   vec3 from = vec3((random() - 0.5) * gives.x, (random() - 0.5) * gives.y, 0.0);
   mat4 whole = mat4(m0, m1, m2, m3) * standing(follows ? now : born);
+  if (upright) {
+    float grown = length(whole[0].xyz);
+    whole = mat4(vec4(grown, 0.0, 0.0, 0.0), vec4(0.0, grown, 0.0, 0.0), vec4(0.0, 0.0, grown, 0.0), whole[3]);
+  }
   vec3 pull = follows ? mat3(whole) * vec3(0.0, 0.0, more.y) : vec3(0.0, 0.0, more.y * length(whole[2].xyz));
   vec3 velocity = mat3(whole) * way * speed;
   vec3 at = (whole * vec4(from, 1.0)).xyz + velocity * age - pull * (0.5 * age * age);
@@ -175,6 +182,11 @@ void main() {
   vWorld = at;
   vNumber = number;
   gl_Position = viewProjection * vec4(at, 1.0);
+  // What shines over a thing, or from behind it, has the depth of another place in the same line: one that much nearer, or the
+  // one just over the ground it stands on.
+  float nearer = beneath ? (m3.z + 2.0 - at.z) / max(camera[0].z, 0.1) : over;
+  vec4 counts = viewProjection * vec4(at + camera[0] * nearer, 1.0);
+  gl_Position.z = counts.z / counts.w * gl_Position.w;
 }`;
 
 const fragment = `#version 300 es
@@ -191,15 +203,18 @@ uniform int paint;
 uniform bool unshaded;
 uniform bool unfogged;
 uniform bool picking;
+uniform float strength;
+uniform bool effect; // whether it stands for one of Reforged's or Definitive Edition's
 out vec4 color;
 ${litGlsl}
 ${blendFogGlsl}
+${glaringGlsl}
 void main() {
   vec4 texel = paint == ${paints.team} ? vec4(1.0) : texture(picture, vUv);
   if (paint == ${paints.glow}) texel.rgb = vec3(most(texel.rgb));
   if (paint != ${paints.texture}) texel.rgb *= pbr ? linearOf(vTeam) : vTeam;
   if (blend == ${blends.key} && texel.a < 0.75) discard;
-  float alpha = texel.a * vColor.a;
+  float alpha = texel.a * vColor.a * strength;
   if (picking) {
     if (alpha * (blend == ${blends.add} ? most(texel.rgb * vColor.rgb) : 1.0) < 0.1) discard;
     uint number = uint(vNumber + 0.5);
@@ -213,6 +228,7 @@ void main() {
   if (blend == ${blends.modulate}) rgb = mix(vec3(1.0), rgb, alpha);
   if (blend == ${blends.modulate2x}) rgb = mix(vec3(0.5), rgb, alpha);
   rgb = blendFogged(blend, rgb, pbr ? linearOf(fogColor) : fogColor, unfogged ? 0.0 : fogHere(vWorld));
+  if (pbr && !effect) rgb = glaring(blend, rgb, alpha);
   color = vec4(onCanvas(pbr ? srgbOf(rgb) : rgb), blend == ${blends.key} ? 1.0 : alpha);
 }`;
 
@@ -270,11 +286,16 @@ export class ParticlePass {
         "sizes",
         "pages",
         "grid",
+        "effect",
+        "upright",
+        "over",
+        "beneath",
         "blend",
         "paint",
         "unshaded",
         "unfogged",
         "picking",
+        "strength",
         ...lightingUniforms,
       ].map((name) => [name, gl.getUniformLocation(this.program, name)]),
     );
@@ -297,7 +318,7 @@ export class ParticlePass {
    * Has the emitters after go by a model's animation, whose looks are given: over what is there, minding its depth but leaving
    * none, unless they are picked.
    */
-  use(animation: Pick<Animation, "frames" | "rate">, looks: WebGLTexture): void {
+  use(animation: Pick<Animation, "frames" | "rate">, looks: WebGLTexture, strength: number): void {
     const { gl, uniforms } = this;
     const { frames, rate } = animation;
     gl.useProgram(this.program);
@@ -305,6 +326,7 @@ export class ParticlePass {
     gl.disable(gl.CULL_FACE);
     if (this.picking) gl.disable(gl.BLEND);
     gl.uniform1i(uniforms.frames ?? null, frames);
+    gl.uniform1f(uniforms.strength ?? null, strength);
     gl.uniform1f(uniforms.rate ?? null, rate);
     // Whole loops do not matter, and a small number stays exact.
     gl.uniform1f(uniforms.time ?? null, this.time % (frames / rate));
@@ -315,8 +337,9 @@ export class ParticlePass {
   /** Draws the particles of an emitter for `copies` of its model. */
   draw({ emitter, index, vao, count, picture, births }: DrawnEmitter, copies: number): void {
     const { gl, uniforms } = this;
-    const { texture, round, life, midlife, tailLength } = emitter;
-    const paint = { [teamColorId]: paints.team, [teamGlowId]: paints.glow }[texture.name];
+    const { texture, round, life, midlife, tailLength, effect } = emitter;
+    const named = { [teamColorId]: paints.team, [teamGlowId]: paints.glow }[texture.name];
+    const paint = effect?.team ? paints.glow : named;
     gl.bindVertexArray(vao);
     gl.activeTexture(gl.TEXTURE0 + units.picture);
     gl.bindTexture(gl.TEXTURE_2D, picture);
@@ -333,6 +356,10 @@ export class ParticlePass {
     gl.uniform3fv(uniforms.sizes ?? null, emitter.sizes);
     gl.uniform3fv(uniforms.pages ?? null, emitter.pages);
     gl.uniform2fv(uniforms.grid ?? null, emitter.grid);
+    gl.uniform1i(uniforms.effect ?? null, effect ? 1 : 0);
+    gl.uniform1i(uniforms.upright ?? null, effect?.upright ? 1 : 0);
+    gl.uniform1f(uniforms.over ?? null, effect?.over ?? 0);
+    gl.uniform1i(uniforms.beneath ?? null, effect?.beneath ? 1 : 0);
     gl.uniform1i(uniforms.blend ?? null, emitter.blend);
     gl.uniform1i(uniforms.paint ?? null, paint ?? paints.texture);
     gl.uniform1i(uniforms.unshaded ?? null, emitter.unshaded ? 1 : 0);

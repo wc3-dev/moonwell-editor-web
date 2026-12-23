@@ -1,7 +1,7 @@
 /**
  * The order in which the parts of a model that blend are drawn, as the game has it (seen in 3.0.1 in Classic, on ghosts,
- * portals and wings): by their priority planes, the lower first, then the farthest from the eye first. A geoset counts as
- * where the middle of the extents its file gives it is, whatever its pose, an emitter as where it stands.
+ * portals and wings): by their priority planes, the lower first, then the farthest from the eye first. Whatever the pose, a
+ * geoset counts as where the middle of the extents its file gives it is, an emitter as where its pivot is.
  */
 import { instanceFloats } from "./batches.ts";
 

@@ -10,6 +10,18 @@ import { blends, type LayerTexture, type ParsedTexture, textureAt } from "./laye
 import { type ModelNode, type Nodes, type Pose, posesAt } from "./nodes.ts";
 import { changes, globalOf, type Moment, numberAt, type Track } from "./tracks.ts";
 
+/** What only an emitter has that stands for an effect of Reforged and Definitive Edition (effects.ts). */
+export type EffectLook = {
+  /** Whether its texture is grey and takes the team's colour. */
+  team: boolean;
+  /** Whether its particles go up however it turns. */
+  upright: boolean;
+  /** How much nearer the camera than they are they count as being. */
+  over: number;
+  /** Whether they count as lying on the ground, where they are seen. */
+  beneath: boolean;
+};
+
 /** A particle emitter as war3-model parses it: a node with what it gives off. */
 export type ParsedEmitter = ModelNode & {
   Speed?: unknown;
@@ -38,10 +50,12 @@ export type ParsedEmitter = ModelNode & {
   TextureID?: number;
   ReplaceableId?: number;
   PriorityPlane?: number;
+  effect?: EffectLook;
 };
 
 export type MapEmitter = {
   texture: LayerTexture;
+  effect: EffectLook | null;
   /** One of `blends`. */
   blend: number;
   unshaded: boolean;
@@ -67,7 +81,7 @@ export type MapEmitter = {
   colors: number[];
   sizes: [number, number, number];
   priority: number;
-  /** Where it stands as its loop starts, in the model's own space. */
+  /** Where its file has it stand, in no pose, in the model's own space. */
   middle: [number, number, number];
   /** When in a round each of its particles is born, and how long a round is, in seconds. */
   births: Float32Array;
@@ -82,7 +96,7 @@ export type MapEmitter = {
 export const emitterTexels = 5;
 
 /** How many of the particles a model asks for the game gives off (measured in 3.0.1 on the shore's foam, Particles at High). */
-const given = 0.9;
+export const given = 0.9;
 
 /** The most particles an emitter has in a round. */
 const mostBirths = 1024;
@@ -285,6 +299,7 @@ export function emittersOf(
     return [
       {
         texture,
+        effect: emitter.effect ?? null,
         blend: filters[emitter.FilterMode ?? 0] ?? blends.blend,
         unshaded: has(flags.unshaded),
         unfogged: has(flags.unfogged),
@@ -309,7 +324,7 @@ export function emittersOf(
         ]),
         sizes,
         priority: emitter.PriorityPlane ?? 0,
-        middle: [stands[3] ?? 0, stands[7] ?? 0, stands[11] ?? 0],
+        middle: three(emitter.PivotPoint, 0),
         births,
         round,
         look: place(look),

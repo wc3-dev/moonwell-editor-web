@@ -15,6 +15,7 @@ import {
   type Sampled,
   sampleAnimation,
 } from "./animation.ts";
+import { withEffects } from "./effects.ts";
 import { emittersOf, emitterTexels, givesIn, keyedOf, type MapEmitter } from "./emitters.ts";
 import { blends, type LayerTexture, layersOf, type ModelLayer, textureAt } from "./layers.ts";
 import {
@@ -71,7 +72,7 @@ export type MapModel = {
   links: ModelLink[];
   /** What gives off particles in that pose. */
   emitters: MapEmitter[];
-  /** Whether it has effects of the other program too, which cannot be read (see gl/models.ts). */
+  /** Whether it shows effects too that are not known (see effects.ts), and so not drawn. */
   effects: boolean;
   /** The shapes it holds; 1 for most. */
   variations: number;
@@ -190,13 +191,20 @@ function isUnseen(model: ParsedModel, moment: Moment): boolean {
   });
 }
 
+/** The sequence a pose plays, if its model has any, and whether it is the one a thing dies in. */
+type Played = { sequence: ParsedModel["Sequences"][number] | undefined; dead: boolean };
+
+function playedIn(model: ParsedModel, pose: Pose): Played {
+  const names = model.Sequences.map((sequence) => sequence.Name);
+  const death = pose === "death" ? sequenceFor(names, "death") : -1;
+  const words = typeof pose === "string" ? [] : pose;
+  const sequence = model.Sequences[death >= 0 ? death : sequenceFor(names, "stand", words)];
+  return { sequence, dead: death >= 0 };
+}
+
 // The stretch of its time a pose shows. The game has a model's Stand over and over even where it is one that builds the model
 // up from nothing, so some of its bridges come and go (seen in 3.0.1); the view keeps those as they end.
-function loopOf(model: ParsedModel, pose: Pose): Loop {
-  const names = model.Sequences.map((sequence) => sequence.Name);
-  const dead = pose === "death" ? sequenceFor(names, "death") : -1;
-  const words = typeof pose === "string" ? [] : pose;
-  const sequence = model.Sequences[dead >= 0 ? dead : sequenceFor(names, "stand", words)];
+function loopOf(model: ParsedModel, pose: Pose, { sequence, dead }: Played): Loop {
   const [from = 0, to = 0] = Array.from(sequence?.Interval ?? []);
   const globals = Array.from(model.GlobalSequences ?? []);
   const loop = { from, to, hold: null, globals, length: 0 };
@@ -204,7 +212,7 @@ function loopOf(model: ParsedModel, pose: Pose): Loop {
   const ended = { ...loop, hold: to };
   const unseenAt = (loop: Loop) => isUnseen(model, momentIn(loop, 0));
   const builds = sequence?.NonLooping === true && unseenAt(loop) && !unseenAt(ended);
-  return dead >= 0 || builds ? ended : loop;
+  return dead || builds ? ended : loop;
 }
 
 // The models that a model's attachments bring along as a loop starts.
@@ -220,10 +228,12 @@ function linksOf(model: ParsedModel, loop: Loop): ModelLink[] {
 }
 
 /** What the view draws of a parsed model in a pose, leaving out what the pose never shows. */
-export function mapModel(model: ParsedModel, pose: Pose = []): MapModel {
+export function mapModel(file: ParsedModel, pose: Pose = []): MapModel {
+  const played = playedIn(file, pose);
+  const model = withEffects(file, played.sequence?.Name ?? "");
   const { own: variation, count: variations } = variationsOf(model.Geosets);
   const sets = new BoneSets();
-  const loop = loopOf(model, pose);
+  const loop = loopOf(model, pose, played);
   const start = momentIn(loop, 0);
 
   type Look = { values?: unknown[]; at(moment: Moment): readonly number[] };

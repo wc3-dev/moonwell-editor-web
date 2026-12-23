@@ -7,8 +7,9 @@
  * draws nothing is told to `failed`, and its things become markers. Each layer of models is lit by the light it is
  * given: the cliffs by the tileset's terrain light, the things by its unit light.
  *
- * Reforged and Definitive Edition have the fires, clouds and glows of many models as effects of another program, which cannot
- * be read. A model that is nothing else there is drawn as Classic has it, whose effects are the game's own particles.
+ * Reforged and Definitive Edition have the fires, clouds and glows of many models as effects of another program, and not all
+ * of them are known (model/effects.ts). A model that is nothing but such an unknown one there is drawn as Classic has it, whose
+ * effects are the game's own particles, but fainter.
  */
 import { mat3, type mat4 } from "gl-matrix";
 import { isSparse } from "../model/animation.ts";
@@ -99,6 +100,13 @@ type Seen = { count: number; blending: readonly Blending[] };
  * only of what is nothing else.
  */
 export type Part = "solid" | "shape" | "blended" | "numbers";
+
+/** How strong what is drawn as Classic has it is in the other modes: at this, those of the game come closest to it. */
+const borrowed = 0.12;
+
+// How strong a batch is drawn; at full strength to be picked, so that what is faint can be.
+const strengthOf = ({ batch }: Loaded, picking: boolean): number =>
+  batch.classic && !picking ? borrowed : 1;
 
 const turnOf = ({ priority, middle }: Turn): Turn => ({ priority, middle });
 
@@ -265,11 +273,12 @@ export class ModelLayer {
         const { stored } = loaded;
         for (const drawn of partsOf(loaded, blending, part)) {
           if ("emitter" in drawn) {
-            if (used !== stored) particles?.use(stored.model.animation, stored.looks);
+            if (used !== stored)
+              particles?.use(stored.model.animation, stored.looks, strengthOf(loaded, picking));
             used = stored;
             particles?.draw(drawn, count);
           } else {
-            if (used !== loaded) this.useModel(loaded);
+            if (used !== loaded) this.useModel(loaded, picking);
             used = loaded;
             this.drawGeoset(drawn, loaded, part, count, light.wireframe);
           }
@@ -304,8 +313,9 @@ export class ModelLayer {
   }
 
   // Has the geosets after go by a batch's model: where it plays its animation from, and whether its copies are cliffs.
-  private useModel({ batch, stored }: Loaded): void {
+  private useModel(loaded: Loaded, picking: boolean): void {
     const { gl, uniforms } = this;
+    const { batch, stored } = loaded;
     const { animation } = stored.model;
     gl.useProgram(this.program);
     gl.uniform1i(uniforms.cliff ?? null, batch.cliff ? 1 : 0);
@@ -313,6 +323,7 @@ export class ModelLayer {
     gl.uniform1i(uniforms.frames ?? null, animation.frames);
     gl.uniform1f(uniforms.rate ?? null, animation.rate);
     gl.uniform1i(uniforms.sparse ?? null, isSparse(animation) ? 1 : 0);
+    gl.uniform1f(uniforms.strength ?? null, strengthOf(loaded, picking));
     this.bind(modelUnits.looks, stored.looks);
     this.bind(modelUnits.poses, stored.poses);
   }
