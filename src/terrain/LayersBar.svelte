@@ -109,6 +109,11 @@ const layers = $derived(editor.layers);
           (pathing) => (editor.layers = { ...layers, pathing }),
         )}
         {@render choice(t("terrain.graphics"), modes, graphics.mode, (mode) => (graphics.mode = mode))}
+        {#if editor.mode !== graphics.mode}
+          <p class="mt-1 px-1.5 text-faint">
+            {t("terrain.graphics.shown", { mode: t(`graphics.${editor.mode}`) })}
+          </p>
+        {/if}
       </Popover.Content>
     </Popover.Portal>
   </Popover.Root>

@@ -63,6 +63,11 @@ export class TerrainEditor {
     return notes;
   });
 
+  /** The graphics mode the map is drawn in: the one chosen, or the one the game shows a map in that does not have that. */
+  get mode(): GraphicsMode {
+    return this.#land?.scene.mode ?? graphics.mode;
+  }
+
   constructor(shell: Pick<Shell, "map">) {
     this.#shell = shell;
     this.#lands = new FromMap(shell, ["terrain"], readLand);

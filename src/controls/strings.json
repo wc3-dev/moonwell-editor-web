@@ -84,6 +84,7 @@
   "status.unsaved": "● Unsaved changes",
   "terrain.failed": "The map could not be drawn: {error}",
   "terrain.graphics": "Graphics",
+  "terrain.graphics.shown": "The game shows this map in {mode}.",
   "terrain.grid": "Grid",
   "terrain.grid.large": "Large",
   "terrain.grid.medium": "Medium",
