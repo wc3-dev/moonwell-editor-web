@@ -1,6 +1,12 @@
 /** Small WebGL2 helpers the layers share. */
 import { forCanvas } from "./canvas.ts";
 
+/** The vertex shader of a pass over the whole picture: three vertices of no buffer. */
+export const fullScreen = `#version 300 es
+void main() {
+  gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
+}`;
+
 /** A shader program from its two sources; throws with the compiler's log when one does not compile. */
 export function program(
   gl: WebGL2RenderingContext,

@@ -7,18 +7,32 @@ import { mat4 } from "gl-matrix";
 import { canvasFormat } from "./canvas.ts";
 import { unbind } from "./program.ts";
 
-/** The uniforms `behindGlsl` reads. */
-export const behindUniforms = [
-  "behindColor",
-  "behindDepth",
-  "behindBack",
-  "lookRight",
-  "lookUp",
-  "lookAlong",
-];
+/** The uniforms `depthGlsl` reads. */
+export const depthUniforms = ["behindDepth", "behindBack"];
 
-/** The texture units the picture and its depth are bound to, in the water's program. */
+/** The uniforms `behindGlsl` reads. */
+export const behindUniforms = [...depthUniforms, "behindColor", "lookRight", "lookUp", "lookAlong"];
+
+/** The texture units the picture and its depth are bound to, in every program that reads them. */
 const units = { color: 4, depth: 5 };
+
+/**
+ * `vec4 placeAt(ivec2 at)`: where what a pixel shows is, and how far along the camera's look; `bool emptyAt(ivec2 at)`:
+ * whether it shows nothing.
+ */
+export const depthGlsl = `
+uniform highp sampler2D behindDepth;
+uniform mat4 behindBack;
+vec4 placeAt(ivec2 at) {
+  ivec2 size = textureSize(behindDepth, 0);
+  at = clamp(at, ivec2(0), size - 1);
+  float depth = texelFetch(behindDepth, at, 0).r;
+  vec4 there = behindBack * vec4(vec3((vec2(at) + 0.5) / vec2(size), depth) * 2.0 - 1.0, 1.0);
+  return vec4(there.xyz, 1.0) / there.w;
+}
+bool emptyAt(ivec2 at) {
+  return texelFetch(behindDepth, at, 0).r == 1.0;
+}`;
 
 /** How much nearer, between two points a pixel or so apart, one surface may come for the mirrored ray to have met it. */
 const steepest = 24;
@@ -32,9 +46,8 @@ const steepest = 24;
  * near its edges, as in the game (read in its shader in 3.0.1); it goes in coarse steps, halved where it meets something.
  */
 export const behindGlsl = `
+${depthGlsl}
 uniform sampler2D behindColor;
-uniform highp sampler2D behindDepth;
-uniform mat4 behindBack;
 uniform vec3 lookRight;
 uniform vec3 lookUp;
 uniform vec3 lookAlong;
@@ -135,8 +148,8 @@ export class Behind {
   drawDepth(width: number, height: number, draw: () => void): void {
     const { gl } = this;
     this.fit(width, height);
-    // The frame before read these: the occlusion at the first two units, the water at its own.
-    unbind(gl, 0, 1, units.color, units.depth);
+    // The frame before read these: the occlusion the ways of facing at the second unit, the rest at their own.
+    unbind(gl, 1, units.color, units.depth);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame);
     gl.viewport(0, 0, width, height);
     gl.clearColor(0.5, 0.5, 1, 1);
@@ -153,17 +166,23 @@ export class Behind {
     gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, ...this.size);
   }
 
-  /** Sets `behindGlsl`'s uniforms on the program in use. */
-  bind(uniforms: Record<string, WebGLUniformLocation | null>, viewProjection: mat4): void {
+  /** Sets `depthGlsl`'s uniforms on the program in use. */
+  bindDepth(uniforms: Record<string, WebGLUniformLocation | null>, viewProjection: mat4): void {
     const { gl } = this;
-    gl.uniform1i(uniforms.behindColor ?? null, units.color);
     gl.uniform1i(uniforms.behindDepth ?? null, units.depth);
-    gl.activeTexture(gl.TEXTURE0 + units.color);
-    gl.bindTexture(gl.TEXTURE_2D, this.color);
     gl.activeTexture(gl.TEXTURE0 + units.depth);
     gl.bindTexture(gl.TEXTURE_2D, this.depth);
     const back = mat4.invert(mat4.create(), viewProjection) ?? mat4.create();
     gl.uniformMatrix4fv(uniforms.behindBack ?? null, false, back);
+  }
+
+  /** Sets `behindGlsl`'s uniforms on the program in use. */
+  bind(uniforms: Record<string, WebGLUniformLocation | null>, viewProjection: mat4): void {
+    const { gl } = this;
+    this.bindDepth(uniforms, viewProjection);
+    gl.uniform1i(uniforms.behindColor ?? null, units.color);
+    gl.activeTexture(gl.TEXTURE0 + units.color);
+    gl.bindTexture(gl.TEXTURE_2D, this.color);
     const { right, up, along } = looks(viewProjection);
     gl.uniform3fv(uniforms.lookRight ?? null, right);
     gl.uniform3fv(uniforms.lookUp ?? null, up);

@@ -218,7 +218,7 @@ void main() {
     return;
   }
   vec4 flow = texture(frame, uv, -0.5) * tint;
-  color = vec4(overlaid(fogged(flow.rgb * seen, world), world), flow.a);
+  color = vec4(overlaid(mix(flow.rgb * seen, fogColor, fogHere(world)), world), flow.a);
 }`;
 
 export class WaterLayer {

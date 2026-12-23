@@ -4,9 +4,9 @@
  * stands before the way the surface faces. The game goes by the way its light has a surface face, its slopes steeper than
  * they are and with their normal maps, so steep ground darkens itself (seen in 3.0.1).
  */
-import { mat4 } from "gl-matrix";
-import type { Behind } from "./behind.ts";
-import { program } from "./program.ts";
+import type { mat4 } from "gl-matrix";
+import { type Behind, depthGlsl, depthUniforms } from "./behind.ts";
+import { fullScreen, program } from "./program.ts";
 
 /**
  * How far around it looks, in the map's units, how much of the way to it something must rise over the surface to count,
@@ -31,23 +31,6 @@ const rounds = [1, 2];
 /** A number as GLSL writes a float. */
 const float = (value: number) => value.toFixed(4);
 
-const vertex = `#version 300 es
-void main() {
-  gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
-}`;
-
-/** `vec4 placeAt(ivec2 at)`: where what a pixel shows is, and how far away. */
-const depthGlsl = `
-uniform highp sampler2D behindDepth;
-uniform mat4 behindBack;
-vec4 placeAt(ivec2 at) {
-  ivec2 size = textureSize(behindDepth, 0);
-  at = clamp(at, ivec2(0), size - 1);
-  float depth = texelFetch(behindDepth, at, 0).r;
-  vec4 there = behindBack * vec4(vec3((vec2(at) + 0.5) / vec2(size), depth) * 2.0 - 1.0, 1.0);
-  return vec4(there.xyz, 1.0) / there.w;
-}`;
-
 const measuring = `#version 300 es
 precision highp float;
 uniform sampler2D facing;
@@ -57,7 +40,7 @@ ${depthGlsl}
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy);
   color = vec4(1.0);
-  if (texelFetch(behindDepth, at, 0).r == 1.0) return;
+  if (emptyAt(at)) return;
   vec4 here = placeAt(at);
   vec3 n = normalize(texelFetch(facing, at, 0).xyz * 2.0 - 1.0);
   float wide = ${float(reach * farthest)} * across / here.w;
@@ -114,13 +97,12 @@ export class Occlusion {
   private size: [number, number] = [0, 0];
 
   constructor(private readonly gl: WebGL2RenderingContext) {
-    this.measure = program(gl, vertex, measuring);
-    this.blur = program(gl, vertex, blurring);
-    const depth = ["behindDepth", "behindBack"];
+    this.measure = program(gl, fullScreen, measuring);
+    this.blur = program(gl, fullScreen, blurring);
     const uniforms = (made: WebGLProgram, names: string[]) =>
       Object.fromEntries(names.map((name) => [name, gl.getUniformLocation(made, name)]));
-    this.measureUniforms = uniforms(this.measure, [...depth, "facing", "across"]);
-    this.blurUniforms = uniforms(this.blur, [...depth, "measured", "along"]);
+    this.measureUniforms = uniforms(this.measure, [...depthUniforms, "facing", "across"]);
+    this.blurUniforms = uniforms(this.blur, [...depthUniforms, "measured", "along"]);
     this.frame = gl.createFramebuffer();
     this.nothing = gl.createVertexArray();
   }
@@ -130,19 +112,23 @@ export class Occlusion {
     const { gl } = this;
     this.fit(...behind.size);
     const [one = null, two = null] = this.textures;
-    const back = mat4.invert(mat4.create(), viewProjection) ?? mat4.create();
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(this.nothing);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame);
 
-    this.use(this.measure, this.measureUniforms, back, behind.depth, behind.facing);
+    gl.useProgram(this.measure);
+    behind.bindDepth(this.measureUniforms, viewProjection);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, behind.facing);
     gl.uniform1i(this.measureUniforms.facing ?? null, 1);
     gl.uniform1f(this.measureUniforms.across ?? null, pixelsAcross(viewProjection, this.size[0]));
     this.onto(one);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    this.use(this.blur, this.blurUniforms, back, behind.depth, one);
+    gl.useProgram(this.blur);
+    behind.bindDepth(this.blurUniforms, viewProjection);
+    gl.activeTexture(gl.TEXTURE1);
     gl.uniform1i(this.blurUniforms.measured ?? null, 1);
     const ways = rounds.flatMap((step): [number, number][] => [
       [step, 0],
@@ -164,24 +150,6 @@ export class Occlusion {
     }
     gl.bindVertexArray(null);
     gl.enable(gl.DEPTH_TEST);
-  }
-
-  // Puts a program to work on the depth and one more picture, which stays the texture unit in hand.
-  private use(
-    made: WebGLProgram,
-    uniforms: Record<string, WebGLUniformLocation | null>,
-    back: mat4,
-    depth: WebGLTexture | null,
-    other: WebGLTexture | null,
-  ): void {
-    const { gl } = this;
-    gl.useProgram(made);
-    gl.uniformMatrix4fv(uniforms.behindBack ?? null, false, back);
-    gl.uniform1i(uniforms.behindDepth ?? null, 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, depth);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, other);
   }
 
   private onto(texture: WebGLTexture | null): void {

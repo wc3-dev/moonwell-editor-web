@@ -96,7 +96,7 @@ out vec4 color;
 ${litGlsl}
 void main() {
   vec4 foam = texture(picture, uv) * tint;
-  color = vec4(onCanvas(foam.rgb) * (1.0 - (pbr ? inDark(world) : 0.87 * darkAt(world).y)) * foam.a * unfogged(world), 0.0);
+  color = vec4(onCanvas(foam.rgb) * (1.0 - (pbr ? inDark(world) : 0.87 * darkAt(world).y)) * foam.a * (1.0 - fogHere(world)), 0.0);
 }`;
 
 const kinds: ShoreKind[] = ["straight", "inside", "outside"];

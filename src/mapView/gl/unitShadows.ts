@@ -65,8 +65,7 @@ out vec4 color;
 ${fogGlsl}
 void main() {
   color = texture(picture, vUv);
-  // The ground under it has faded into the fog, and its shadow with it.
-  color.a *= unfogged(world);
+  color.rgb = mix(color.rgb, fogColor, fogHere(world));
 }`;
 
 type Quads = {

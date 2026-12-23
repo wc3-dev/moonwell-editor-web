@@ -257,7 +257,8 @@ vec3 litTerrain(vec3 rgb, vec3 light, vec3 shade) {
   return unlit ? darkened(rgb, shade) : darkened(rgb, shade) * light;
 }
 vec3 shownPlain(vec3 rgb, vec3 world) {
-  return fogged(pbr ? srgbOf(rgb) : rgb, world);
+  float fog = fogHere(world);
+  return pbr ? srgbOf(mix(rgb, linearOf(fogColor), fog)) : mix(rgb, fogColor, fog);
 }
 vec3 shown(vec3 rgb, vec3 world) {
   if (pbr && !unlit) {

@@ -266,6 +266,12 @@ type Loaded = {
   whole: boolean;
 };
 
+/**
+ * What to draw of the models: the solid and alpha-tested geosets; those that blend, which go over them and write no
+ * depth; or all of them in the colours of their things' numbers, for picking.
+ */
+export type Part = "solid" | "blended" | "numbers";
+
 export class ModelLayer {
   private readonly program: WebGLProgram;
   /** The ground's heights without cliff levels, which cliffs stand on, and the greatest of them either way. */
@@ -411,10 +417,11 @@ export class ModelLayer {
     if (!this.stopped) this.join();
   }
 
+  /** Draws the copies of the batches `shown`: the parts asked for, one after the other. */
   draw(
     viewProjection: mat4,
     light: Lighting,
-    picking = false,
+    parts: readonly Part[],
     shown: (batch: Batch) => boolean = () => true,
   ): void {
     const { gl, terrain } = this;
@@ -423,7 +430,6 @@ export class ModelLayer {
     gl.uniform2i(this.uniforms.size ?? null, terrain.columns, terrain.rows);
     gl.uniform2f(this.uniforms.origin ?? null, terrain.left, terrain.bottom);
     setLighting(gl, this.uniforms, light);
-    gl.uniform1i(this.uniforms.picking ?? null, picking ? 1 : 0);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.relief.texture);
     gl.uniform1i(this.uniforms.relief ?? null, 1);
@@ -437,10 +443,10 @@ export class ModelLayer {
     gl.uniform1f(this.uniforms.time ?? null, this.time);
     gl.disable(gl.CULL_FACE);
     const counts = this.cull(viewProjection, shown);
-    // Solid and alpha-tested first; blended after, over them, without writing depth (not when picking).
-    const passes = picking ? (["solid"] as const) : (["solid", "blended"] as const);
-    for (const pass of passes) {
-      if (pass === "blended") {
+    for (const part of parts) {
+      const picking = part === "numbers";
+      gl.uniform1i(this.uniforms.picking ?? null, picking ? 1 : 0);
+      if (part === "blended") {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
@@ -463,7 +469,7 @@ export class ModelLayer {
         }
         for (const geoset of geosets) {
           const blends = geoset.filter === 2;
-          if (pass === "blended" ? !blends : blends && !picking) continue;
+          if (!picking && blends !== (part === "blended")) continue;
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, geoset.texture);
           gl.uniform1i(this.uniforms.filterMode ?? null, geoset.filter);
