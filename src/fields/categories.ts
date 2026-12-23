@@ -1,5 +1,5 @@
 import type { FieldView } from "../bridge/index.ts";
-import { graphicsMode, t } from "../controls/index.ts";
+import { graphics, t } from "../controls/index.ts";
 
 /** One category of an object's fields. */
 export type Category = {
@@ -54,7 +54,7 @@ function compare(a: string, b: string): number {
 
 /** A field as the graphics mode shows it: some standard values, such as the Priest's icon, are the mode's own. */
 export function inMode(field: FieldView): FieldView {
-  const own = field.modes?.[graphicsMode];
+  const own = field.modes?.[graphics.mode];
   if (own === undefined) return field;
   return field.changed ? { ...field, base: own } : { ...field, value: own, base: own };
 }

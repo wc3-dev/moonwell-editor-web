@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { flushSync, unmount } from "svelte";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { editAUnit, type FakeCore } from "./bridge/testing.ts";
 import { startEditor } from "./editor.ts";
 
@@ -13,11 +13,13 @@ afterEach(() => {
   if (app) void unmount(app);
   app = undefined;
   cleanup();
+  vi.unstubAllGlobals();
   expect(core.unanswered).toEqual([]);
 });
 
 async function openTheMap(): Promise<void> {
   core = editAUnit();
+  vi.stubGlobal("fetch", core.fetch);
   app = startEditor(core, document.body);
   flushSync();
   await waitFor(() => expect(button("Open map folder…").disabled).toBe(false));
@@ -25,6 +27,9 @@ async function openTheMap(): Promise<void> {
   const box = await screen.findByLabelText("The path of a map folder or archive (.w3x, .w3m)");
   await fireEvent.input(box, { target: { value: map } });
   await fireEvent.click(button("Open"));
+  // It opens on its terrain.
+  await screen.findByText("The map has no terrain file (war3map.w3e), so its ground is not drawn.");
+  await fireEvent.click(button("Object Editor"));
   await screen.findByRole("tree");
 }
 

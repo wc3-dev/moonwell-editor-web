@@ -3,32 +3,36 @@ import type { Shell } from "../controls/index.ts";
 import { errorText } from "./bridge.ts";
 import type { MapInfo } from "./index.ts";
 
-/** An answer, and which state of the map it was asked for. */
-type Kept<Answer> = { map: MapInfo; version: number; answer: Answer | null; problem: string };
-type Asked = { map: MapInfo; version: number; done: Promise<void> };
+/** An answer, and which state of the map it was asked for: the versions of the parts it comes from. */
+type Kept<Answer> = { map: MapInfo; version: string; answer: Answer | null; problem: string };
+type Asked = { map: MapInfo; version: string; done: Promise<void> };
 
 // Enough for the lists of every kind and the objects looked at lately.
 const most = 32;
 
 /**
- * What the pages show of the open map: the core's answers to one message, by its arguments. An answer is kept until the
- * subject's part of the map has another version (after an edit, an undo or a redo), and is then asked for again, once
+ * What the pages show of the open map: the core's answers to one message, by its arguments. An answer is kept until a part
+ * of the map it comes from has another version (after an edit, an undo or a redo), and is then asked for again, once
  * something still shows it. The old one shows until the new one is there.
  */
 export class FromMap<Args extends object, Answer> {
   readonly #shell: Pick<Shell, "map">;
-  readonly #part: string;
+  readonly #parts: readonly string[];
   readonly #read: (args: Args) => Promise<Answer>;
   readonly #kept = new SvelteMap<string, Kept<Answer>>();
   readonly #asked = new Map<string, Asked>();
 
   /**
-   * @param part The part of the map the answers come from, as `MapState.parts` names it.
+   * @param parts The parts of the map the answers come from, as `MapState.parts` names them.
    * @param read The message, such as `part("objects").tree`.
    */
-  constructor(shell: Pick<Shell, "map">, part: string, read: (args: Args) => Promise<Answer>) {
+  constructor(
+    shell: Pick<Shell, "map">,
+    parts: readonly string[],
+    read: (args: Args) => Promise<Answer>,
+  ) {
     this.#shell = shell;
-    this.#part = part;
+    this.#parts = parts;
     this.#read = read;
   }
 
@@ -49,9 +53,10 @@ export class FromMap<Args extends object, Answer> {
   }
 
   #find(args: Args): Kept<Answer> | undefined {
-    const info = this.#shell.map?.info;
-    const version = this.#shell.map?.state.parts[this.#part]?.version;
-    if (!info || version === undefined) return undefined;
+    const open = this.#shell.map;
+    if (!open || !this.#parts.every((part) => part in open.state.parts)) return undefined;
+    const { info } = open;
+    const version = this.#parts.map((part) => open.state.parts[part]?.version).join();
     const key = JSON.stringify(args);
     const kept = this.#kept.get(key);
     const ofThisMap = kept?.map === info;
@@ -59,7 +64,7 @@ export class FromMap<Args extends object, Answer> {
     return ofThisMap ? kept : undefined;
   }
 
-  #ask(key: string, args: Args, map: MapInfo, version: number): void {
+  #ask(key: string, args: Args, map: MapInfo, version: string): void {
     const last = this.#asked.get(key);
     if (last?.map === map && last.version === version) return;
     // Asked a moment later: a `$derived` that reads an answer may not change anything while it does.

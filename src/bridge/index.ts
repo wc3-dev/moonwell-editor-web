@@ -24,6 +24,7 @@ export type {
 export { groundRules, pathingRules, playerRules } from "@wc3-dev/moonwell-editor-bridge";
 export {
   address,
+  bytes,
   connect,
   errorText,
   isRefusal,

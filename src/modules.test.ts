@@ -10,6 +10,7 @@ const modules: Record<string, string[]> = {
   fields: ["controls", "bridge", "lists"],
   mapView: ["bridge"],
   objects: ["controls", "bridge", "lists", "fields"],
+  terrain: ["controls", "bridge", "mapView"],
   shell: ["controls", "bridge"],
 };
 

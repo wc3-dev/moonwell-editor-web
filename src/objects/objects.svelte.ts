@@ -44,7 +44,7 @@ export class ObjectEditor {
   constructor(shell: Shell, lists: ObjectLists) {
     this.#shell = shell;
     this.lists = lists;
-    this.#views = new FromMap(shell, "objects", messages.object);
+    this.#views = new FromMap(shell, ["objects"], messages.object);
   }
 
   pick = (id: string): void => {

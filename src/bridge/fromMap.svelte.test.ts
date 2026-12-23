@@ -45,7 +45,7 @@ beforeEach(() => {
       return map;
     },
   };
-  texts = new FromMap<Args, string>(shell, "objects", ({ id }) => {
+  texts = new FromMap<Args, string>(shell, ["objects"], ({ id }) => {
     asked.push(id);
     return new Promise((resolve, reject) => {
       answers.push(resolve);

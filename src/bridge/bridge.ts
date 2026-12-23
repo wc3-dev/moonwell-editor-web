@@ -166,5 +166,17 @@ export function address<S extends SubjectName, F extends keyof Bridge[S]["files"
   args: Bridge[S]["files"][F],
 ): string {
   const query = new URLSearchParams(args as Record<string, string>);
-  return `${theLine().connection.files}/${subject}/${file}?${query}`;
+  const asked = query.size > 0 ? `?${query}` : "";
+  return `${theLine().connection.files}/${subject}/${file}${asked}`;
+}
+
+/** The bytes of a file of a subject. */
+export async function bytes<S extends SubjectName, F extends keyof Bridge[S]["files"] & string>(
+  subject: S,
+  file: F,
+  args: Bridge[S]["files"][F],
+): Promise<ArrayBuffer> {
+  const response = await fetch(address(subject, file, args));
+  if (!response.ok) throw new Error(t("error.file", { file: `${subject}/${file}` }));
+  return response.arrayBuffer();
 }
