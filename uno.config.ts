@@ -59,6 +59,7 @@ export default defineConfig({
     font: {
       sans: "var(--font-ui)",
       mono: "var(--font-mono)",
+      tooltip: "var(--font-tooltip)",
     },
     // One size for the interface, the body's; these are the few others.
     text: {

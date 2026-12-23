@@ -1,5 +1,6 @@
 <script lang="ts">
 import { Menu, type MenuPlace, type Shell, t } from "../controls/index.ts";
+import { TooltipEditor } from "../tooltips/index.ts";
 import DeleteObject from "./DeleteObject.svelte";
 import Details from "./Details.svelte";
 import type { ObjectEditor } from "./editor.svelte.ts";
@@ -10,6 +11,7 @@ import Tree from "./Tree.svelte";
 let { editor, shell }: { editor: ObjectEditor; shell: Shell } = $props();
 
 const { actions, lists } = $derived(editor);
+const { making, deleting, tooltip } = $derived(actions.dialog);
 
 let menu = $state.raw<{ id: string; at: MenuPlace } | null>(null);
 
@@ -78,15 +80,21 @@ function nameWithKey(name: string, command: string): string {
   {#key menu}
     <Menu
       label={t("objects.menu")}
-      items={actions.menuOf(editor.kind, menu.id, null)}
+      items={actions.menuOf(editor.kind, menu.id)}
       at={menu.at}
       onclose={() => (menu = null)}
     />
   {/key}
 {/if}
-{#if actions.making}
-  <NewObject {actions} making={actions.making} />
-{/if}
-{#if actions.deleting}
-  <DeleteObject {actions} object={actions.deleting} />
+{#if making}
+  <NewObject {actions} {making} />
+{:else if deleting}
+  <DeleteObject {actions} object={deleting} />
+{:else if tooltip && editor.object}
+  <TooltipEditor
+    object={editor.object}
+    abilityOf={(id) => editor.seen("ability", id)}
+    set={editor.set}
+    onclose={actions.closeDialog}
+  />
 {/if}

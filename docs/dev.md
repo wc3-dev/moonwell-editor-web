@@ -7,18 +7,19 @@ Svelte 5 and TypeScript, built with Vite. The classes in the markup are UnoCSS's
 
 Each folder in `src/` is a module. What another module may use of it is what its `index.ts` exports.
 
-| Module         | What it is                                                               | May also use                                             |
-| -------------- | ------------------------------------------------------------------------ | -------------------------------------------------------- |
-| `controls`     | Dialogs, menus, the page's texts, and how a subject plugs into the shell | The bridge's types                                       |
-| `bridge`       | The connection to the core, and a function for each message              | Controls                                                 |
-| `settings`     | The user's settings, hotkeys and themes, as the files in `.moonwell` say | Controls, bridge                                         |
-| `lists`        | Every object's name, icon and folder, by kind, and a panel to pick one   | Controls, bridge, settings                               |
-| `mapView`      | Draws the map and what stands on it                                      | Bridge                                                   |
-| `modelPreview` | One of the game's models, turning                                        | Controls, bridge, settings, map view                     |
-| `fields`       | An object's fields: what each is, and the boxes that edit them           | Controls, bridge, settings, lists, model preview         |
-| `objects`      | The object page: the tree, one object, and what is done with whole ones  | Controls, bridge, settings, lists, fields, model preview |
-| `terrain`      | The terrain page: the map in its view, its layers and the minimap        | Controls, bridge, settings, map view                     |
-| `shell`        | Everything around the pages (below)                                      | Controls, bridge, settings                               |
+| Module         | What it is                                                               | May also use                                                       |
+| -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `controls`     | Dialogs, menus, the page's texts, and how a subject plugs into the shell | The bridge's types                                                 |
+| `bridge`       | The connection to the core, and a function for each message              | Controls                                                           |
+| `settings`     | The user's settings, hotkeys and themes, as the files in `.moonwell` say | Controls, bridge                                                   |
+| `lists`        | Every object's name, icon and folder, by kind, and a panel to pick one   | Controls, bridge, settings                                         |
+| `mapView`      | Draws the map and what stands on it                                      | Bridge                                                             |
+| `modelPreview` | One of the game's models, turning                                        | Controls, bridge, settings, map view                               |
+| `fields`       | An object's fields: what each is, and the boxes that edit them           | Controls, bridge, settings, lists, model preview                   |
+| `tooltips`     | An object's tooltip as the game shows it, and the editor of its texts    | Controls, bridge, settings, lists, fields                          |
+| `objects`      | The object page: the tree, one object, and what is done with whole ones  | Controls, bridge, settings, lists, fields, model preview, tooltips |
+| `terrain`      | The terrain page: the map in its view, its layers and the minimap        | Controls, bridge, settings, map view                               |
+| `shell`        | Everything around the pages (below)                                      | Controls, bridge, settings                                         |
 
 `src/modules.test.ts` has the same list, and fails on any other import. `src/editor.ts` is the one file that uses everything:
 it lists the subjects. `src/main.ts` picks the connection and starts it.

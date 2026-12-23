@@ -116,6 +116,12 @@ export class ObjectEditor implements FieldsHost {
     };
   }
 
+  /** An object for what shows something of it beside the one picked; null until it is there. */
+  seen(kind: Kind, id: string): ObjectView | null {
+    const object = this.#objects.get({ kind, id });
+    return object && inMode(object);
+  }
+
   /** An object as the map has it now, whether it shows or not. */
   async read(kind: Kind, id: string): Promise<ObjectView> {
     await this.#objects.caughtUp({ kind, id });

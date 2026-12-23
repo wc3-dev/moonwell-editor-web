@@ -4,7 +4,7 @@ import { RadioGroup } from "bits-ui";
 
 type Props = {
   label: string;
-  options: { of: Value; name: string }[];
+  options: { of: Value; name: string; title?: string }[];
   value: Value;
 };
 
@@ -21,9 +21,10 @@ let { label, options, value = $bindable() }: Props = $props();
     if (option) value = option.of;
   }}
 >
-  {#each options as { of, name } (name)}
+  {#each options as { of, name, title } (name)}
     <RadioGroup.Item
       value={String(of)}
+      {title}
       class="rounded-ui border border-transparent bg-raised px-3 py-0.5 text-soft hover:border-muted data-[state=checked]:bg-selection data-[state=checked]:text-normal"
     >
       {name}

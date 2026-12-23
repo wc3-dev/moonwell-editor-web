@@ -7,14 +7,12 @@ type Props = { actions: ObjectActions; making: Making };
 
 let { actions, making }: Props = $props();
 
+const { closeDialog } = $derived(actions);
 let typed = $derived(making.id);
 let refused = $derived(making.problem);
 let busy = $state(false);
 
 const problem = $derived(refused || actions.idProblem(making.from.kind, typed));
-const close = () => {
-  actions.making = null;
-};
 
 async function make(): Promise<void> {
   if (busy || actions.idProblem(making.from.kind, typed)) return;
@@ -29,7 +27,7 @@ async function make(): Promise<void> {
     ? t("newObject.paste", { name: making.from.name })
     : t("newObject.new", { name: making.from.name })}
   note={making.from.id}
-  oncancel={close}
+  oncancel={closeDialog}
 >
   <label class="flex items-center gap-2">
     {t("newObject.id")}
@@ -54,7 +52,7 @@ async function make(): Promise<void> {
     <p class="mt-2 mb-0 text-warning" role="alert">{problem}</p>
   {/if}
   {#snippet actions()}
-    <DialogButton onclick={close}>{t("dialog.cancel")}</DialogButton>
+    <DialogButton onclick={closeDialog}>{t("dialog.cancel")}</DialogButton>
     <DialogButton look="primary" onclick={make}>
       {making.copies ? t("newObject.pasteIt") : t("newObject.make")}
     </DialogButton>

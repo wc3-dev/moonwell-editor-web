@@ -21,6 +21,8 @@ const libraries: [string, string][] = [
   ["Bits UI", "MIT"],
   ["UnoCSS", "MIT"],
   ["Lucide", "ISC"],
+  ["TipTap", "MIT"],
+  ["ProseMirror", "MIT"],
   ["war3-model", "MIT"],
   ["gl-matrix", "MIT"],
   ["dds-parser", "MIT"],
@@ -28,6 +30,7 @@ const libraries: [string, string][] = [
   ["tm-themes", "MIT"],
   ["Material Theme", "Apache-2.0"],
   ["Google Sans", "OFL-1.1"],
+  ["Inter", "OFL-1.1"],
   ["JetBrains Mono", "OFL-1.1"],
 ];
 </script>

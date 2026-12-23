@@ -3,9 +3,11 @@
  * Beside an object's fields (mdlsvensson, 2026-10-27): its model turning, its tooltip as the game shows it, the objects its
  * fields name, and those whose fields name it.
  */
+import PencilLine from "@lucide/svelte/icons/pencil-line";
 import type { ObjectView } from "../bridge/index.ts";
 import { t } from "../controls/index.ts";
 import { ModelPreview } from "../modelPreview/index.ts";
+import { hasTooltip, Tooltip } from "../tooltips/index.ts";
 import type { ObjectEditor } from "./editor.svelte.ts";
 import { modelOf } from "./model.ts";
 import Section from "./Section.svelte";
@@ -18,6 +20,8 @@ const model = $derived(modelOf(object));
 const uses = $derived(usesOf(object, editor.lists));
 const users = $derived(editor.usersOf(object));
 
+// It stays from object to object, as does which sections are open.
+let level = $state(1);
 let width = $state(0);
 // The last two start closed (mdlsvensson, 2026-10-29).
 const open = $state({ model: true, tooltip: true, uses: false, users: false });
@@ -30,6 +34,23 @@ const open = $state({ model: true, tooltip: true, uses: false, users: false });
     {:else if width > 0}
       <ModelPreview {...model} size={Math.max(160, width)} choices />
     {/if}
+  </Section>
+  <Section title={t("side.tooltip")} bind:open={open.tooltip}>
+    {#snippet action()}
+      {#if hasTooltip(object.kind) && object.readOnly === null}
+        <!-- Up to the heading's end, with its square corners (mdlsvensson, 2026-11-01). -->
+        <button
+          type="button"
+          class="flex shrink-0 items-center gap-1 px-1.5 text-muted hover:bg-line hover:text-normal"
+          title={t("side.editTooltip")}
+          onclick={() => editor.actions.editTooltip(object.kind, object.id)}
+        >
+          <PencilLine size={13} />
+          {t("side.edit")}
+        </button>
+      {/if}
+    {/snippet}
+    <Tooltip {object} bind:level />
   </Section>
   <Section title={t("side.uses")} count={uses.length} bind:open={open.uses}>
     <Users {editor} objects={uses} none={t("side.usesNone")} />

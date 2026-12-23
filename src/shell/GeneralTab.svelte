@@ -1,9 +1,8 @@
 <script lang="ts">
 /** The settings of the whole editor, which show at once. The switches are together at the bottom (mdlsvensson, 2026-10-29). */
 import { settingsRules } from "../bridge/index.ts";
-import { PlayerColors, playerColors, playerOf, t } from "../controls/index.ts";
+import { Choice, PlayerColors, playerColors, playerOf, t } from "../controls/index.ts";
 import { graphicsModes, settings } from "../settings/index.ts";
-import Choice from "./Choice.svelte";
 import Heading from "./Heading.svelte";
 import ThemeSettings from "./ThemeSettings.svelte";
 

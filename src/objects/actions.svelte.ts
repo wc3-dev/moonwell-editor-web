@@ -9,6 +9,7 @@ import {
 import { copyText, type MenuItem, type Notice, type Shell, t, tCount } from "../controls/index.ts";
 import type { ObjectLists } from "../lists/index.ts";
 import { settings } from "../settings/index.ts";
+import { hasTooltip } from "../tooltips/index.ts";
 
 const messages = part("objects");
 
@@ -37,12 +38,19 @@ export type ObjectsHost = {
 
 const typedId = new RegExp(objectRules.id);
 
+type Dialog = {
+  /** The object whose id it asks for. */
+  making?: Making;
+  /** The one it asks whether to delete. */
+  deleting?: Named;
+  /** Whether it is the editor of the tooltip of the one that shows. */
+  tooltip?: true;
+};
+
 /** What the user does with whole objects: making, copying, renaming, resetting and deleting them. */
 export class ObjectActions {
-  /** The object whose id is being asked for; null for none. */
-  making = $state.raw<Making | null>(null);
-  /** The object the user is asked to delete; null for none. */
-  deleting = $state.raw<Named | null>(null);
+  // The dialog that is open, in the map it was opened in.
+  #dialog = $state.raw<Dialog & { map: string }>({ map: "" });
   /** The id of the object renamed in the tree; null for none. */
   renaming = $state.raw<string | null>(null);
 
@@ -58,6 +66,19 @@ export class ObjectActions {
     this.#lists = lists;
     this.#host = host;
   }
+
+  /** The dialog that is open. Another map has none. */
+  get dialog(): Dialog {
+    return this.#dialog.map === this.#shell.map?.info.path ? this.#dialog : {};
+  }
+
+  #ask(dialog: Dialog): void {
+    this.#dialog = { ...dialog, map: this.#shell.map?.info.path ?? "" };
+  }
+
+  readonly closeDialog = (): void => {
+    this.#dialog = { map: "" };
+  };
 
   /** The object copied, which a paste makes a new one of. There is no cut: a paste never takes away what was copied. */
   get copied(): Named | null {
@@ -99,7 +120,7 @@ export class ObjectActions {
     } catch (error) {
       problem = errorText(error);
     }
-    this.making = { from, copies, id, problem };
+    this.#ask({ making: { from, copies, id, problem } });
   }
 
   /** Asks for the id of a new object, based on the one that shows or, when that is the map's own, on its base. */
@@ -137,7 +158,7 @@ export class ObjectActions {
       const id = copies
         ? await messages.copy({ kind, from: from.id, id: wanted })
         : await messages.create({ kind, baseId: from.id, id: wanted });
-      this.making = null;
+      this.closeDialog();
       this.#host.open(kind, id);
       const names = { name: from.name, from: from.id, id };
       this.#say(copies ? t("objects.pasted", names) : t("objects.made", names));
@@ -180,13 +201,13 @@ export class ObjectActions {
     await this.#editShown(({ kind, id, name, baseId }) => {
       if (baseId === null) return this.#say(t("objects.onlyOwnDeleted"));
       if (!settings.confirm) return this.delete({ kind, id, name });
-      this.deleting = { kind, id, name };
+      this.#ask({ deleting: { kind, id, name } });
     });
   };
 
   /** Deletes an object, and shows its base when it was the one that showed. */
   readonly delete = async ({ kind, id, name }: Named): Promise<void> => {
-    this.deleting = null;
+    this.closeDialog();
     const shown = this.#host.object;
     const baseId = shown?.kind === kind && shown.id === id ? shown.baseId : null;
     await this.#edit(kind, id, async () => {
@@ -214,6 +235,11 @@ export class ObjectActions {
     });
   }
 
+  /** Opens the editor of an object's tooltip. */
+  editTooltip(kind: Kind, id: string): Promise<void> {
+    return this.#edit(kind, id, () => this.#ask({ tooltip: true }));
+  }
+
   /** Opens a box for an object's name in its row of the tree. */
   #startRename(kind: Kind, id: string): Promise<void> {
     return this.#edit(kind, id, (object) => {
@@ -235,7 +261,7 @@ export class ObjectActions {
   }
 
   /** What the menu of an object in the tree offers. It acts on the object that shows. */
-  menuOf(kind: Kind, id: string, editTooltip: (() => void) | null): MenuItem[] {
+  menuOf(kind: Kind, id: string): MenuItem[] {
     const { copied } = this;
     const entry = this.#lists.find(kind, id);
     const own = entry !== undefined && entry.baseId !== null;
@@ -252,7 +278,11 @@ export class ObjectActions {
       "line",
       { name: t("menu.rename"), run: () => this.#startRename(kind, id) },
       { name: t("menu.reset"), off: !entry?.changed && !own, run: () => this.#reset(kind, id) },
-      { name: t("menu.editTooltip"), off: !editTooltip, run: () => editTooltip?.() },
+      {
+        name: t("menu.editTooltip"),
+        off: !hasTooltip(kind),
+        run: () => this.editTooltip(kind, id),
+      },
       "line",
       { name: t("menu.newBased"), note: keyOf("newObject"), run: this.startNew },
       {

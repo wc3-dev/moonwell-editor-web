@@ -1,3 +1,4 @@
+export { default as Choice } from "./Choice.svelte";
 export { copyText } from "./clipboard.ts";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as DialogButton } from "./DialogButton.svelte";
