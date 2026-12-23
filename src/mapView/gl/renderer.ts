@@ -426,7 +426,8 @@ export class MapRenderer {
     const map = this.shadowMap;
     if (!map || !layers.shadows || !layers.lighting) return this.noSun();
     const target: [number, number, number] = [view.x, view.y, view.z];
-    const matrix = sunView(target, this.terrainLight.toward, shadowReach(view.distance));
+    // All shadows fall by the units' light, the ground's own too, which Reforged turns another way (seen in 3.0.1).
+    const matrix = sunView(target, this.unitLight.toward, shadowReach(view.distance));
     map.begin();
     this.drawSolid(matrix);
     map.end();
