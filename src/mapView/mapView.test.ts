@@ -56,7 +56,12 @@ beforeEach(() => {
   under.number = 0;
   lost.now = false;
   moves = 0;
-  view = new MapView({ file: (path) => path, moved: () => moves++, changed: () => {} });
+  view = new MapView({
+    file: (path) => path,
+    moved: () => moves++,
+    changed: () => {},
+    touchpad: () => false,
+  });
   view.canvas.getContext = (() => gl) as never;
 });
 
@@ -303,7 +308,12 @@ describe("what is under the mouse", () => {
 
   it("is nothing with no map, or without 3D", () => {
     expect(view.under(middle)).toBeNull();
-    view = new MapView({ file: (path) => path, moved: () => {}, changed: () => {} });
+    view = new MapView({
+      file: (path) => path,
+      moved: () => {},
+      changed: () => {},
+      touchpad: () => false,
+    });
     view.canvas.getContext = () => null;
     show();
     expect([view.graphics, view.under(middle)]).toEqual(["none", null]);

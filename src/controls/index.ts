@@ -15,6 +15,7 @@ export { default as PlayerColors } from "./PlayerColors.svelte";
 export { default as Popover } from "./Popover.svelte";
 export { playerColors, playerOf } from "./playerColors.ts";
 export { renameBox } from "./renameBox.ts";
+export { RightPress } from "./rightPress.ts";
 export { default as Select, type Option } from "./Select.svelte";
 export {
   type Command,

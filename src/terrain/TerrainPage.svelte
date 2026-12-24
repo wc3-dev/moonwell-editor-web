@@ -1,11 +1,12 @@
 <script lang="ts">
 /**
  * The map in its view, with the tools beside it, and over it: what of the map shows, the minimap, and what is chosen or under
- * the mouse. The left button is the tool's in hand (mouse.svelte.ts); the others and the keys move the view
+ * the mouse. The left button is the tool's in hand (mouse.svelte.ts); another one and the keys move the view
  * (mapView/steering.ts), but for the arrows, which move the things chosen when there are any.
  */
-import { dialogOpen, Menu, type MenuItem, type Shell, t } from "../controls/index.ts";
+import { dialogOpen, Menu, type MenuItem, RightPress, type Shell, t } from "../controls/index.ts";
 import type { ObjectLists } from "../lists/index.ts";
+import { settings } from "../settings/index.ts";
 import Dialogs from "./dialogs/Dialogs.svelte";
 import Dock from "./docks/Dock.svelte";
 import Gizmo from "./Gizmo.svelte";
@@ -33,6 +34,13 @@ const cursor = $derived.by(() => {
 });
 
 let menu = $state.raw<{ items: MenuItem[]; at: { x: number; y: number } } | null>(null);
+
+// Only a touchpad's drags are with the right button.
+const right = new RightPress();
+
+function onpointerdowncapture(event: PointerEvent): void {
+  if (settings.cameraControls === "touchpad") right.onpointerdown(event);
+}
 
 function oncontextmenu(event: MouseEvent): void {
   event.preventDefault();
@@ -95,6 +103,8 @@ function onkeydown(event: KeyboardEvent): void {
       onpointerleave={mouse.left}
       onpointercancel={mouse.drop}
       onlostpointercapture={mouse.drop}
+      {onpointerdowncapture}
+      oncontextmenucapture={right.oncontextmenu}
       {onkeydowncapture}
       {ondblclick}
       {oncontextmenu}

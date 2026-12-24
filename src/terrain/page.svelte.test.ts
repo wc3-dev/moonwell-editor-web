@@ -6,6 +6,7 @@ import type { Palette } from "../bridge/index.ts";
 import { answered, refused } from "../bridge/testing.ts";
 import { entryOf } from "../lists/testing.ts";
 import { footman } from "../mapView/testing.ts";
+import { useFolder } from "../settings/testing.ts";
 import { type Desk, type Given, openTerrain } from "./desk.svelte.testing.ts";
 import { terrain } from "./index.ts";
 import TerrainPage from "./TerrainPage.svelte";
@@ -131,6 +132,30 @@ describe("the keys on the map", () => {
     expect([tools.group, tools.placing.typeId]).toEqual(["place", "hfoo"]);
     editor.place("doodad");
     expect(tools.placing).toMatchObject({ kind: "doodad", typeId: "" });
+  });
+});
+
+describe("the right button", () => {
+  const press = async (to: number) => {
+    const at = (clientX: number) => ({ button: 2, clientX, clientY: 0 });
+    const canvas = map().firstElementChild as Element;
+    await fireEvent(canvas, new MouseEvent("pointerdown", { bubbles: true, ...at(0) }));
+    await fireEvent(canvas, new MouseEvent("pointerup", { bubbles: true, ...at(to) }));
+    await fireEvent.contextMenu(canvas, at(to));
+    return screen.queryByRole("menu") !== null;
+  };
+
+  it("opens the menu of a click, and of a drag only while the middle one moves the view", async () => {
+    const editor = await open();
+    editor.use("select");
+    expect(await press(80)).toBe(true);
+    await fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    useFolder({ settings: '{"terrain.cameraControls": "touchpad"}' });
+    const { camera } = editor.view;
+    expect(await press(80)).toBe(false);
+    expect(await press(2)).toBe(true);
+    expect(editor.view.camera).toBe(camera);
   });
 });
 

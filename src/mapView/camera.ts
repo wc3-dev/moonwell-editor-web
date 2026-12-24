@@ -138,7 +138,7 @@ export function turned(view: View, yaw: number, pitch: number): View {
   };
 }
 
-/** A middle drag of `dx`, `dy` pixels, as Blender orbits: right turns the view, down tilts it toward the top. */
+/** The view after a drag of `dx`, `dy` pixels that turns it, as Blender orbits: right turns it, down tilts it toward the top. */
 export function orbited(view: View, dx: number, dy: number): View {
   return turned(view, -dx * 0.005, dy * 0.005);
 }

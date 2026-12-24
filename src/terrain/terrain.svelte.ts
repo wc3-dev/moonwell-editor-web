@@ -94,6 +94,7 @@ export class TerrainEditor implements Kit {
       changed: () => {
         this.pictures++;
       },
+      touchpad: () => settings.cameraControls === "touchpad",
     });
     this.drawn = new DrawnMap(this.view);
     this.tools = new Tools(() => this.offers.palette);

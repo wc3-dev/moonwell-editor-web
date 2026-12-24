@@ -7,7 +7,7 @@ type MouseAt = Pick<PointerEvent, "clientX" | "clientY" | "shiftKey" | "ctrlKey"
 type Shows = Pick<Drag, "ghosts" | "middle">;
 
 /**
- * The mouse on the map: where it is, what it is over, and what it drags. The left button is the tool's in hand; the middle one
+ * The mouse on the map: where it is, what it is over, and what it drags. The left button is the tool's in hand; another one
  * and the wheel move the view (mapView/steering.ts).
  */
 export class Mouse {

@@ -34,6 +34,8 @@ export type Host = {
   moved(): void;
   /** The map looks another way from above (`picture`): there is another, or more of it has loaded. */
   changed(): void;
+  /** Whether the user moves the camera as with a touchpad (steering.ts). */
+  touchpad(): boolean;
 };
 
 /** What is at a point of the view, each null when there is none. */
@@ -255,6 +257,10 @@ export class MapView {
   /** The map's edges; null while there is none. */
   get edges(): MapRect | null {
     return this.#shown && edgesOf(this.#shown.terrain);
+  }
+
+  get touchpad(): boolean {
+    return this.#host.touchpad();
   }
 
   /** What is at a point of the page; null while nothing is drawn. */

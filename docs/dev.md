@@ -176,6 +176,8 @@ thing (`Kit` is what they share):
   over the map. A drag of a thing itself does the same through `change.ts`: ghosts show where the things are going, the button's
   release sends one edit, and the ghosts stay until the view has it.
 - **What is done with what is chosen** (`ThingActions`, `MarkActions`) is the same for a key, a button and the menu.
+- **The camera is the view's own** (`mapView/steering.ts`). The middle button moves it, or with the setting for a touchpad the
+  right one, whose drag then opens no menu (`controls/rightPress.ts`).
 - **The panels beside the map** (`docks/`) show how the tools in hand are set, and **the dialogs** (`dialogs/`) are for what
   changes the whole map and for the properties of things. Both are made of the rows in `parts/`.
 - **A dialog keeps what the user changed and nothing else**, and shows the map's own values for the rest. It sends all of it in
