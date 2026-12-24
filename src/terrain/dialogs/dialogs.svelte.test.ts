@@ -227,7 +227,7 @@ describe("the properties", () => {
     };
     const things = [footman(), footman({ number: 2 })];
     await open("properties", { things, answers, ...more }, chosen);
-    await screen.findByRole("combobox", { name: "Player" });
+    await screen.findByRole("combobox", { name: given.kind === "item" ? "Class" : "Player" });
   };
 
   it("go to all of the things chosen, but not where they stand", async () => {
@@ -242,6 +242,24 @@ describe("the properties", () => {
     await press("Apply");
     await closed();
     expect(desk.sent).toEqual([["setProperties", { numbers: [1, 2], values: { health: -1 } }]]);
+  });
+
+  it("offer the classes a placed random item can have, and name the one it has", async () => {
+    const random = { from: "any", level: 3, class: 7, group: 0, position: 0 } as const;
+    await show({ kind: "item", typeId: "iDNR", random: { ...random, list: [] } }, [1]);
+    const picked = screen.getByRole("combobox", { name: "Class" });
+    expect(picked.textContent).toContain("Equipment");
+    await fireEvent.click(picked);
+    const names = (await screen.findAllByRole("option")).map((each) => each.textContent?.trim());
+    expect(names).toEqual([
+      "Permanent",
+      "Charged",
+      "Power up",
+      "Artifact",
+      "Purchasable",
+      "Campaign",
+      "Any class",
+    ]);
   });
 
   it("ask for the type of what is added at once", async () => {

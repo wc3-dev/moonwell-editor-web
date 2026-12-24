@@ -122,7 +122,7 @@ const acquisitions = [
       <NumberRow
         label={t("terrain.prop.life")}
         value={now.health}
-        least={0}
+        least={1}
         most={100}
         whole
         empty={-1}
@@ -132,7 +132,7 @@ const acquisitions = [
       <NumberRow
         label={t("terrain.prop.mana")}
         value={now.mana}
-        least={0}
+        least={1}
         whole
         empty={-1}
         placeholder={t("terrain.prop.itsTypes")}

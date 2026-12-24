@@ -44,7 +44,10 @@ const levels = $derived([
     name: `${level}`,
   })),
 ]);
-const classes = itemClasses.map(({ number, name }) => ({ of: number, name }));
+/** The core cannot keep a placed one of class Miscellaneous. */
+const classes = itemClasses
+  .filter(({ letter }) => letter !== "o")
+  .map(({ number, name }) => ({ of: number, name }));
 const positions = $derived(
   groups
     .find(({ number }) => number === random.group)
@@ -81,6 +84,7 @@ function pickFrom(from: PickFrom): void {
             label={t("terrain.prop.itemClass")}
             options={classes}
             value={random.class}
+            missing={t("terrain.itemClass.equipment")}
             onpick={(number) => properties.setRandom({ class: number })}
           />
         {/if}

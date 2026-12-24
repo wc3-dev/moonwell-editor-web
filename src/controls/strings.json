@@ -521,6 +521,7 @@
   "terrain.itemClass.artifact": "Artifact",
   "terrain.itemClass.campaign": "Campaign",
   "terrain.itemClass.charged": "Charged",
+  "terrain.itemClass.equipment": "Equipment",
   "terrain.itemClass.miscellaneous": "Miscellaneous",
   "terrain.itemClass.permanent": "Permanent",
   "terrain.itemClass.powerUp": "Power up",
