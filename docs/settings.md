@@ -145,17 +145,26 @@ of two different pages can share a key, as one page shows at a time.
 | `paste`            | Paste                                                        | `Ctrl+V`                 |
 | `rename`           | Rename what is selected                                      | `F2`                     |
 | `deleteObject`     | Delete what is selected                                      | `Delete`                 |
-| `turnThing`        | Turn the things chosen on the map                            | `R`                      |
+| `turnThing`        | Turn the things chosen on the map                            | `/`, `Shift+/`           |
 | `selectThings`     | Choose things on the map (the Terrain Editor's Select tools) | `Space`                  |
+| `terrainTools`     | The tools for the ground, cliffs and water, in turn          | `T`                      |
+| `placeDoodads`     | Place doodads on the map                                     | `D`                      |
+| `placeUnits`       | Place units on the map                                       | `U`                      |
+| `regionTools`      | The tools for regions                                        | `R`                      |
+| `cameraTools`      | The tools for cameras                                        | `M`                      |
 | `selectAll`        | Choose everything on the map                                 | `Ctrl+A`                 |
 | `cutThings`        | Cut the things chosen on the map                             | `Ctrl+X`                 |
 | `thingProperties`  | Properties of the things chosen on the map                   | `Enter`                  |
-| `raiseThing`       | Raise the doodads chosen on the map                          | `PageUp`                 |
-| `lowerThing`       | Lower the doodads chosen on the map                          | `PageDown`               |
-| `growThing`        | Make the doodads chosen on the map larger                    | `Shift+PageUp`           |
-| `shrinkThing`      | Make the doodads chosen on the map smaller                   | `Shift+PageDown`         |
+| `raiseThing`       | Raise the doodads chosen on the map                          | `Ctrl+PageUp`            |
+| `lowerThing`       | Lower the doodads chosen on the map                          | `Ctrl+PageDown`          |
+| `growThing`        | Make the doodads chosen on the map larger                    | `PageUp`                 |
+| `shrinkThing`      | Make the doodads chosen on the map smaller                   | `PageDown`               |
 | `nextGrid`         | The map's grid: none, large, medium, small                   | `G`                      |
 | `nextPathing`      | The map's pathing: none, ground, naval                       | `P`                      |
+| `newTrigger`       | New trigger                                                  | `Ctrl+T`                 |
+| `newEvent`         | New event of the trigger selected                            | `Ctrl+E`                 |
+| `newCondition`     | New condition of the trigger selected                        | `Ctrl+D`                 |
+| `newAction`        | New action of the trigger selected                           | `Ctrl+R`                 |
 | `filterFields`     | Filter the fields                                            | `Ctrl+F`                 |
 | `fieldIds`         | Show field ids                                               | `Ctrl+D`                 |
 | `back`             | Back                                                         | `Alt+ArrowLeft`          |
@@ -164,12 +173,12 @@ of two different pages can share a key, as one page shows at a time.
 | `commandPalette`   | Open the command palette                                     | `Ctrl+Shift+P`           |
 | `terminal`         | Show or hide the terminal                                    | `` Ctrl+` ``, `Ctrl+Ö`   |
 | `openFolder`       | Open a map folder                                            | none                     |
-| `openArchive`      | Open a map archive (.w3x, .w3m)                              | none                     |
+| `openArchive`      | Open a map archive (.w3x, .w3m)                              | `Ctrl+O`                 |
 | `reload`           | Reload the map from disk                                     | none                     |
 | `about`            | About Moonwell Editor                                        | none                     |
-| `showTerrain`      | Show the Terrain Editor                                      | none                     |
-| `showTriggers`     | Show the Trigger Editor                                      | none                     |
-| `showObjects`      | Show the Object Editor                                       | none                     |
+| `showTerrain`      | Show the Terrain Editor                                      | `F3`                     |
+| `showTriggers`     | Show the Trigger Editor                                      | `F4`                     |
+| `showObjects`      | Show the Object Editor                                       | `F6`                     |
 | `showScripts`      | Show the Script Editor                                       | none                     |
 | `showDetails`      | Show the details view                                        | none                     |
 | `showTable`        | Show the table view                                          | none                     |

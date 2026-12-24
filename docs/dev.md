@@ -38,7 +38,7 @@ changed and not saved (`controls/subject.ts`). `editor.ts` calls each one.
   hotkeys, and its key works while the subject's page shows. The id is its name in the user's `hotkeys.json`, so it never
   changes, and it has to be in that file's schema. Commands are listed in the order they have there, and the first of two that
   have the same key runs. Subjects may share one, such as `copy`: then it has the same name in each, and the one whose page
-  shows runs.
+  shows runs. The keys out of the box are in the schema and in [settings.md](settings.md) too, and a test compares them.
 - **What a subject has to say of the map**, such as how many custom objects it has, is a row in the settings' map tab (`facts`).
 - **What one subject needs of another** it asks the shell for. `Shell.pick` has the user point at something on the map, and
   `Shell.showObject` goes to an object. A subject that can do it says so in its `Subject`; the types stand with the controls, so

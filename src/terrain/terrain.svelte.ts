@@ -5,6 +5,7 @@ import {
   type GraphicsMode,
   type MapInfo,
   part,
+  type ThingKind,
   toText,
 } from "../bridge/index.ts";
 import { type Shell, t } from "../controls/index.ts";
@@ -199,6 +200,12 @@ export class TerrainEditor implements Kit {
     this.chosen.mark = null;
     this.picked = null;
     if (group !== "select" && group !== "place") this.chosen.choose([]);
+  }
+
+  /** Has the next click place a thing of a kind. The type chosen stays when it is of that kind. */
+  place(kind: ThingKind): void {
+    this.use("place");
+    if (this.tools.placing.kind !== kind) this.tools.placeKind(kind);
   }
 
   /** Has the Select tools choose things, or a piece of the ground. */

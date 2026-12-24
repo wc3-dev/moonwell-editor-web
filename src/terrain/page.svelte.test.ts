@@ -21,7 +21,7 @@ afterEach(() => {
 async function open(given: Given = {}) {
   desk = await openTerrain(given);
   const { editor, lists, shell } = desk;
-  render(ToolsBar, { editor });
+  render(ToolsBar, { editor, shell });
   render(TerrainPage, { editor, lists, shell });
   return editor;
 }
@@ -113,7 +113,24 @@ describe("the keys on the map", () => {
     await open();
     const { commands } = terrain(desk.shell, desk.lists);
     const ready = commands.filter(({ ready }) => ready?.() ?? true).map(({ id }) => id);
-    expect(ready).toEqual(["paste", "selectThings", "selectAll", "nextGrid", "nextPathing"]);
+    expect(ready).toEqual([
+      ...["paste", "selectThings", "terrainTools", "placeDoodads", "placeUnits", "regionTools"],
+      ...["cameraTools", "selectAll", "nextGrid", "nextPathing"],
+    ]);
+  });
+
+  it("take the tools, and place what was chosen last of the same kind", async () => {
+    const editor = await open();
+    const { commands } = terrain(desk.shell, desk.lists);
+    expect(commands.find(({ id }) => id === "placeUnits")?.keys).toEqual(["U"]);
+    const { tools } = editor;
+    editor.place("unit");
+    tools.placeType("hfoo");
+    editor.use("cameras");
+    editor.place("unit");
+    expect([tools.group, tools.placing.typeId]).toEqual(["place", "hfoo"]);
+    editor.place("doodad");
+    expect(tools.placing).toMatchObject({ kind: "doodad", typeId: "" });
   });
 });
 

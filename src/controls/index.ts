@@ -22,6 +22,7 @@ export {
   type Icon,
   type MapPick,
   type Notice,
+  nameWithKey,
   type OpenMap,
   type Page,
   type Panel,
