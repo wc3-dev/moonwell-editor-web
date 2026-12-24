@@ -16,8 +16,12 @@ type Values = Omit<ThingProperties, "number" | "kind" | "typeId" | "name" | "ref
 /** What a thing drops when it dies: nothing, what a table of the map has, by its number, or sets of its own. */
 export type Dropping = "none" | "own" | number;
 
+/** The one of some things that the others are shown by: the first, but a start location, which has only a player, comes last. */
+export const shownOf = (things: readonly PlacedThing[]): PlacedThing | undefined =>
+  things.find(({ kind }) => kind !== "startLocation") ?? things[0];
+
 /**
- * The properties of some placed things while the user changes them. What shows is the first one's; what is changed goes to all
+ * The properties of some placed things while the user changes them. What shows is `shownOf` them; what is changed goes to all
  * of them, and what is left alone stays each one's own.
  */
 export class Properties {
@@ -26,7 +30,7 @@ export class Properties {
   readonly #read: () => ThingProperties | null;
   #changes = $state.raw<Partial<Values>>({});
 
-  /** @param read What the core has of the first; null until it is known. */
+  /** @param read What the core has of the one shown; null until it is known. */
   constructor(things: readonly PlacedThing[], read: () => ThingProperties | null) {
     this.numbers = things.map(({ number }) => number);
     this.several = things.length > 1;

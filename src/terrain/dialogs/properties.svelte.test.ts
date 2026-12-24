@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { connect, type RandomPick, type ThingProperties } from "../../bridge/index.ts";
 import { answered, FakeCore } from "../../bridge/testing.ts";
 import { footman } from "../../mapView/testing.ts";
-import { Properties } from "./properties.svelte.ts";
+import { Properties, shownOf } from "./properties.svelte.ts";
 import { propertiesOf } from "./testing.ts";
 
 function open(given: Partial<ThingProperties> = {}, things = [footman(), footman({ number: 2 })]) {
@@ -35,6 +35,13 @@ describe("the properties of what is chosen", () => {
         args: { numbers: [1, 2], values: { health: 80, facing: 90 } },
       },
     ]);
+  });
+
+  it("are a start location's only when nothing else is chosen", () => {
+    const start = footman({ number: 7, kind: "startLocation" });
+    expect(shownOf([start, footman({ number: 8 }), footman()])?.number).toBe(8);
+    expect(shownOf([start])).toBe(start);
+    expect(shownOf([])).toBeUndefined();
   });
 
   it("are those that its kind has", () => {

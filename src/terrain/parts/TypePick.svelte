@@ -1,6 +1,7 @@
 <script lang="ts">
 /** The type of something: a button with its name, that opens a search of the types there are. */
 import X from "@lucide/svelte/icons/x";
+import { untrack } from "svelte";
 import type { Kind } from "../../bridge/index.ts";
 import { IconButton, t } from "../../controls/index.ts";
 import {
@@ -26,6 +27,8 @@ type Props = {
   none?: string;
   /** Whether it can go back to no type. */
   clears?: boolean;
+  /** Whether the search is open at first. */
+  asks?: boolean;
 };
 
 let {
@@ -37,10 +40,11 @@ let {
   others,
   none = t("field.choose"),
   clears = false,
+  asks = false,
 }: Props = $props();
 
 let button = $state<HTMLButtonElement>();
-let open = $state(false);
+let open = $state(untrack(() => asks));
 
 const entry = $derived(
   others?.find((other) => other.entry.id === value)?.entry ?? lists.find(kind, value),

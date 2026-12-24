@@ -24,6 +24,7 @@ type Props = {
 let { panel, field, kind, onpick }: Props = $props();
 
 let button = $state<HTMLButtonElement>();
+let box = $state<HTMLInputElement>();
 let open = $state(false);
 let text = $state("");
 let paths = $state.raw<string[] | null>(null);
@@ -81,7 +82,7 @@ function pick(path: string): void {
 
 {#if open && button}
   {@const name = isIcon ? t("files.pickIcon") : t("files.pickModel")}
-  <Popover label={name} anchor={button} large onclose={() => (open = false)}>
+  <Popover label={name} anchor={button} large first={() => box} onclose={() => (open = false)}>
     <div class="flex flex-col gap-2 p-1 {isIcon ? 'w-[430px]' : 'w-[640px]'}">
       <input
         class="w-full rounded-ui border border-transparent bg-field px-2 py-1 text-normal outline-none focus:border-accent"
@@ -89,7 +90,7 @@ function pick(path: string): void {
         aria-label={t("files.search")}
         spellcheck="false"
         bind:value={text}
-        {@attach (box) => box.focus()}
+        bind:this={box}
       />
       {#if problem}
         <p class="m-0 text-warning">{problem}</p>

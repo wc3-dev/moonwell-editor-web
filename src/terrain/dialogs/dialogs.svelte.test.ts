@@ -232,7 +232,7 @@ describe("the properties", () => {
 
   it("go to all of the things chosen, but not where they stand", async () => {
     await show({ health: 50 }, [1, 2]);
-    screen.getByText("What you change goes to all of them. The values shown are the first one's.");
+    screen.getByText("What you change goes to all of them. The values shown are those of Footman.");
     expect(screen.queryByRole("textbox", { name: "X" })).toBeNull();
     expect(box("Life in percent").value).toBe("50");
     // An empty box is for what the type has.
@@ -242,6 +242,35 @@ describe("the properties", () => {
     await press("Apply");
     await closed();
     expect(desk.sent).toEqual([["setProperties", { numbers: [1, 2], values: { health: -1 } }]]);
+  });
+
+  it("ask for the type of what is added at once", async () => {
+    const objects = {
+      unit: [entryOf("nmrk", "Goblin Merchant")],
+      ability: [entryOf("Adef", "Defend")],
+    };
+    const random = { from: "list", level: -1, class: 8, group: 0, position: 0 } as const;
+    await show({ typeId: "bDNR", random: { ...random, list: [] } }, [1], { objects });
+    await press("Add a type");
+    const search = await screen.findByPlaceholderText(/^Search units/);
+    await waitFor(() => expect(document.activeElement).toBe(search));
+    await fireEvent.input(search, { target: { value: "merchant" } });
+    await waitFor(() => {
+      const row = screen.getByText("nmrk").closest("[role=option]");
+      expect(row?.getAttribute("aria-selected")).toBe("true");
+    });
+    await fireEvent.keyDown(search, { key: "Enter" });
+    screen.getByRole("button", { name: "Type: Goblin Merchant" });
+    await press("Apply");
+    await closed();
+    const list = [{ id: "nmrk", percent: 100 }];
+    const sent = { numbers: [1], values: { random: { ...random, list } } };
+    expect(desk.sent).toEqual([["setProperties", sent]]);
+    cleanup();
+
+    await show({ abilities: [] }, [1], { objects });
+    await press("Add an ability");
+    await screen.findByPlaceholderText(/^Search abilities/);
   });
 
   it("have a hero's level and attributes", async () => {

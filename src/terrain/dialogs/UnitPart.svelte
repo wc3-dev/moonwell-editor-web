@@ -89,6 +89,7 @@ const waygates = $derived([
           label={t("terrain.type")}
           kind="ability"
           value={id}
+          asks={id === ""}
           onpick={(id) => properties.setAbility(at, { id })}
         />
         <NumberInput

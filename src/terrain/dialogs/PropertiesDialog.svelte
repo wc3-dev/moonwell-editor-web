@@ -9,7 +9,7 @@ import type { TerrainEditor } from "../terrain.svelte.ts";
 import { Asking } from "./asking.svelte.ts";
 import Drops from "./Drops.svelte";
 import EditDialog from "./EditDialog.svelte";
-import { type Dropping, Properties } from "./properties.svelte.ts";
+import { type Dropping, Properties, shownOf } from "./properties.svelte.ts";
 import RandomPart from "./RandomPart.svelte";
 import StandingPart from "./StandingPart.svelte";
 import UnitPart from "./UnitPart.svelte";
@@ -22,7 +22,7 @@ const { chosen, drawn, offers } = $derived(editor);
 // svelte-ignore state_referenced_locally
 const asking = new Asking(drawn);
 // svelte-ignore state_referenced_locally
-const first = { number: chosen.numbers[0] ?? 0 };
+const first = { number: shownOf(chosen.things)?.number ?? 0 };
 // svelte-ignore state_referenced_locally
 const properties = new Properties(chosen.things, () => offers.properties.get(first));
 const { several } = properties;
@@ -56,7 +56,7 @@ async function apply(): Promise<void> {
 >
   {#if now}
     <div class="flex flex-col gap-3">
-      {#if several}<p class="m-0 text-faint">{t("terrain.prop.several")}</p>{/if}
+      {#if several}<p class="m-0 text-faint">{t("terrain.prop.several", { name: now.name })}</p>{/if}
       <StandingPart {properties} {now} {offers} {lists} />
       {#if properties.isUnit}
         <UnitPart {properties} {now} {lists} regions={drawn.scene?.regions ?? []} />

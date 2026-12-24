@@ -25,6 +25,7 @@ let { lists, kinds, others = [], anchor, onpick, onclose }: Props = $props();
 
 const most = 12;
 
+let box = $state<HTMLElement | null>(null);
 let text = $state("");
 const found = $derived(text.trim() === "" ? others : lists.search(kinds, text, most, others));
 const problem = $derived(kinds.map((kind) => lists.problem(kind)).find(Boolean));
@@ -43,13 +44,13 @@ function pick(picked: Listed): void {
 }
 </script>
 
-<Popover label={prompt} {anchor} {onclose}>
+<Popover label={prompt} {anchor} {onclose} first={() => box}>
   <Command.Root label={prompt} shouldFilter={false} loop vimBindings={false}>
     <Command.Input
       class="w-[300px] rounded-ui border border-transparent bg-field px-2 py-1 text-normal outline-none focus:border-accent"
       placeholder={prompt}
       bind:value={text}
-      {@attach (box) => box.focus()}
+      bind:ref={box}
     />
     <Command.List>
       <Command.Viewport>
@@ -66,7 +67,7 @@ function pick(picked: Listed): void {
             class="flex cursor-pointer items-center gap-2 rounded-ui px-2 py-1 outline-none data-selected:bg-hover data-selected:text-normal"
           >
             <Picture path={iconPath(entry)} class="size-4" />
-            <span class="truncate">{fullName(entry)}</span>
+            <span class="max-w-3/4 shrink-0 truncate">{fullName(entry)}</span>
             <span class="truncate text-faint">{place(listed)}</span>
             <span class="ml-auto pl-2 font-mono text-mono text-faint">{entry.id}</span>
           </Command.Item>

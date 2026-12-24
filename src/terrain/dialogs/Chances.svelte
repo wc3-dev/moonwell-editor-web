@@ -21,6 +21,14 @@ type Props = {
 };
 
 let { lists, chances, kind, others, onset }: Props = $props();
+
+// The line the user has just added, which asks for its type at once.
+let added = $state(-1);
+
+function add(): void {
+  added = chances.length;
+  onset([...chances, { id: "", percent: Math.max(percentLeft(chances), 0) }]);
+}
 </script>
 
 <div class="flex flex-col gap-1">
@@ -33,6 +41,7 @@ let { lists, chances, kind, others, onset }: Props = $props();
         {others}
         value={id}
         none={t("terrain.nothing")}
+        asks={at === added}
         onpick={(id) => onset(withAt(chances, at, { id }))}
       />
       <NumberInput
@@ -52,11 +61,7 @@ let { lists, chances, kind, others, onset }: Props = $props();
     </div>
   {/each}
   <div class="flex items-center">
-    <TextButton
-      onclick={() => onset([...chances, { id: "", percent: Math.max(percentLeft(chances), 0) }])}
-    >
-      <Plus size={12} />{t("terrain.addType")}
-    </TextButton>
+    <TextButton onclick={add}><Plus size={12} />{t("terrain.addType")}</TextButton>
     <PercentLeft {chances} />
   </div>
 </div>

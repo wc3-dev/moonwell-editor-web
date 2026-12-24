@@ -29,9 +29,11 @@ type Props = {
 let { properties, now, random, lists, groups }: Props = $props();
 
 const isItem = $derived(now.kind === "item");
+// Buildings have no level to pick them by.
+const isBuilding = $derived(now.typeId === thingRules.randomBuilding);
 const [first] = $derived(groups);
 const from = $derived<{ of: PickFrom; name: string }[]>([
-  { of: "any", name: t("terrain.prop.randomAny") },
+  { of: "any", name: isBuilding ? t("terrain.prop.anyBuilding") : t("terrain.prop.randomAny") },
   ...(first ? [{ of: "group" as const, name: t("terrain.prop.randomGroup") }] : []),
   { of: "list", name: t("terrain.prop.randomList") },
 ]);
@@ -66,7 +68,7 @@ function pickFrom(from: PickFrom): void {
         onpick={pickFrom}
       />
       {#if random.from === "any"}
-        {#if now.typeId !== thingRules.randomBuilding}
+        {#if !isBuilding}
           <SelectRow
             label={t("terrain.prop.level")}
             options={levels}

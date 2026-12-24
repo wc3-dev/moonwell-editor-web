@@ -15,13 +15,21 @@ type Props = {
   anchor: HTMLElement;
   onclose: () => void;
   children: Snippet;
+  /** What in it gets the focus when it opens. */
+  first?: () => HTMLElement | null | undefined;
   /** As big as what is in it, up to the window: a picker of icons or models. */
   large?: boolean;
   /** The list of a `.dropdown` button, as one shape with it (`.dropdown-list` in base.css). */
   dropdown?: boolean;
 };
 
-let { label, anchor, onclose, children, large = false, dropdown = false }: Props = $props();
+let { label, anchor, onclose, children, first, large = false, dropdown = false }: Props = $props();
+
+/** Moves the focus into it. Before this, a dialog that it was opened from would take the focus back. */
+function moveFocus(event: Event): void {
+  event.preventDefault();
+  first?.()?.focus();
+}
 </script>
 
 <Popover.Root open onOpenChange={(open) => !open && onclose()}>
@@ -36,7 +44,7 @@ let { label, anchor, onclose, children, large = false, dropdown = false }: Props
       collisionPadding={8}
       hideWhenDetached
       trapFocus={false}
-      onOpenAutoFocus={(event) => event.preventDefault()}
+      onOpenAutoFocus={moveFocus}
       onCloseAutoFocus={(event) => event.preventDefault()}
       onEscapeKeydown={() => anchor.focus()}
       onInteractOutside={(event) => {
