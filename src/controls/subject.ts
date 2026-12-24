@@ -13,11 +13,16 @@ export type Subject = {
   commands: Command[];
   /** What of it is changed and not saved, such as `2 objects`; "" for nothing. */
   changed?: (state: MapState) => string;
+  /** What it knows of the open map as a whole, for the settings' page on the map. */
+  facts?: () => Fact[];
   /** For the subject whose page shows the map: has the user point at something there. Null when they gave up. */
   pick?: (what: MapPick) => Promise<Picked | null>;
   /** For the subject whose page shows the objects: goes to one of them. */
   showObject?: (kind: Kind, id: string) => void;
 };
+
+/** Something to say of a map: what it is, and what it is for this one. */
+export type Fact = { name: string; value: string };
 
 /** What the user can point at on the map. */
 export type MapPick = "unit" | "item" | "destructable" | "region" | "camera" | "point";

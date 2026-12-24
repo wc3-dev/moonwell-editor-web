@@ -16,6 +16,7 @@ export { playerColors, playerOf } from "./playerColors.ts";
 export { default as Select, type Option } from "./Select.svelte";
 export {
   type Command,
+  type Fact,
   type Icon,
   type MapPick,
   type Notice,

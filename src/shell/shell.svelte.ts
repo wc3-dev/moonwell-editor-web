@@ -1,5 +1,5 @@
 import { errorText, onLost } from "../bridge/index.ts";
-import type { Command, Notice, Page, Place, Shell, Subject } from "../controls/index.ts";
+import type { Command, Fact, Notice, Page, Place, Shell, Subject } from "../controls/index.ts";
 import { t } from "../controls/index.ts";
 import { hotkeyIds, settings } from "../settings/index.ts";
 import { Frame } from "./frame.svelte.ts";
@@ -119,6 +119,11 @@ export class EditorShell implements Shell {
     const { map } = this;
     const all = this.subjects.map(({ changed }) => (map && changed?.(map.state)) || "");
     return new Intl.ListFormat("en").format(all.filter(Boolean));
+  }
+
+  /** What the subjects know of the open map as a whole. */
+  get facts(): Fact[] {
+    return this.subjects.flatMap(({ facts }) => facts?.() ?? []);
   }
 
   /** Whether the user can open a map now. */

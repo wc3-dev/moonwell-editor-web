@@ -21,7 +21,19 @@ export function objects(shell: Shell, lists: ObjectLists): Subject {
     showObject: (kind, id) => editor.open(kind, id),
     changed: ({ parts }) =>
       parts.objects?.changes ? tCount("objects.changed", parts.objects.changes) : "",
+    facts: () => [{ name: t("objects.custom"), value: customOnes(lists) }],
   };
+}
+
+/** How many custom objects the map has of each kind, such as `Units: 12, Items: 3`. */
+function customOnes(lists: ObjectLists): string {
+  const all = objectRules.kinds.map((kind) => ({ kind, list: lists.of(kind) }));
+  if (all.some(({ list }) => !list)) return t("objects.custom.counting");
+  const counts = all.flatMap(({ kind, list }) => {
+    const count = list?.filter((entry) => entry.baseId !== null).length ?? 0;
+    return count > 0 ? [t("objects.custom.count", { kind: kindLooks[kind].name, count })] : [];
+  });
+  return counts.join(", ") || t("objects.custom.none");
 }
 
 function commandsOf(editor: ObjectEditor): Command[] {

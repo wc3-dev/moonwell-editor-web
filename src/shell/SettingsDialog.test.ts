@@ -2,9 +2,18 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import { answered, mapAt, refused } from "../bridge/testing.ts";
+import type { Subject } from "../controls/index.ts";
 import { allThemes, settings } from "../settings/index.ts";
 import { themeFileText } from "../settings/testing.ts";
-import { type Answers, type Folder, game, press, showWindow, stateOf } from "./testing.ts";
+import {
+  type Answers,
+  aSubject,
+  type Folder,
+  game,
+  press,
+  showWindow,
+  stateOf,
+} from "./testing.ts";
 
 afterEach(cleanup);
 
@@ -13,10 +22,11 @@ async function open(
   tab: "General" | "Hotkeys" | "Map" | "Game data",
   files: Folder & { own?: object } = {},
   answers: Answers = {},
+  subjects?: Subject[],
 ) {
   const { own = {}, ...folder } = files;
   const text = JSON.stringify({ "editor.alphaNotice": false, ...own });
-  const window = await showWindow(answers, { settings: text, ...folder });
+  const window = await showWindow(answers, { settings: text, ...folder }, subjects);
   await press("F10");
   const element = await screen.findByRole("dialog", { name: "Settings" });
   const dialog = within(element);
@@ -234,6 +244,16 @@ describe("the page on the map", () => {
       "1 (the status bar lists them)",
     ])
       expect(dialog.getByText(text), text).toBeTruthy();
+  });
+
+  it("says what the subjects know of it", async () => {
+    const objects = {
+      ...aSubject("showObjects", "Object Editor"),
+      facts: () => [{ name: "Custom objects", value: "Units: 12" }],
+    };
+    const { dialog } = await open("Map", {}, openMap({}), [objects]);
+    dialog.getByText("Custom objects");
+    dialog.getByText("Units: 12");
   });
 
   it("says when its data set is not known, and when no map is open", async () => {

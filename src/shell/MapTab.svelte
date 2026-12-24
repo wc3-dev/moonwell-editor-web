@@ -36,6 +36,9 @@ function kindOf({ archive, expansion }: MapInfo): string {
   {:else}
     <Row label={t("settings.map.gameData")} value={t("settings.map.gameDataUnknown")} />
   {/if}
+  {#each shell.facts as { name, value } (name)}
+    <Row label={name} {value} />
+  {/each}
   {#if problems.length > 0}
     <Row
       label={t("settings.map.problems")}
