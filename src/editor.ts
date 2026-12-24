@@ -5,6 +5,7 @@ import { objects } from "./objects/index.ts";
 import { ScriptEditor, scripts } from "./scripts/index.ts";
 import { startSettings } from "./settings/index.ts";
 import { EditorShell, Window } from "./shell/index.ts";
+import { terminal } from "./terminal/index.ts";
 import { terrain } from "./terrain/index.ts";
 import { triggers } from "./triggers/index.ts";
 
@@ -28,7 +29,7 @@ export async function startEditor(
       objects(shell, lists),
       scripts(scriptEditor),
     ];
-  });
+  }, terminal);
   void shell.start();
   return mount(Window, { target, props: { shell } });
 }

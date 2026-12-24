@@ -4,8 +4,7 @@ What Settings in the Moonwell Editor shows is kept in a file you can open and ed
 `.moonwell` folder, and the hotkeys are kept in `hotkeys.json` beside it. This page is the reference for both files.
 They keep their keys and meanings between versions, so one written today still works after an update.
 
-Not in the editor yet: `editor.experimental`, `terminal.shell`, and the commands of what it cannot do yet. What the files
-say of them is kept.
+Not in the editor yet: `editor.experimental`, and the commands of what it cannot do yet. What the files say of them is kept.
 
 ## The .moonwell folder
 

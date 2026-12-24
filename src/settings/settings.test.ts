@@ -16,6 +16,7 @@ const defaults = {
   confirm: true,
   alphaNotice: true,
   reopenLastMap: false,
+  terminalShell: null,
 };
 
 let core: FakeCore;
@@ -48,6 +49,7 @@ describe("reading settings.json", () => {
         "editor.alphaNotice": false,
         "editor.reopenLastMap": true,
         "terminal.shell": "bash",
+        "editor.experimental": true,
       }`,
     });
     expect(settings).toEqual({
@@ -61,6 +63,7 @@ describe("reading settings.json", () => {
       confirm: false,
       alphaNotice: false,
       reopenLastMap: true,
+      terminalShell: "bash",
     });
     expect(settingsProblems()).toEqual([]);
   });

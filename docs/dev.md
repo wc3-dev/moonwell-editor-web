@@ -21,10 +21,11 @@ Each folder in `src/` is a module. What another module may use of it is what its
 | `terrain`      | The terrain page: the map in its view, its layers and the minimap        | Controls, bridge, settings, map view                               |
 | `scripts`      | The script editor: the scripts that are open, in Monaco                  | Controls, bridge, settings                                         |
 | `triggers`     | The trigger page: the tree, a category's cards on a grid, and dialogs    | Controls, bridge, settings, lists, scripts                         |
+| `terminal`     | The shells in a panel under the pages, in xterm.js                       | Controls, bridge, settings                                         |
 | `shell`        | Everything around the pages (below)                                      | Controls, bridge, settings                                         |
 
 `src/modules.test.ts` has the same list, and fails on any other import. `src/editor.ts` is the one file that uses everything:
-it lists the subjects. `src/main.ts` picks the connection and starts it.
+it lists the subjects, and hands the shell its panel. `src/main.ts` picks the connection and starts it.
 
 ## Subjects and the shell
 
@@ -173,6 +174,16 @@ first one opens, as Monaco is most of the page's size.
   `vscode` is another name for one of them. Move them together.
 - **A document is a file** in VS Code's file system, which is in memory. A model made in another way is disposed by VS Code.
 
+## The terminal
+
+A panel of tabs. Each has a shell, which the core runs, and a screen, which is xterm.js's and is loaded with the first one.
+
+- **A shell starts once its screen is there** (`Terminals.start`), as it has to know how wide that is. What it prints before the
+  core has answered is kept until then.
+- **It runs until its tab closes,** also while the panel is hidden or another map opens. A page that is loaded again ends those of
+  the page before, as it has no tabs for them.
+- **Only the app's window has shells.** In a browser the core says so.
+
 ## What is typed
 
 A box registers itself while it holds something typed that is not sent (`typing`). A save, and opening another map, call
@@ -197,5 +208,6 @@ They run without a core. `bridge/testing.ts` has two stand-ins:
 `shell/testing.ts` starts the whole shell on a `FakeCore`, with the files of a `.moonwell` folder that the test writes
 (`showWindow`).
 
-A test of anything that shows needs `// @vitest-environment jsdom` as its first line. jsdom has no layout, no WebGL and no
-Monaco: how the map, the grid of cards and the script editor look and feel is to be tried in a browser.
+A test of anything that shows needs `// @vitest-environment jsdom` as its first line. jsdom has no layout, no WebGL, no Monaco
+and no xterm.js: how the map, the grid of cards and the script editor look and feel is to be tried in a browser, and the terminal
+in the app's window.

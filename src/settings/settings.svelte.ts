@@ -63,6 +63,10 @@ const table = {
   alphaNotice: setting<boolean>("editor.alphaNotice", true, flag),
   /** Whether the last map opens at start (mdlsvensson, 2026-11-03). The core reads it. */
   reopenLastMap: setting<boolean>(settingsRules.reopenLastMap, false, flag),
+  /** The shell a new terminal runs, by its id; null for the first one found (mdlsvensson, 2026-11-01). */
+  terminalShell: setting<string | null>("terminal.shell", null, (value) =>
+    value === null ? null : text(value),
+  ),
 };
 
 export type Settings = {

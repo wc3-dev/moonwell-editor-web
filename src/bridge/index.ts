@@ -43,6 +43,7 @@ export type {
   Scene,
   SceneLight,
   ShoreLook,
+  TerminalShell,
   TerrainTexture,
   TextPart,
   ThingKind,

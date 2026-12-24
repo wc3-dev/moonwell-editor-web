@@ -29,6 +29,7 @@ const libraries: [string, string][] = [
   ["monaco-vscode-api", "MIT"],
   ["monaco-languageclient", "MIT"],
   ["language-jass", "MIT"],
+  ["xterm.js", "MIT"],
   ["war3-model", "MIT"],
   ["gl-matrix", "MIT"],
   ["dds-parser", "MIT"],
