@@ -305,6 +305,7 @@
   "playerColor.wheat": "Wheat",
   "playerColor.yellow": "Yellow",
   "settings.alphaNotice": "Show the alpha notice when the editor starts",
+  "settings.codeTheme": "Code theme",
   "settings.confirm": "Ask before reloading the map, deleting an object or dropping unsaved changes (off asks nothing, and unsaved changes are lost)",
   "settings.data.change": "Change folder…",
   "settings.data.failed": "Did not load: {error}",

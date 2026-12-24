@@ -3,6 +3,7 @@
 import { settingsRules } from "../bridge/index.ts";
 import { Choice, PlayerColors, playerColors, playerOf, t } from "../controls/index.ts";
 import { graphicsModes, settings } from "../settings/index.ts";
+import CodeThemeSetting from "./CodeThemeSetting.svelte";
 import Heading from "./Heading.svelte";
 import ThemeSettings from "./ThemeSettings.svelte";
 
@@ -23,6 +24,9 @@ const switches = [
 
 <Heading text={t("settings.theme")} />
 <ThemeSettings />
+
+<Heading text={t("settings.codeTheme")} />
+<CodeThemeSetting />
 
 <Heading text={t("settings.teamColor")} />
 <PlayerColors

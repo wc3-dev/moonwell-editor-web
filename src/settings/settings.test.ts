@@ -7,6 +7,7 @@ import { useFolder } from "./testing.ts";
 
 const defaults = {
   theme: "kanagawa-dragon",
+  codeTheme: null,
   scale: 100,
   gameFolder: null,
   graphicsMode: "de",
@@ -37,6 +38,7 @@ describe("reading settings.json", () => {
       settings: `{
         // all of them
         "appearance.theme": "nord",
+        "appearance.codeTheme": "monokai",
         "appearance.uiScale": 80,
         "game.folder": "D:/War3",
         "game.graphicsMode": "hd",
@@ -50,6 +52,7 @@ describe("reading settings.json", () => {
     });
     expect(settings).toEqual({
       theme: "nord",
+      codeTheme: "monokai",
       scale: 80,
       gameFolder: "D:/War3",
       graphicsMode: "hd",
@@ -73,6 +76,8 @@ describe("reading settings.json", () => {
   test.each([
     ["appearance.theme", ""],
     ["appearance.theme", 5],
+    ["appearance.codeTheme", ""],
+    ["appearance.codeTheme", "no-such-theme"],
     ["appearance.uiScale", "120"],
     ["appearance.uiScale", 110],
     ["game.folder", ""],

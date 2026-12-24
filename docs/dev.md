@@ -52,6 +52,8 @@ they mean is written here only. [settings.md](settings.md) and [themes.md](theme
   add it to `schemas/settings.schema.json` and to settings.md. Only what differs from the default is in the file.
 - **A theme needs four colours.** `themes/fill.ts` works out the others. `themes/page.ts` puts them on the page as the CSS
   variables that the classes' colours are made of.
+- **A code theme is VS Code's own file**, from the package `tm-themes` (`settings/codeThemes/`). Monaco reads it as it is. The
+  script boxes on the trigger cards have one colour per kind of word from it, in the CSS variables `--code-…`.
 - **What the editor remembers by itself** is in `state.json` (`remember`), and never in the user's files.
 
 Nothing flashes at the start. The page mounts nothing before it has the settings, and the theme is among them. The window shows

@@ -1,7 +1,7 @@
 <script lang="ts">
 /** The whole page: the title bar, the header, the page of a subject or the start page, and the status bar. */
 import { dialogOpen, sendTyped, t } from "../controls/index.ts";
-import { currentTheme, settings } from "../settings/index.ts";
+import { currentCodeTheme, currentTheme, putOnCode, settings } from "../settings/index.ts";
 import About from "./About.svelte";
 import AlphaNotice from "./AlphaNotice.svelte";
 import { wear } from "./appearance.ts";
@@ -25,6 +25,7 @@ const title = $derived(
 
 // Before the page is there: it never shows in other colours than the theme's.
 $effect.pre(() => wear(currentTheme(), shell.frame));
+$effect(() => putOnCode(currentCodeTheme()));
 $effect(() => shell.frame.scale(settings.scale));
 $effect(() => void shell.frame.appear());
 

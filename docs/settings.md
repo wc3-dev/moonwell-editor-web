@@ -4,8 +4,8 @@ What Settings in the Moonwell Editor shows is kept in a file you can open and ed
 `.moonwell` folder, and the hotkeys are kept in `hotkeys.json` beside it. This page is the reference for both files.
 They keep their keys and meanings between versions, so one written today still works after an update.
 
-Not in the editor yet: `appearance.codeTheme`, `editor.experimental`, `terminal.shell`, and the commands of what it
-cannot do yet. What the files say of them is kept.
+Not in the editor yet: `editor.experimental`, `terminal.shell`, and the commands of what it cannot do yet. What the files
+say of them is kept.
 
 ## The .moonwell folder
 
@@ -76,8 +76,9 @@ also write it yourself: the editor loads that folder at once when it differs fro
 
 The editor never stops starting over this file.
 
-- **A value it can't use** (`"appearance.uiScale": 90`, a team colour that is not a colour's name, a `true` in quotes)
-  is ignored, and the default is used. Settings shows a line saying which key and on which line of the file.
+- **A value it can't use** (`"appearance.uiScale": 90`, a team colour that is not a colour's name, the id of no code theme,
+  a `true` in quotes) is ignored, and the default is used. Settings shows a line saying which key and on which line of the
+  file.
 - **An unknown key** is kept as it is and gives no warning, so a file written for a newer editor still loads in an
   older one.
 - **A file that can't be read as JSON** (a missing comma, a half-saved edit) keeps the settings the editor already

@@ -147,6 +147,20 @@ describe("the theme", () => {
   });
 });
 
+describe("the theme scripts are drawn in", () => {
+  it("is one of VS Code's 64, whatever themes the user has", async () => {
+    const { dialog, written } = await open("General", { themes: { mine: themeFileText("Mine") } });
+    const box = await dialog.findByRole("combobox", { name: "Code theme" });
+    expect(box.textContent).toContain("Dark Plus");
+    await fireEvent.keyDown(box, { key: "Enter" });
+    expect(await screen.findAllByRole("option")).toHaveLength(64);
+    const option = screen.getByRole("option", { name: "Monokai" });
+    await fireEvent.pointerUp(option, { pointerType: "mouse" });
+    await waitFor(() => expect(box.textContent).toContain("Monokai"));
+    expect(written("settings.json").at(-1)).toMatchObject({ "appearance.codeTheme": "monokai" });
+  });
+});
+
 describe("the hotkeys", () => {
   const keysOf = (dialog: ReturnType<typeof within>, name: string) =>
     dialog.getByRole("button", { name: new RegExp(`^${name}: `) });
