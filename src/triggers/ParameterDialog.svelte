@@ -26,7 +26,7 @@ const title = $derived(parameter.name || t("triggers.parameter.index"));
 
 const ways = $derived(choices ? waysOf(choices) : []);
 let picked = $state<Way | null>(null);
-const way = $derived(picked ?? (kind === "none" ? ways[0]?.way : kind));
+const way = $derived(picked ?? (ways.find((each) => each.way === kind) ?? ways[0])?.way);
 
 let filter = $state("");
 let typed = $derived(parameter.typed);

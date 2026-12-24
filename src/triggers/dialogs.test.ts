@@ -177,6 +177,14 @@ describe("the dialog for a parameter", () => {
     expect(document.activeElement).toBe(shown.getByRole("textbox", { name: "Filter" }));
   });
 
+  it("starts there too with a thing that none of them lists", async () => {
+    const held = { kind: "variable", value: "gg_dest_LTg1_0061", text: "Gate 0061 <gen>" } as const;
+    const { shown } = await showParameter(parameterOf("0/p0", held), { variables: [] });
+    const first = shown.getByRole("button", { name: "Function" });
+    expect(first.getAttribute("aria-pressed")).toBe("true");
+    await option("Unit - Unit of Type");
+  });
+
   it("sends each choice at once, and shows what it holds then", async () => {
     const { map, shown, becomes } = await showParameter();
     await click("button", "Function");
