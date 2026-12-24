@@ -6,6 +6,7 @@ import { ScriptEditor, scripts } from "./scripts/index.ts";
 import { startSettings } from "./settings/index.ts";
 import { EditorShell, Window } from "./shell/index.ts";
 import { terrain } from "./terrain/index.ts";
+import { triggers } from "./triggers/index.ts";
 
 /**
  * Puts the editor in an element of the page, over the connection it is handed. This is the one place that lists the
@@ -21,7 +22,12 @@ export async function startEditor(
     const lists = new ObjectLists(shell);
     const scriptEditor = new ScriptEditor(shell);
     // A map opens on the first.
-    return [terrain(shell), objects(shell, lists), scripts(scriptEditor)];
+    return [
+      terrain(shell),
+      triggers(shell, lists, scriptEditor),
+      objects(shell, lists),
+      scripts(scriptEditor),
+    ];
   });
   void shell.start();
   return mount(Window, { target, props: { shell } });

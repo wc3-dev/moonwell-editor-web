@@ -9,6 +9,11 @@
   --font-ui: "Google Sans Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-tooltip: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* The cards of the trigger editor keep Apple's New York where Windows has it, and are in Inter where not (mdlsvensson,
+     2026-11-01). */
+  --font-cards:
+    "New York", "New York Small", "New York Medium", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
   --radius-ui: 3px;
   /* How deep the header bar's edge and a pressed button go. */
   --toolbar-depth: 45%;

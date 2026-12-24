@@ -23,6 +23,8 @@ const libraries: [string, string][] = [
   ["Lucide", "ISC"],
   ["TipTap", "MIT"],
   ["ProseMirror", "MIT"],
+  ["Svelte Flow", "MIT"],
+  ["CodeMirror", "MIT"],
   ["Monaco Editor", "MIT"],
   ["monaco-vscode-api", "MIT"],
   ["monaco-languageclient", "MIT"],

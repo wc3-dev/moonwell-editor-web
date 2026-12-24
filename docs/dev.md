@@ -20,6 +20,7 @@ Each folder in `src/` is a module. What another module may use of it is what its
 | `objects`      | The object page: the tree, one object, and what is done with whole ones  | Controls, bridge, settings, lists, fields, model preview, tooltips |
 | `terrain`      | The terrain page: the map in its view, its layers and the minimap        | Controls, bridge, settings, map view                               |
 | `scripts`      | The script editor: the scripts that are open, in Monaco                  | Controls, bridge, settings                                         |
+| `triggers`     | The trigger page: the tree, a category's cards on a grid, and dialogs    | Controls, bridge, settings, lists, scripts                         |
 | `shell`        | Everything around the pages (below)                                      | Controls, bridge, settings                                         |
 
 `src/modules.test.ts` has the same list, and fails on any other import. `src/editor.ts` is the one file that uses everything:
@@ -143,6 +144,21 @@ it is told:
 - **Draw nothing twice.** Only the shadows need another view, and their shaders work out nothing but how far away things are.
 - **`flat` between the shaders** is as fast as the rest only because of `takeFirstCorner` (`gl/host.ts`).
 
+## The trigger page
+
+`TriggerEditor` (`triggers/editor.svelte.ts`) is what the page shows and does. The core sends each card with its sentences
+written and its names looked up, and what a parameter can be set to, so the page has no rule about functions of its own.
+
+- **One thing is selected**, in the tree and on the grid. `zone` says where the user is: the selection shows strong there and
+  faint on the other side, and the keys act there.
+- **What the page keeps of a map** (the selection, the filter, how each grid was left) is in `here`, and starts anew with another
+  map. Nothing of it is in the map but where the cards stand and which are folded, in `war3map.triggerlayout.json`.
+- **The grid is Svelte Flow**, which pans, zooms and drags. `layout.ts` says where the cards go: one that was never moved stands
+  in a column. Moving one card keeps the places of all, so nothing else jumps.
+- **A function that is dragged** goes to the innermost place that takes its kind (`drag.svelte.ts`).
+- **A script on a card is in CodeMirror** (`ScriptBox.svelte`), not in Monaco, which puts a click in the wrong place when CSS
+  scales it. JASS has a parser of the page's own there (`jass.ts`).
+
 ## The script editor
 
 The scripts that the user opened from the trigger page, in one Monaco editor with a document for each. It is loaded when the
@@ -178,4 +194,5 @@ They run without a core. `bridge/testing.ts` has two stand-ins:
 `shell/testing.ts` starts the whole shell on a `FakeCore`, with the files of a `.moonwell` folder that the test writes
 (`showWindow`).
 
-A test of anything that shows needs `// @vitest-environment jsdom` as its first line.
+A test of anything that shows needs `// @vitest-environment jsdom` as its first line. jsdom has no layout, no WebGL and no
+Monaco: how the map, the grid of cards and the script editor look and feel is to be tried in a browser.
