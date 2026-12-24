@@ -17,9 +17,11 @@ export { default as Select, type Option } from "./Select.svelte";
 export {
   type Command,
   type Icon,
+  type MapPick,
   type Notice,
   type OpenMap,
   type Page,
+  type Picked,
   type Place,
   type Shell,
   type Subject,

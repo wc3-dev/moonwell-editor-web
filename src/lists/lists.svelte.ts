@@ -64,12 +64,17 @@ export class ObjectLists {
     return undefined;
   }
 
-  /** The objects of some kinds that a text finds, best first. */
-  search(kinds: readonly Kind[], text: string, limit: number): Listed[] {
+  /** The objects of some kinds that a text finds, best first. `others` are searched with them. */
+  search(
+    kinds: readonly Kind[],
+    text: string,
+    limit: number,
+    others: readonly Listed[] = [],
+  ): Listed[] {
     const objects = kinds.flatMap((kind) =>
       (this.shown(kind) ?? []).map((entry) => ({ kind, entry })),
     );
-    return searchIn(objects, text, limit);
+    return searchIn([...others, ...objects], text, limit);
   }
 
   /** Ends once a kind's list is as the map is now. */

@@ -140,6 +140,9 @@ beforeEach(() => {
     say: (text) => said.push(text),
     keyOf: (command) => ({ paste: "Ctrl V", undo: "Ctrl Z" })[command] ?? "",
     visit: (place) => visited.push(place),
+    show: () => {},
+    pick: null,
+    showObject: null,
   };
   editor = new ObjectEditor(shell, new ObjectLists(shell));
 });

@@ -149,6 +149,34 @@ export class EditorShell implements Shell {
     this.history.visit({ place, subject: this.current });
   };
 
+  show = (page: string): void => {
+    this.current = this.subjects.find((subject) => subject.page.id === page) ?? this.current;
+  };
+
+  get pick(): Shell["pick"] {
+    const asked = this.subjects.find((subject) => subject.pick);
+    if (!asked) return null;
+    return async (what) => {
+      const asking = this.current;
+      this.current = asked;
+      try {
+        return (await asked.pick?.(what)) ?? null;
+      } finally {
+        // The user may have gone to another page instead.
+        if (this.current === asked) this.current = asking;
+      }
+    };
+  }
+
+  get showObject(): Shell["showObject"] {
+    const shows = this.subjects.find((subject) => subject.showObject);
+    if (!shows) return null;
+    return (kind, id) => {
+      this.current = shows;
+      shows.showObject?.(kind, id);
+    };
+  }
+
   /** Goes a number of steps forward through the places the user has been to, or back when it is below 0. */
   walk = (by: number): void => {
     const visit = this.history.move(by);

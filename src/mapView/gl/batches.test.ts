@@ -1,9 +1,10 @@
 import { mat4, vec3 } from "gl-matrix";
 import { describe, expect, it } from "vitest";
-import { type PlacedThing, playerRules, type Scene } from "../../bridge/index.ts";
+import { type CliffPiece, type PlacedThing, playerRules, type Scene } from "../../bridge/index.ts";
 import type { ShorePiece } from "../shore.ts";
 import { footman } from "../testing.ts";
 import {
+  type Batch,
   byModel,
   cliffBatches,
   instanceFloats,
@@ -68,6 +69,71 @@ describe("cliffBatches", () => {
     const east = at(batch?.instances ?? new Float32Array(), 0, [1, 0, 0]);
     expect(east[0]).toBeCloseTo(-768, 5);
     expect(east[1]).toBeCloseTo(-129, 5);
+  });
+});
+
+describe("batches after an edit", () => {
+  const [first, second] = scene.cliffs;
+  if (!first || !second) throw new Error("no cliffs");
+
+  /** Where along x each of a cliff batch's copies stands, in tiles; null for a hole. */
+  const columns = (batch: Batch | undefined) =>
+    batch?.pieces.map((piece, copy) => {
+      const x = batch.instances[copy * instanceFloats + 12] ?? 0;
+      return piece && (x - scene.left) / 128;
+    });
+
+  it("are the old ones of cliffs that all stay, and have a cliff's texture by its path", () => {
+    const old = cliffBatches({
+      ...scene,
+      cliffs: [first, { ...second, model: "Doodads\\Terrain\\Cliffs\\CliffsAAAB0.mdx" }],
+    });
+    // One of the models stands elsewhere.
+    const cliffs = [first, { ...second, column: 9, model: old[1]?.model ?? "" }];
+    const now = cliffBatches({ ...scene, cliffs }, old);
+    expect(now[0]).toBe(old[0]);
+    expect(now[1]).not.toBe(old[1]);
+    expect(columns(now[1])).toEqual([9]);
+    // Another type comes before its own in the map's list.
+    const [again] = cliffBatches({
+      ...scene,
+      cliffTextures: ["TerrainArt\\Dirt.blp", ...scene.cliffTextures],
+      cliffs: [{ ...first, cliffType: 2 }],
+    });
+    expect(again?.key).toBe(old[0]?.key);
+  });
+
+  it("keep each cliff at its place, and put a new one where one has gone", () => {
+    const at = (column: number) => ({ ...first, column });
+    const [one, two, three, four] = [at(1), at(2), at(3), at(4)];
+    const edit = (cliffs: CliffPiece[], old: Batch[]) => cliffBatches({ ...scene, cliffs }, old);
+    const all = edit([one, two, three], []);
+    const fewer = edit([two, three], all);
+    expect(columns(fewer[0])).toEqual([null, 2, 3]);
+    // No view sees a hole.
+    expect(fewer[0]?.instances.subarray(0, instanceFloats).every(Number.isNaN)).toBe(true);
+    expect(edit([two, three], fewer)[0]).toBe(fewer[0]);
+    const more = edit([two, three, four, one], fewer);
+    expect(columns(more[0])?.toSorted()).toEqual([1, 2, 3, 4]);
+    expect(columns(more[0])?.slice(1, 3)).toEqual([2, 3]);
+    expect(more[0]?.instances[3 * instanceFloats + 22]).toBe(3);
+  });
+
+  it("are the old ones of things that are all the same", () => {
+    const trees = [1, 2].map((number) => footman({ number, model: "Tree.mdl" }));
+    const men = [3, 4].map((number) => footman({ number }));
+    const old = thingBatches([...trees, ...men]);
+    const [tree] = trees;
+    const now = thingBatches(
+      [...men, footman({ number: 1, model: "Tree.mdl", x: 9 }), ...trees.slice(1)],
+      old,
+    );
+    expect(now[0]).toBe(old[1]);
+    expect(now[1]).not.toBe(old[0]);
+    expect(now[1]?.key).toBe(old[0]?.key);
+    const x = (copy: number) => now[1]?.instances[copy * instanceFloats + 12];
+    expect([x(0), x(1)]).toEqual([9, 0]);
+    expect(tree && thingBatches([tree], old)[0]).not.toBe(old[0]);
   });
 });
 
@@ -172,7 +238,7 @@ describe("linkedBatch", () => {
       path: "Gate\\GateDeath.mdl",
       matrix: mat4.fromTranslation(mat4.create(), [10, 0, 5]),
     });
-    expect(linked).toMatchObject({ model: "Gate\\GateDeath.mdl", count: 2, numbers: [7, 8] });
+    expect(linked).toMatchObject({ model: "Gate\\GateDeath.mdl", count: 2, things });
     expect(linked.key).not.toBe(batch.key);
     expect(linked.pose).toEqual([]);
     expect(Array.from(at(linked.instances, 0, [0, 0, 0]))).toEqual([110, 0, 5]);
@@ -201,7 +267,7 @@ describe("a model by itself", () => {
 });
 
 describe("byModel", () => {
-  it("groups by model, texture and pose, and leaves markers out", () => {
+  it("groups by kind, model, texture and pose, and leaves markers out", () => {
     const groups = byModel([
       footman({ number: 1 }),
       footman({ number: 2 }),
@@ -210,12 +276,14 @@ describe("byModel", () => {
       footman({ number: 5, model: null }),
       footman({ number: 6 }),
       footman({ number: 7, dead: true }),
+      footman({ number: 8, kind: "doodad" }),
     ]);
     expect([...groups.values()].map((group) => group.map((each) => each.number))).toEqual([
       [1, 2, 6],
       [3],
       [4],
       [7],
+      [8],
     ]);
   });
 });

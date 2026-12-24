@@ -19,7 +19,7 @@ export async function startEditor(
   const shell = new EditorShell((shell) => {
     const lists = new ObjectLists(shell);
     // A map opens on the first.
-    return [terrain(shell), objects(shell, lists)];
+    return [terrain(shell, lists), objects(shell, lists)];
   });
   void shell.start();
   return mount(Window, { target, props: { shell } });

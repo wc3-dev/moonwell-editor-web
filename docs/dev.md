@@ -7,19 +7,19 @@ Svelte 5 and TypeScript, built with Vite. The classes in the markup are UnoCSS's
 
 Each folder in `src/` is a module. What another module may use of it is what its `index.ts` exports.
 
-| Module         | What it is                                                               | May also use                                                       |
-| -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `controls`     | Dialogs, menus, the page's texts, and how a subject plugs into the shell | The bridge's types                                                 |
-| `bridge`       | The connection to the core, and a function for each message              | Controls                                                           |
-| `settings`     | The user's settings, hotkeys and themes, as the files in `.moonwell` say | Controls, bridge                                                   |
-| `lists`        | Every object's name, icon and folder, by kind, and a panel to pick one   | Controls, bridge, settings                                         |
-| `mapView`      | Draws the map and what stands on it                                      | Bridge                                                             |
-| `modelPreview` | One of the game's models, turning                                        | Controls, bridge, settings, map view                               |
-| `fields`       | An object's fields: what each is, and the boxes that edit them           | Controls, bridge, settings, lists, model preview                   |
-| `tooltips`     | An object's tooltip as the game shows it, and the editor of its texts    | Controls, bridge, settings, lists, fields                          |
-| `objects`      | The object page: the tree, one object, and what is done with whole ones  | Controls, bridge, settings, lists, fields, model preview, tooltips |
-| `terrain`      | The terrain page: the map in its view, its layers and the minimap        | Controls, bridge, settings, map view                               |
-| `shell`        | Everything around the pages (below)                                      | Controls, bridge, settings                                         |
+| Module         | What it is                                                                  | May also use                                                       |
+| -------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `controls`     | Dialogs, menus, boxes, the page's texts, how a subject plugs into the shell | The bridge's types                                                 |
+| `bridge`       | The connection to the core, and a function for each message                 | Controls                                                           |
+| `settings`     | The user's settings, hotkeys and themes, as the files in `.moonwell` say    | Controls, bridge                                                   |
+| `lists`        | Every object's name, icon and folder, by kind, and a panel to pick one      | Controls, bridge, settings                                         |
+| `mapView`      | Draws the map and what stands on it                                         | Bridge                                                             |
+| `modelPreview` | One of the game's models, turning                                           | Controls, bridge, settings, map view                               |
+| `fields`       | An object's fields: what each is, and the boxes that edit them              | Controls, bridge, settings, lists, model preview                   |
+| `tooltips`     | An object's tooltip as the game shows it, and the editor of its texts       | Controls, bridge, settings, lists, fields                          |
+| `objects`      | The object page: the tree, one object, and what is done with whole ones     | Controls, bridge, settings, lists, fields, model preview, tooltips |
+| `terrain`      | The terrain page: the map in its view, and the tools that change it         | Controls, bridge, settings, lists, map view                        |
+| `shell`        | Everything around the pages (below)                                         | Controls, bridge, settings                                         |
 
 `src/modules.test.ts` has the same list, and fails on any other import. `src/editor.ts` is the one file that uses everything:
 it lists the subjects. `src/main.ts` picks the connection and starts it.
@@ -34,7 +34,11 @@ changed and not saved (`controls/subject.ts`). `editor.ts` calls each one.
 - **A command** has an id, a name, its keys, and what it does. Once a subject has it, it is in the palette and in the list of
   hotkeys, and its key works while the subject's page shows. The id is its name in the user's `hotkeys.json`, so it never
   changes, and it has to be in that file's schema. Commands are listed in the order they have there, and the first of two that
-  have the same key runs.
+  have the same key runs. Subjects may share one, such as `copy`: then it has the same name in each, and the one whose page
+  shows runs.
+- **What one subject needs of another** it asks the shell for. `Shell.pick` has the user point at something on the map, and
+  `Shell.showObject` goes to an object. A subject that can do it says so in its `Subject`; the types stand with the controls, so
+  neither imports the other.
 - **A place** is something the user looks at, such as an object. The subject hands it to `Shell.visit`, and back and forward go
   there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`).
 - **The window** has no title bar of its own: the page draws it, and works the window through the core (`shell/frame.svelte.ts`).
@@ -80,9 +84,11 @@ The connection is handed to the page: WebView2 in the app, a WebSocket to the co
 
 `MapView` (`mapView/mapView.ts`) draws the map with WebGL2 on a canvas of its own. It knows no page and no Svelte.
 
-- **It has the only copy of the scene.** A page hands it what the core said (`show`, `setPathing`) and what the user wants to
-  see (`layers`, `highlight`, `mark`), and asks what is under the mouse (`under`). An edit changes the view's copy and nothing
-  else.
+- **It has the only copy of the scene.** A page hands it what the core said, the whole map (`show`) or what an edit changed
+  (`change`), and what the user wants to see (`layers`, `choose`, `outline`). It asks the view what is under the mouse (`under`).
+- **An edit writes only what it changed.** What the ground is drawn by is on the card as textures, and an edit writes some of
+  their rows (`gl/land.ts`). So are the copies of the models (`gl/batches.ts`, `gl/copies.ts`), and the light of the cliffs
+  (`gl/seams.ts`). So nothing blinks, and a step of the brush takes some 20 ms on a map with 45,000 things (measured 2026-12-24).
 - **The renderer can be made again at any time.** The graphics card may take the canvas's context away. `GlHost` then makes a
   new `MapRenderer` from the view's `Shown`, so everything it draws has to be in there.
 - **It lives as long as the page does.** `attach` puts its canvas in an element, and it draws only while it is in one. What it
@@ -135,10 +141,29 @@ it is told:
 - **Draw nothing twice.** Only the shadows need another view, and their shaders work out nothing but how far away things are.
 - **`flat` between the shaders** is as fast as the rest only because of `takeFirstCorner` (`gl/host.ts`).
 
+## The terrain page
+
+`TerrainEditor` (`terrain/terrain.svelte.ts`) is the page without its markup. It is put together from parts that each do one
+thing (`Kit` is what they share):
+
+- **`DrawnMap` keeps the view in step with the core.** It asks for the whole map once, and after an edit, an undo or a redo for
+  what has changed since. It asks for one thing at a time, so edits that come faster than they are drawn are drawn together.
+  `caughtUp` ends once the last one shows.
+- **What the user works with** knows nothing of the mouse: the tools and how each is set (`Tools`), what is chosen (`Chosen`),
+  what is being pasted (`Clip`), and what the map has to offer them (`Offers`).
+- **A hand is what the left button does** (`hands/`): it paints, chooses and drags, places, draws regions, pastes. `Mouse` hands
+  each press to the one in use, and what that gives back follows the mouse until the button is up. A new tool that drags is a
+  new hand.
+- **What is done with what is chosen** (`ThingActions`, `MarkActions`) is the same for a key, a button and the menu.
+- **The panels beside the map** (`docks/`) show how the tools in hand are set, and **the dialogs** (`dialogs/`) are for what
+  changes the whole map and for the properties of things. Both are made of the rows in `parts/`.
+- **A dialog keeps what the user changed and nothing else**, and shows the map's own values for the rest. It sends all of it in
+  one message, so it is one undo, and stays open with what is wrong when the core refuses it.
+
 ## What is typed
 
-A box registers itself while it holds something typed that is not sent (`typing`). A save, and opening another map, call
-`sendTyped` first, so nothing typed is lost.
+A box keeps what is typed into it in a `Draft` until it is sent, and registers itself for as long (`typing`). A save, and opening
+another map, call `sendTyped` first, so nothing typed is lost.
 
 ## Texts
 
@@ -157,6 +182,7 @@ They run without a core. `bridge/testing.ts` has two stand-ins:
 - `FakeCore` answers what the test says.
 
 `shell/testing.ts` starts the whole shell on a `FakeCore`, with the files of a `.moonwell` folder that the test writes
-(`showWindow`).
+(`showWindow`). `terrain/desk.svelte.testing.ts` opens the terrain page on a small flat map, with a mouse whose place on the page
+is its place on the map (`openTerrain`).
 
 A test of anything that shows needs `// @vitest-environment jsdom` as its first line.
