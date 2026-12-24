@@ -33,6 +33,18 @@ export type Page = {
   tools?: View;
 };
 
+/** What shows under every page, also while no map is open, such as the terminal. */
+export type Panel = {
+  /** What the menu calls it. */
+  name: string;
+  /** Shows and hides it. Its key works on every page. */
+  toggle: Command;
+  /** It takes no room while it is hidden. */
+  view: View;
+  /** What the general settings have for it. */
+  setting: View;
+};
+
 /** A component of a subject, which the shell gives a place. */
 export type View = {
   // biome-ignore lint/suspicious/noExplicitAny: `view` checks that the props are the component's own.

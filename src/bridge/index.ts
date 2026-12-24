@@ -76,6 +76,7 @@ export {
   onWaiting,
   type Part,
   part,
+  tell,
 } from "./bridge.ts";
 export { type Connection, toApp, toDevelopmentHost } from "./connection.ts";
 export { FromMap } from "./fromMap.svelte.ts";

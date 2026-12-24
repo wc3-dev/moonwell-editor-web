@@ -4,7 +4,7 @@ import { flushSync } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { answered, mapAt, refused } from "../bridge/testing.ts";
-import { Popover, view } from "../controls/index.ts";
+import { Heading, Popover, view } from "../controls/index.ts";
 import { settings } from "../settings/index.ts";
 import { aSubject, changed, command, press, showWindow, stateOf } from "./testing.ts";
 
@@ -365,6 +365,44 @@ it("the page that shows has its tools in the header", async () => {
   expect(tools()).toBeTruthy();
   await fireEvent.click(button("Object Editor"));
   await waitFor(() => expect(tools()).toBeNull());
+});
+
+describe("the panel under the pages", () => {
+  async function withPanel() {
+    const toggle = command("terminal", "Ctrl+`");
+    const setting = view(Heading, { text: "Its setting" });
+    const panel = { name: "Terminal", toggle, view: view(Heading, { text: "A shell" }), setting };
+    return { toggle, ...(await showWindow({}, undefined, undefined, panel)) };
+  }
+
+  it("is there with no map too, and stays when another page shows", async () => {
+    const { shell } = await withPanel();
+    const shown = screen.getByText("A shell");
+    await shell.session.open("A");
+    flushSync();
+    await fireEvent.click(button("Object Editor"));
+    expect(screen.getByText("A shell")).toBe(shown);
+  });
+
+  it("shows and hides with its key, from the menu and from the palette", async () => {
+    const { toggle } = await withPanel();
+    await press("`", { ctrlKey: true });
+    expect(toggle.run).toHaveBeenCalledTimes(1);
+
+    await fireEvent.click(button("Menu"));
+    await fireEvent.click(await screen.findByRole("menuitem", { name: "Terminal Ctrl `" }));
+    expect(toggle.run).toHaveBeenCalledTimes(2);
+
+    await press("P", { ctrlKey: true, shiftKey: true });
+    await fireEvent.click(await screen.findByRole("option", { name: /^Does terminal/ }));
+    await waitFor(() => expect(toggle.run).toHaveBeenCalledTimes(3));
+  });
+
+  it("has its setting among the general ones", async () => {
+    await withPanel();
+    await press("F10");
+    within(await dialog("Settings")).getByText("Its setting");
+  });
 });
 
 describe("the title bar", () => {

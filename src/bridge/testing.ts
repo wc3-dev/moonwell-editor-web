@@ -58,6 +58,8 @@ export class FakeCore implements Connection {
     const asked = { command, args };
     this.asked.push(asked);
     const answer = this.#answer(asked);
+    // What it is only told has no reply.
+    if (id === undefined) return;
     if (!answer) this.unanswered.push(asked);
     const { told = [], ...reply } = answer ?? refused("failed", `Nothing answers ${text}`);
     setTimeout(() => {

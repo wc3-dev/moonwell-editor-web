@@ -23,6 +23,7 @@ const items = $derived<MenuItem[]>([
   "line",
   item("settings", t("menu.settings")),
   item("commandPalette", t("menu.commandPalette")),
+  ...(shell.panel ? [item(shell.panel.toggle.id, shell.panel.name)] : []),
   item("about", t("menu.about")),
 ]);
 </script>

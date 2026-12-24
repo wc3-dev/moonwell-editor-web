@@ -78,6 +78,10 @@ class Line {
     });
   }
 
+  tell(command: string, args: unknown): void {
+    if (!this.#lost) this.connection.send(JSON.stringify({ command, args }));
+  }
+
   on(event: string, listener: (payload: unknown) => void): () => void {
     const listeners = this.#listeners.get(event) ?? new Set();
     this.#listeners.set(event, listeners.add(listener));
@@ -149,6 +153,18 @@ export function part<S extends SubjectName>(subject: S): Part<S> {
       (args: unknown = {}) =>
         theLine().ask(`${subject}.${String(name)}`, args),
   });
+}
+
+/**
+ * Tells a subject something that comes too often to be answered, such as what is typed in a terminal. The core hears it in its
+ * turn among the subject's messages.
+ */
+export function tell<S extends SubjectName, M extends keyof Bridge[S]["tells"] & string>(
+  subject: S,
+  message: M,
+  args: Bridge[S]["tells"][M],
+): void {
+  theLine().tell(`${subject}.${message}`, args);
 }
 
 /** Listens to what a subject tells. Returns the function that stops it. */

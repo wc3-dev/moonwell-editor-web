@@ -44,6 +44,8 @@ changed and not saved (`controls/subject.ts`). `editor.ts` calls each one.
   and comes back with what the user pointed at. It is null while no subject has it.
 - **What takes every key it gets**, such as an editor of code, has `data-leaves-keys` around it. The window keeps the keys of the
   commands named there, or those that it keeps from any text box when none is.
+- **A panel** (`Panel`) shows under every page, also while no map is open. There is one. The key that shows and hides it works
+  everywhere, and it has an entry in the menu and its setting among the general ones.
 - **The window** has no title bar of its own: the page draws it, and works the window through the core (`shell/frame.svelte.ts`).
   When the user closes it, the page has to answer at once, and says when it may close. In a browser there is no window.
 
@@ -69,7 +71,8 @@ the background of the last theme (`shell/appearance.ts` keeps it) until the page
 ## The bridge
 
 `part("objects").tree({ kind: "unit" })` sends `objects.tree` and gives the core's answer. A refused message throws a
-`Refusal`, whose `code` says why and whose message can be shown. A page module sends only its own subject's messages.
+`Refusal`, whose `code` says why and whose message can be shown. A page module sends only its own subject's messages. What
+comes too often to be answered, such as what is typed in a terminal, is told instead (`tell`).
 
 The types come from the core's bridge package, which `package.json` links to in the repository beside this one, so a new
 message is there as soon as the core has written it. Only the `bridge` module imports the package.

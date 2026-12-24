@@ -3,6 +3,7 @@ export { copyText } from "./clipboard.ts";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as DialogButton } from "./DialogButton.svelte";
 export { dialogOpen, dialogOpens } from "./dialogs.ts";
+export { default as Heading } from "./Heading.svelte";
 export { default as IconButton } from "./IconButton.svelte";
 export { default as Menu, type MenuItem, type MenuPlace } from "./Menu.svelte";
 export { default as PlayerColors } from "./PlayerColors.svelte";
@@ -16,6 +17,7 @@ export {
   type Notice,
   type OpenMap,
   type Page,
+  type Panel,
   type Picked,
   type Place,
   type Shell,

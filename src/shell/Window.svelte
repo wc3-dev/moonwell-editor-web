@@ -1,5 +1,7 @@
 <script lang="ts">
-/** The whole page: the title bar, the header, the page of a subject or the start page, and the status bar. */
+/**
+ * The whole page: the title bar, the header, the page of a subject or the start page, the panel under that, and the status bar.
+ */
 import { type Command, dialogOpen, sendTyped, t } from "../controls/index.ts";
 import { currentCodeTheme, currentTheme, putOnCode, settings } from "../settings/index.ts";
 import About from "./About.svelte";
@@ -87,7 +89,7 @@ function onmouseup(event: MouseEvent): void {
   }}
 />
 
-<div class="grid h-full grid-cols-1 grid-rows-[23px_30px_1fr_22px]">
+<div class="grid h-full grid-cols-1 grid-rows-[23px_30px_1fr_auto_22px]">
   <TitleBar {shell} />
   <Header {shell} />
   {#if shell.page}
@@ -96,6 +98,12 @@ function onmouseup(event: MouseEvent): void {
   {:else}
     <StartPage {shell} />
   {/if}
+  <div class="min-h-0">
+    {#if shell.panel}
+      {@const { component: View, props } = shell.panel.view}
+      <View {...props} />
+    {/if}
+  </div>
   <StatusBar {shell} />
 </div>
 
