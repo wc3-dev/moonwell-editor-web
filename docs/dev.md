@@ -19,10 +19,13 @@ Each folder in `src/` is a module. What another module may use of it is what its
 | `tooltips`     | An object's tooltip as the game shows it, and the editor of its texts       | Controls, bridge, settings, lists, fields                          |
 | `objects`      | The object page: the tree, one object, and what is done with whole ones     | Controls, bridge, settings, lists, fields, model preview, tooltips |
 | `terrain`      | The terrain page: the map in its view, and the tools that change it         | Controls, bridge, settings, lists, map view                        |
+| `scripts`      | The script editor: the scripts that are open, in Monaco                     | Controls, bridge, settings                                         |
+| `triggers`     | The trigger page: the tree, a category's cards on a grid, and dialogs       | Controls, bridge, settings, lists, scripts                         |
+| `terminal`     | The shells in a panel under the pages, in xterm.js                          | Controls, bridge, settings                                         |
 | `shell`        | Everything around the pages (below)                                         | Controls, bridge, settings                                         |
 
 `src/modules.test.ts` has the same list, and fails on any other import. `src/editor.ts` is the one file that uses everything:
-it lists the subjects. `src/main.ts` picks the connection and starts it.
+it lists the subjects, and hands the shell its panel. `src/main.ts` picks the connection and starts it.
 
 ## Subjects and the shell
 
@@ -42,6 +45,11 @@ changed and not saved (`controls/subject.ts`). `editor.ts` calls each one.
   neither imports the other.
 - **A place** is something the user looks at, such as an object. The subject hands it to `Shell.visit`, and back and forward go
   there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`).
+- **A page that has nothing to show** says why (`Page.empty`), and its button in the header is off.
+- **What takes every key it gets**, such as an editor of code, has `data-leaves-keys` around it. The window keeps the keys of the
+  commands named there, or those that it keeps from any text box when none is.
+- **A panel** (`Panel`) shows under every page, also while no map is open. There is one. The key that shows and hides it works
+  everywhere, and it has an entry in the menu and its setting among the general ones.
 - **The window** has no title bar of its own: the page draws it, and works the window through the core (`shell/frame.svelte.ts`).
   When the user closes it, the page has to answer at once, and says when it may close. In a browser there is no window.
 
@@ -57,6 +65,8 @@ they mean is written here only. [settings.md](settings.md) and [themes.md](theme
   add it to `schemas/settings.schema.json` and to settings.md. Only what differs from the default is in the file.
 - **A theme needs four colours.** `themes/fill.ts` works out the others. `themes/page.ts` puts them on the page as the CSS
   variables that the classes' colours are made of.
+- **A code theme is VS Code's own file**, from the package `tm-themes` (`settings/codeThemes/`). Monaco reads it as it is. The
+  script boxes on the trigger cards have one colour per kind of word from it, in the CSS variables `--code-…`.
 - **What the editor remembers by itself** is in `state.json` (`remember`), and never in the user's files.
 
 Nothing flashes at the start. The page mounts nothing before it has the settings, and the theme is among them. The window shows
@@ -65,7 +75,8 @@ the background of the last theme (`shell/appearance.ts` keeps it) until the page
 ## The bridge
 
 `part("objects").tree({ kind: "unit" })` sends `objects.tree` and gives the core's answer. A refused message throws a
-`Refusal`, whose `code` says why and whose message can be shown. A page module sends only its own subject's messages.
+`Refusal`, whose `code` says why and whose message can be shown. A page module sends only its own subject's messages. What
+comes too often to be answered, such as what is typed in a terminal, is told instead (`tell`).
 
 The types come from the core's bridge package, which `package.json` links to in the repository beside this one, so a new
 message is there as soon as the core has written it. Only the `bridge` module imports the package.
@@ -161,10 +172,47 @@ thing (`Kit` is what they share):
 - **A dialog keeps what the user changed and nothing else**, and shows the map's own values for the rest. It sends all of it in
   one message, so it is one undo, and stays open with what is wrong when the core refuses it.
 
+## The trigger page
+
+`TriggerEditor` (`triggers/editor.svelte.ts`) is what the page shows and does. The core sends each card with its sentences
+written and its names looked up, and what a parameter can be set to, so the page has no rule about functions of its own.
+
+- **One thing is selected**, in the tree and on the grid. `zone` says where the user is: the selection shows strong there and
+  faint on the other side, and the keys act there.
+- **What the page keeps of a map** (the selection, the filter, how each grid was left) is in `here`, and starts anew with another
+  map. Nothing of it is in the map but where the cards stand and which are folded, in `war3map.triggerlayout.json`.
+- **The grid is Svelte Flow**, which pans, zooms and drags. `layout.ts` says where the cards go: one that was never moved stands
+  in a column. Moving one card keeps the places of all, so nothing else jumps.
+- **A function that is dragged** goes to the innermost place that takes its kind (`drag.svelte.ts`).
+- **A script on a card is in CodeMirror** (`ScriptBox.svelte`), not in Monaco, which puts a click in the wrong place when CSS
+  scales it. JASS has a parser of the page's own there (`jass.ts`).
+
+## The script editor
+
+The scripts that the user opened from the trigger page, in one Monaco editor with a document for each. It is loaded when the
+first one opens, as Monaco is most of the page's size.
+
+- **It runs on VS Code's own services** (monaco-languageclient's extended mode), so a language server can join later. JASS and the
+  code themes go in as extensions (`scripts/monaco/setup.ts`).
+- **All the packages `@codingame/monaco-vscode-…` have one version**, the one that `monaco-languageclient` asks for, and
+  `vscode` is another name for one of them. Move them together.
+- **A document is a file** in VS Code's file system, which is in memory. A model made in another way is disposed by VS Code.
+
+## The terminal
+
+A panel of tabs. Each has a shell, which the core runs, and a screen, which is xterm.js's and is loaded with the first one.
+
+- **A shell starts once its screen is there** (`Terminals.start`), as it has to know how wide that is. What it prints before the
+  core has answered is kept until then.
+- **It runs until its tab closes,** also while the panel is hidden or another map opens. A page that is loaded again ends those of
+  the page before, as it has no tabs for them.
+- **Only the app's window has shells.** In a browser the core says so.
+
 ## What is typed
 
 A box keeps what is typed into it in a `Draft` until it is sent, and registers itself for as long (`typing`). A save, and opening
-another map, call `sendTyped` first, so nothing typed is lost.
+another map, call `sendTyped` first, so nothing typed is lost. An editor of code does so with `typedText`, which also sends when
+it is left.
 
 ## Texts
 
@@ -186,4 +234,6 @@ They run without a core. `bridge/testing.ts` has two stand-ins:
 (`showWindow`). `terrain/desk.svelte.testing.ts` opens the terrain page on a small flat map, with a mouse whose place on the page
 is its place on the map (`openTerrain`).
 
-A test of anything that shows needs `// @vitest-environment jsdom` as its first line.
+A test of anything that shows needs `// @vitest-environment jsdom` as its first line. jsdom has no layout, no WebGL, no Monaco
+and no xterm.js: how the map, the grid of cards and the script editor look and feel is to be tried in a browser, and the terminal
+in the app's window.

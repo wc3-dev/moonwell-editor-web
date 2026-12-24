@@ -4,8 +4,7 @@ What Settings in the Moonwell Editor shows is kept in a file you can open and ed
 `.moonwell` folder, and the hotkeys are kept in `hotkeys.json` beside it. This page is the reference for both files.
 They keep their keys and meanings between versions, so one written today still works after an update.
 
-Not in the editor yet: `appearance.codeTheme`, `editor.experimental`, `terminal.shell`, and the commands of what it
-cannot do yet. What the files say of them is kept.
+Not in the editor yet: `editor.experimental`, and the commands of what it cannot do yet. What the files say of them is kept.
 
 ## The .moonwell folder
 
@@ -76,8 +75,9 @@ also write it yourself: the editor loads that folder at once when it differs fro
 
 The editor never stops starting over this file.
 
-- **A value it can't use** (`"appearance.uiScale": 90`, a team colour that is not a colour's name, a `true` in quotes)
-  is ignored, and the default is used. Settings shows a line saying which key and on which line of the file.
+- **A value it can't use** (`"appearance.uiScale": 90`, a team colour that is not a colour's name, the id of no code theme,
+  a `true` in quotes) is ignored, and the default is used. Settings shows a line saying which key and on which line of the
+  file.
 - **An unknown key** is kept as it is and gives no warning, so a file written for a newer editor still loads in an
   older one.
 - **A file that can't be read as JSON** (a missing comma, a half-saved edit) keeps the settings the editor already
@@ -141,10 +141,10 @@ of two different pages can share a key, as one page shows at a time.
 | `redo`             | Redo                                                         | `Ctrl+Y`, `Ctrl+Shift+Z` |
 | `newObject`        | New object based on this one                                 | `Ctrl+Shift+N`           |
 | `copyObject`       | Copy this custom object                                      | `Ctrl+Shift+D`           |
-| `copy`             | Copy (the field selected, else the object)                   | `Ctrl+C`                 |
+| `copy`             | Copy what is selected                                        | `Ctrl+C`                 |
 | `paste`            | Paste                                                        | `Ctrl+V`                 |
-| `rename`           | Rename (the name field)                                      | `F2`                     |
-| `deleteObject`     | Delete the custom object                                     | `Delete`                 |
+| `rename`           | Rename what is selected                                      | `F2`                     |
+| `deleteObject`     | Delete what is selected                                      | `Delete`                 |
 | `turnThing`        | Turn the things chosen on the map                            | `R`                      |
 | `selectThings`     | Choose things on the map (the Terrain Editor's Select tools) | `Space`                  |
 | `selectAll`        | Choose everything on the map                                 | `Ctrl+A`                 |

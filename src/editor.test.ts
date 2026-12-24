@@ -78,6 +78,8 @@ describe("the editor", () => {
     await waitFor(() => expect(button("Open map folder…").disabled).toBe(false));
     expect(button("Open map folder…").textContent).toContain("Ctrl O");
     expect(core.names[0]).toBe("settings.files");
+    await fireEvent.click(button("Menu"));
+    await screen.findByRole("menuitem", { name: "Terminal Ctrl `" });
   });
 
   it("opens a map, changes a unit, undoes, redoes and saves", async () => {

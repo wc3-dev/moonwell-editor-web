@@ -9,6 +9,11 @@
   --font-ui: "Google Sans Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-tooltip: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* The cards of the trigger editor keep Apple's New York where Windows has it, and are in Inter where not (mdlsvensson,
+     2026-11-01). */
+  --font-cards:
+    "New York", "New York Small", "New York Medium", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
   --radius-ui: 3px;
   /* How deep the header bar's edge and a pressed button go. */
   --toolbar-depth: 45%;
@@ -234,7 +239,14 @@ body:has(.dropdown-list[data-side="top"]) .dropdown[aria-expanded="true"] {
  * Windows' text cursor inverts what is under it, which over the page often comes out white: a light theme draws its own,
  * dark with a light edge (mdlsvensson, 2026-11-02).
  */
-:root[data-scheme="light"] :is(input:not([type="checkbox"], :disabled), textarea:not(:disabled)) {
+:root[data-scheme="light"]
+  :is(
+    input:not([type="checkbox"], :disabled),
+    textarea:not(:disabled),
+    [contenteditable="true"],
+    .xterm:not(.enable-mouse-events, .xterm-cursor-pointer, .column-select.focus),
+    .monaco-editor:not(.mouse-default, .mouse-copy) .view-lines
+  ) {
   cursor:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='21'%3E%3Cpath d='M4 2.5h5M6.5 2.5v16M4 18.5h5' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='square'/%3E%3Cpath d='M4 2.5h5M6.5 2.5v16M4 18.5h5' fill='none' stroke='%23000'/%3E%3C/svg%3E")
     6 10,

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { flushSync } from "svelte";
+import { SvelteMap } from "svelte/reactivity";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { answered, mapAt, refused } from "../bridge/testing.ts";
-import { Popover, view } from "../controls/index.ts";
+import { Heading, Popover, view } from "../controls/index.ts";
 import { settings } from "../settings/index.ts";
 import { aSubject, changed, command, press, showWindow, stateOf } from "./testing.ts";
 
@@ -60,6 +61,17 @@ describe("the window", () => {
     flushSync();
     expect(variable("--background-panel")).not.toBe(before);
     expect(asked("window.colors")).toHaveLength(2);
+  });
+
+  it("has the colours of the theme scripts are drawn in, and follows the settings", async () => {
+    await showWindow(inWindow, {
+      settings: '{"editor.alphaNotice": false, "appearance.codeTheme": "dracula"}',
+    });
+    const keyword = () => variable("--code-keyword").toLowerCase();
+    await waitFor(() => expect(keyword()).toBe("#ff79c6"));
+    settings.codeTheme = "nord";
+    flushSync();
+    await waitFor(() => expect(keyword()).toBe("#81a1c1"));
   });
 });
 
@@ -154,6 +166,64 @@ describe("a key", () => {
     text.remove();
     await press("c", { ctrlKey: true });
     expect(copy.run).toHaveBeenCalledOnce();
+  });
+
+  describe("in what takes every key it gets", () => {
+    /** An element with the focus that takes each key it sees, but for those of the commands it leaves. */
+    function taker(leaves: string) {
+      const seen: string[] = [];
+      const around = document.body.appendChild(document.createElement("div"));
+      around.dataset.leavesKeys = leaves;
+      const box = around.appendChild(document.createElement("div"));
+      box.tabIndex = 0;
+      box.addEventListener("keydown", (event) => seen.push(event.key));
+      box.focus();
+      return { box, seen, remove: () => around.remove() };
+    }
+    const ctrl = { ctrlKey: true };
+
+    it("is the window's where a text box leaves it too, as in an editor of code", async () => {
+      const own = command("deleteObject", "Delete");
+      const { shell, asked } = await showWindow(
+        { "map.save": () => refused("failed") },
+        undefined,
+        [aSubject("showObjects", "Object Editor", own)],
+      );
+      await shell.session.open("A");
+      const { seen, remove } = taker("");
+      for (const [key, more] of [["s", ctrl], ["z", ctrl], ["x"], ["Delete"]] as const) {
+        await press(key, more);
+      }
+      remove();
+      expect(asked("map.save")).toHaveLength(1);
+      expect(asked("map.undo")).toEqual([]);
+      expect(own.run).not.toHaveBeenCalled();
+      expect(seen).toEqual(["z", "x", "Delete"]);
+    });
+
+    it("is the window's only for the commands it names, as in a terminal", async () => {
+      const { shell, asked } = await showWindow();
+      await shell.session.open("A");
+      const { seen, remove } = taker("commandPalette settings");
+      await press("s", ctrl);
+      expect(asked("map.save")).toEqual([]);
+      await press("F10");
+      await dialog("Settings");
+      expect(seen).toEqual(["s"]);
+      remove();
+    });
+
+    it("is its own while a dialog is open", async () => {
+      const { shell } = await showWindow();
+      shell.dialog = "about";
+      flushSync();
+      await screen.findByRole("dialog");
+      const { box, seen, remove } = taker("");
+      await fireEvent.keyDown(box, { key: "F10" });
+      remove();
+      expect(seen).toEqual(["F10"]);
+      expect(shell.dialog).toBe("about");
+    });
   });
 
   it("of Esc lets go of a button, whose ring would show from then on", async () => {
@@ -252,6 +322,28 @@ describe("the pages", () => {
       "true",
     ]);
   });
+
+  it("that have nothing to show have a button that is off and says why, and stay if they show", async () => {
+    const scripts = aSubject("showScripts", "Script Editor");
+    const why = new SvelteMap([["scripts", "No script is open"]]);
+    scripts.page.empty = () => why.get("scripts") ?? "";
+    const { shell } = await showWindow({}, undefined, [
+      aSubject("showTerrain", "Terrain"),
+      scripts,
+    ]);
+    await shell.session.open("A");
+    flushSync();
+    expect(button("Script Editor")).toMatchObject({ disabled: true, title: "No script is open" });
+    expect(shell.offers().map(({ id }) => id)).not.toContain("showScripts");
+    why.clear();
+    flushSync();
+    expect(button("Script Editor")).toMatchObject({ disabled: false, title: "Script Editor" });
+    await fireEvent.click(button("Script Editor"));
+    why.set("scripts", "No script is open");
+    flushSync();
+    expect(button("Script Editor")).toMatchObject({ disabled: true, ariaPressed: "true" });
+    expect(shell.page).toBe(scripts.page);
+  });
 });
 
 it("the page that shows has its tools in the header", async () => {
@@ -273,6 +365,44 @@ it("the page that shows has its tools in the header", async () => {
   expect(tools()).toBeTruthy();
   await fireEvent.click(button("Object Editor"));
   await waitFor(() => expect(tools()).toBeNull());
+});
+
+describe("the panel under the pages", () => {
+  async function withPanel() {
+    const toggle = command("terminal", "Ctrl+`");
+    const setting = view(Heading, { text: "Its setting" });
+    const panel = { name: "Terminal", toggle, view: view(Heading, { text: "A shell" }), setting };
+    return { toggle, ...(await showWindow({}, undefined, undefined, panel)) };
+  }
+
+  it("is there with no map too, and stays when another page shows", async () => {
+    const { shell } = await withPanel();
+    const shown = screen.getByText("A shell");
+    await shell.session.open("A");
+    flushSync();
+    await fireEvent.click(button("Object Editor"));
+    expect(screen.getByText("A shell")).toBe(shown);
+  });
+
+  it("shows and hides with its key, from the menu and from the palette", async () => {
+    const { toggle } = await withPanel();
+    await press("`", { ctrlKey: true });
+    expect(toggle.run).toHaveBeenCalledTimes(1);
+
+    await fireEvent.click(button("Menu"));
+    await fireEvent.click(await screen.findByRole("menuitem", { name: "Terminal Ctrl `" }));
+    expect(toggle.run).toHaveBeenCalledTimes(2);
+
+    await press("P", { ctrlKey: true, shiftKey: true });
+    await fireEvent.click(await screen.findByRole("option", { name: /^Does terminal/ }));
+    await waitFor(() => expect(toggle.run).toHaveBeenCalledTimes(3));
+  });
+
+  it("has its setting among the general ones", async () => {
+    await withPanel();
+    await press("F10");
+    within(await dialog("Settings")).getByText("Its setting");
+  });
 });
 
 describe("the title bar", () => {

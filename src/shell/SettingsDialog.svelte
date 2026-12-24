@@ -42,7 +42,7 @@ const problems = $derived([...settingsProblems().map(ofSettings), folderProblem(
       {/each}
     </Tabs.List>
     <Tabs.Content value={tab} class="min-h-[300px] outline-none">
-      {#if tab === "general"}<GeneralTab />
+      {#if tab === "general"}<GeneralTab {shell} />
       {:else if tab === "hotkeys"}<HotkeysTab {shell} />
       {:else if tab === "map"}<MapTab {shell} />
       {:else}<GameTab {shell} />

@@ -1,10 +1,13 @@
 <script lang="ts">
 /** The settings of the whole editor, which show at once. The switches are together at the bottom (mdlsvensson, 2026-10-29). */
 import { settingsRules } from "../bridge/index.ts";
-import { Choice, PlayerColors, playerColors, playerOf, t } from "../controls/index.ts";
+import { Choice, Heading, PlayerColors, playerColors, playerOf, t } from "../controls/index.ts";
 import { graphicsModes, settings } from "../settings/index.ts";
-import Heading from "./Heading.svelte";
+import CodeThemeSetting from "./CodeThemeSetting.svelte";
+import type { EditorShell } from "./shell.svelte.ts";
 import ThemeSettings from "./ThemeSettings.svelte";
+
+let { shell }: { shell: EditorShell } = $props();
 
 const scales = settingsRules.scales.map((percent) => ({ of: percent, name: `${percent}%` }));
 const switches = [
@@ -23,6 +26,14 @@ const switches = [
 
 <Heading text={t("settings.theme")} />
 <ThemeSettings />
+
+<Heading text={t("settings.codeTheme")} />
+<CodeThemeSetting />
+
+{#if shell.panel}
+  {@const { component: Setting, props } = shell.panel.setting}
+  <Setting {...props} />
+{/if}
 
 <Heading text={t("settings.teamColor")} />
 <PlayerColors

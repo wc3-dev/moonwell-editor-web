@@ -1,5 +1,14 @@
 import { errorText, onLost } from "../bridge/index.ts";
-import type { Command, Fact, Notice, Page, Place, Shell, Subject } from "../controls/index.ts";
+import type {
+  Command,
+  Fact,
+  Notice,
+  Page,
+  Panel,
+  Place,
+  Shell,
+  Subject,
+} from "../controls/index.ts";
 import { t } from "../controls/index.ts";
 import { hotkeyIds, settings } from "../settings/index.ts";
 import { Frame } from "./frame.svelte.ts";
@@ -22,6 +31,8 @@ export class EditorShell implements Shell {
   readonly session: Session;
   readonly frame: Frame;
   readonly subjects: Subject[];
+  /** What shows under every page; null for nothing. */
+  readonly panel: Panel | null;
   /** The subject whose page shows. */
   current = $state.raw<Subject | undefined>();
   /** The dialog that is open; the notice the editor opens with, until the settings turn it off. */
@@ -29,19 +40,27 @@ export class EditorShell implements Shell {
   notice = $state.raw<({ text: string } & Notice) | null>(null);
   /** Why the page cannot talk to the core; "" when it can. */
   problem = $state("");
-  /** The shell's own commands. */
+  /** The commands that count on every page. */
   readonly commands: Command[];
   // The map the program was started with comes before any the user picks.
   #started = $state(false);
   #timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** @param subjects Makes the subjects, which are handed the shell. */
-  constructor(subjects: (shell: Shell) => Subject[]) {
+  /**
+   * @param subjects Makes the subjects, which are handed the shell.
+   * @param panel Makes what shows under every page.
+   */
+  constructor(subjects: (shell: Shell) => Subject[], panel?: (shell: Shell) => Panel) {
     this.session = new Session(this.say, () => this.history.clear());
     this.frame = new Frame(this.session.mayClose);
     this.subjects = subjects(this);
     this.current = this.subjects[0];
-    this.commands = [...this.#ownCommands(), ...this.subjects.map(this.#showing)];
+    this.panel = panel?.(this) ?? null;
+    this.commands = [
+      ...this.#ownCommands(),
+      ...(this.panel ? [this.panel.toggle] : []),
+      ...this.subjects.map(this.#showing),
+    ];
     onLost(() => {
       this.problem = t("error.lost");
     });
@@ -98,7 +117,7 @@ export class EditorShell implements Shell {
     id: subject.page.id,
     name: t("command.showPage", { page: subject.page.name }),
     keys: [],
-    ready: () => this.page !== null && this.current !== subject,
+    ready: () => this.page !== null && this.current !== subject && !subject.page.empty?.(),
     run: () => {
       this.current = subject;
     },
@@ -190,7 +209,7 @@ export class EditorShell implements Shell {
     void visit.place.show();
   };
 
-  /** A command of the shell by its id. */
+  /** A command that counts on every page, by its id. */
   command(id: string): Command {
     const found = this.commands.find((command) => command.id === id);
     if (!found) throw new Error(`The shell has no command ${id}.`);
@@ -203,7 +222,7 @@ export class EditorShell implements Shell {
     return shownKey((command && keysOf(command)[0]) ?? "");
   }
 
-  /** The name of one of the shell's commands, with its key. */
+  /** The name of a command that counts on every page, with its key. */
   nameWithKey(id: string): string {
     const { name } = this.command(id);
     const key = this.keyOf(id);

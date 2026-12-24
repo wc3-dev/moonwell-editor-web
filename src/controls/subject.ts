@@ -1,5 +1,5 @@
 import type { Component } from "svelte";
-import type { Kind, MapInfo, MapState } from "../bridge/index.ts";
+import type { Kind, MapInfo, MapPick, MapState } from "../bridge/index.ts";
 
 /** An icon of the page (Lucide's). */
 export type Icon = Component<{ size?: number }>;
@@ -25,7 +25,7 @@ export type Subject = {
 export type Fact = { name: string; value: string };
 
 /** What the user can point at on the map. */
-export type MapPick = "unit" | "item" | "destructable" | "region" | "camera" | "point";
+export type { MapPick };
 
 /** What the user pointed at on the map: a thing, by the name the map's script has for it, or a point of the ground. */
 export type Picked = { script: string } | { x: number; y: number };
@@ -36,9 +36,23 @@ export type Page = {
   id: string;
   name: string;
   icon: Icon;
+  /** Why there is nothing on it to show now, for the tooltip of its button, which is off then; "" when there is. */
+  empty?: () => string;
   view: View;
   /** What stands in the header while it shows. */
   tools?: View;
+};
+
+/** What shows under every page, also while no map is open, such as the terminal. */
+export type Panel = {
+  /** What the menu calls it. */
+  name: string;
+  /** Shows and hides it. Its key works on every page. */
+  toggle: Command;
+  /** It takes no room while it is hidden. */
+  view: View;
+  /** What the general settings have for it. */
+  setting: View;
 };
 
 /** A component of a subject, which the shell gives a place. */

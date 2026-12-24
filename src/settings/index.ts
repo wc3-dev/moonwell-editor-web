@@ -1,3 +1,12 @@
+export {
+  type CodeTheme,
+  codeColors,
+  codeThemes,
+  codeTokens,
+  type LoadedCodeTheme,
+  loadCodeThemes,
+} from "./codeThemes/codeThemes.ts";
+export { currentCodeTheme, putOnCode } from "./codeThemes/current.ts";
 export { folderProblem, showFolder } from "./folder.ts";
 export { hotkeyIds, hotkeysFile } from "./hotkeys.ts";
 export type { Problem } from "./jsonc.ts";
