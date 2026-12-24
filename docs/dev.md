@@ -19,6 +19,7 @@ Each folder in `src/` is a module. What another module may use of it is what its
 | `tooltips`     | An object's tooltip as the game shows it, and the editor of its texts    | Controls, bridge, settings, lists, fields                          |
 | `objects`      | The object page: the tree, one object, and what is done with whole ones  | Controls, bridge, settings, lists, fields, model preview, tooltips |
 | `terrain`      | The terrain page: the map in its view, its layers and the minimap        | Controls, bridge, settings, map view                               |
+| `scripts`      | The script editor: the scripts that are open, in Monaco                  | Controls, bridge, settings                                         |
 | `shell`        | Everything around the pages (below)                                      | Controls, bridge, settings                                         |
 
 `src/modules.test.ts` has the same list, and fails on any other import. `src/editor.ts` is the one file that uses everything:
@@ -142,10 +143,21 @@ it is told:
 - **Draw nothing twice.** Only the shadows need another view, and their shaders work out nothing but how far away things are.
 - **`flat` between the shaders** is as fast as the rest only because of `takeFirstCorner` (`gl/host.ts`).
 
+## The script editor
+
+The scripts that the user opened from the trigger page, in one Monaco editor with a document for each. It is loaded when the
+first one opens, as Monaco is most of the page's size.
+
+- **It runs on VS Code's own services** (monaco-languageclient's extended mode), so a language server can join later. JASS and the
+  code themes go in as extensions (`scripts/monaco/setup.ts`).
+- **All the packages `@codingame/monaco-vscode-…` have one version**, the one that `monaco-languageclient` asks for, and
+  `vscode` is another name for one of them. Move them together.
+- **A document is a file** in VS Code's file system, which is in memory. A model made in another way is disposed by VS Code.
+
 ## What is typed
 
 A box registers itself while it holds something typed that is not sent (`typing`). A save, and opening another map, call
-`sendTyped` first, so nothing typed is lost.
+`sendTyped` first, so nothing typed is lost. An editor of code does so with `typedText`, which also sends when it is left.
 
 ## Texts
 

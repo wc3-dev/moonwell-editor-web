@@ -13,6 +13,7 @@ const modules: Record<string, string[]> = {
   modelPreview: ["controls", "bridge", "settings", "mapView"],
   tooltips: ["controls", "bridge", "settings", "lists", "fields"],
   objects: ["controls", "bridge", "settings", "lists", "fields", "modelPreview", "tooltips"],
+  scripts: ["controls", "bridge", "settings"],
   terrain: ["controls", "bridge", "settings", "mapView"],
   shell: ["controls", "bridge", "settings"],
 };

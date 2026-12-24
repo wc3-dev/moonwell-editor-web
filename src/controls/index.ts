@@ -24,4 +24,4 @@ export {
 } from "./subject.ts";
 export { default as Toolbar, type Tool } from "./Toolbar.svelte";
 export { type TextKey, t, tCount } from "./text.ts";
-export { sendTyped, typing } from "./typing.ts";
+export { sendTyped, typedText, typing } from "./typing.ts";
