@@ -3,9 +3,8 @@
  * The row of a total of dice: the range the game rolls, in one box, so that `10-15` is typed in one go (mdlsvensson,
  * 2026-10-29). Its base, number of dice and sides show under it, each as a field of its own, once its arrow is clicked.
  */
-import { t } from "../controls/index.ts";
+import { Draft, t } from "../controls/index.ts";
 import { parseRange, rangeOf, rangeText, type Total, valuesFor } from "./dice.ts";
-import { Draft } from "./draft.svelte.ts";
 import FieldRow from "./FieldRow.svelte";
 import { boxLook, typeLook } from "./looks.ts";
 import type { FieldPanel } from "./panel.svelte.ts";

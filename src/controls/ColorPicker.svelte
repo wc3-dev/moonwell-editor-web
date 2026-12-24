@@ -1,12 +1,12 @@
 <script lang="ts">
 /**
  * Picks a colour (mdlsvensson, 2026-10-29: the browser's own picker could not in WebView2). A square has its saturation and
- * brightness and a bar its hue, for the mouse or the arrow keys, and its code can be typed. The text beside it keeps what is
+ * brightness and a bar its hue, for the mouse or the arrow keys, and its code can be typed. A text beside it keeps what is
  * selected in it.
  */
 import { untrack } from "svelte";
-import { t } from "../controls/index.ts";
 import { type Hsv, hexOf, hsvOf, readColor } from "./color.ts";
+import { t } from "./text.ts";
 
 type Props = {
   /** The colour it starts at, `#rrggbb`. */

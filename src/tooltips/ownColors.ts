@@ -1,5 +1,5 @@
+import { readColor } from "../controls/index.ts";
 import { remember, remembered } from "../settings/index.ts";
-import { readColor } from "./color.ts";
 
 /** How many colours of their own the user can keep. */
 export const mostColors = 8;

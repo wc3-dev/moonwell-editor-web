@@ -1,10 +1,15 @@
 export { default as Choice } from "./Choice.svelte";
+export { default as ColorPicker } from "./ColorPicker.svelte";
 export { copyText } from "./clipboard.ts";
+export { readColor } from "./color.ts";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as DialogButton } from "./DialogButton.svelte";
 export { dialogOpen, dialogOpens } from "./dialogs.ts";
+export { Draft } from "./draft.svelte.ts";
 export { default as IconButton } from "./IconButton.svelte";
+export { default as LongList } from "./LongList.svelte";
 export { default as Menu, type MenuItem, type MenuPlace } from "./Menu.svelte";
+export { default as NumberBox } from "./NumberBox.svelte";
 export { default as PlayerColors } from "./PlayerColors.svelte";
 export { default as Popover } from "./Popover.svelte";
 export { playerColors, playerOf } from "./playerColors.ts";
