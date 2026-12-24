@@ -48,6 +48,38 @@ describe("the header's tools", () => {
   });
 });
 
+describe("the gizmo", () => {
+  it("lies over the map with a part that says what the mouse would do, or does", async () => {
+    const editor = await open();
+    const { canvas } = editor.view;
+    Object.assign(canvas, { width: 600, height: 600 });
+    Object.defineProperties(canvas, {
+      clientWidth: { value: 600 },
+      clientHeight: { value: 600 },
+      getBoundingClientRect: { value: () => new DOMRect(0, 0, 600, 600) },
+    });
+    editor.view.move({ x: 0, y: 0, z: 0, distance: 1000, yaw: 0, pitch: Math.PI / 2 });
+    editor.use("select");
+    flushSync();
+    const parts = () => [...document.querySelectorAll("[data-part]")];
+    const cursor = () => map().className.replace("h-full", "").trim();
+    expect(parts()).toEqual([]);
+    editor.chosen.choose([1]);
+    flushSync();
+    expect(parts()).toHaveLength(4);
+    desk.move(300, 300);
+    expect(cursor()).toBe("");
+    desk.move(350, 300);
+    expect(cursor()).toBe("cursor-move");
+    desk.move(400, 300);
+    expect(cursor()).toBe("cursor-grab");
+    desk.press(400, 300);
+    flushSync();
+    expect(cursor()).toBe("cursor-grabbing");
+    desk.release(400, 300);
+  });
+});
+
 describe("the keys on the map", () => {
   it("move what is chosen with the arrows, and the view when nothing is", async () => {
     const editor = await open();

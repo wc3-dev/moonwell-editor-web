@@ -78,9 +78,18 @@ export function viewProjection(view: View, width: number, height: number, lens =
   return mat4.multiply(projection, projection, look);
 }
 
-/** How many of the map's units a pixel is at the point looked at, on a canvas `height` pixels high. */
-export function unitsPerPixel(view: View, height: number): number {
-  return (2 * view.distance * Math.tan(fieldOfView / 2)) / Math.max(height, 1);
+/**
+ * How many of the map's units a pixel is as far away as a point, the one looked at without another, on a canvas `height` pixels
+ * high; none or fewer behind the camera.
+ */
+export function unitsPerPixel(
+  view: View,
+  height: number,
+  point: readonly [x: number, y: number, z: number] = [view.x, view.y, view.z],
+): number {
+  const { forward } = axes(view);
+  const away = vec3.dot(vec3.subtract(vec3.create(), point, eye(view)), forward);
+  return (2 * away * Math.tan(fieldOfView / 2)) / Math.max(height, 1);
 }
 
 /** The ray from the camera through the pixel at `px`, `py` (from the canvas's top left). */

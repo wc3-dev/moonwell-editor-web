@@ -8,6 +8,7 @@ import { dialogOpen, Menu, type MenuItem, type Shell, t } from "../controls/inde
 import type { ObjectLists } from "../lists/index.ts";
 import Dialogs from "./dialogs/Dialogs.svelte";
 import Dock from "./docks/Dock.svelte";
+import Gizmo from "./Gizmo.svelte";
 import LayersBar from "./LayersBar.svelte";
 import { pickNames } from "./looks.ts";
 import Minimap from "./Minimap.svelte";
@@ -21,10 +22,15 @@ let { editor, lists, shell }: Props = $props();
 // svelte-ignore state_referenced_locally
 editor.follow();
 
-const { mouse, named, pointing } = $derived(editor);
+const { gizmo, mouse, named, pointing } = $derived(editor);
 // While the user points at something for another page, the tools are not what the mouse does.
 const group = $derived(pointing.what ? null : editor.tools.group);
 const box = $derived(mouse.drag?.box);
+const cursor = $derived.by(() => {
+  const part = gizmo.held ?? gizmo.over;
+  if (part === "turn") return gizmo.held ? "cursor-grabbing" : "cursor-grab";
+  return part ? "cursor-move" : "";
+});
 
 let menu = $state.raw<{ items: MenuItem[]; at: { x: number; y: number } } | null>(null);
 
@@ -79,7 +85,7 @@ function onkeydown(event: KeyboardEvent): void {
   <div class="relative min-h-0 overflow-hidden rounded-ui bg-[#0d0d12]">
     <!-- The view's canvas takes the focus and the keys. -->
     <div
-      class="h-full"
+      class="h-full {cursor}"
       role="application"
       aria-label={t("terrain.map")}
       {@attach editor.view.attach}
@@ -93,6 +99,7 @@ function onkeydown(event: KeyboardEvent): void {
       {ondblclick}
       {oncontextmenu}
     ></div>
+    {#if gizmo.shape}<Gizmo shape={gizmo.shape} held={gizmo.held} over={gizmo.over} />{/if}
     {#if box}
       <div
         class="pointer-events-none absolute border border-accent bg-accent-background/30"

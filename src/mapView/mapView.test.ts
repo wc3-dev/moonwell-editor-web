@@ -176,7 +176,6 @@ describe("what is drawn", () => {
     view.show("A", scene, ground, [footman()]);
     view.change(changed([footman({ x: 9 })]));
     view.layers = layers;
-    view.highlight([1]);
     view.choose([1]);
     view.mark({ kind: "region", number: 3 });
     view.outline([[[0, 0]]]);
@@ -193,7 +192,6 @@ describe("what is drawn", () => {
     expect(drawer().shown).toMatchObject({
       scene,
       layers,
-      highlighted: [1],
       chosen: [1],
       marked: { kind: "region", number: 3 },
       outlines: [[[0, 0]]],
