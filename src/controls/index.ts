@@ -15,6 +15,7 @@ export {
   type Notice,
   type OpenMap,
   type Page,
+  type Picked,
   type Place,
   type Shell,
   type Subject,

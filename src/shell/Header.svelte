@@ -32,15 +32,16 @@ const items = $derived<MenuItem[]>([
     {#each shell.subjects as subject (subject.page.id)}
       {@const { name, icon: Icon } = subject.page}
       {@const shows = shell.page === subject.page}
+      {@const empty = subject.page.empty?.() ?? ""}
       <button
         type="button"
         class="tool-button {shows
           ? 'text-accent-text'
           : 'text-muted hover:text-normal disabled:opacity-50 disabled:hover:text-muted'}"
-        title={name}
+        title={empty || name}
         aria-label={name}
         aria-pressed={shows}
-        disabled={shell.page === null}
+        disabled={shell.page === null || empty !== ""}
         onclick={() => (shell.current = subject)}
       >
         <Icon size={16} />

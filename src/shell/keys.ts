@@ -43,13 +43,28 @@ export function shownKey(key: string): string {
     .join(" ");
 }
 
-/** Whether what has the focus is a box the user types in. */
-export function typingIn(target: EventTarget | null): boolean {
+/** Whether something is a box for text of the browser's own. */
+export function isTextBox(target: EventTarget | null): boolean {
   if (target instanceof HTMLInputElement) {
     return !["checkbox", "radio", "button", "submit", "reset"].includes(target.type);
   }
   if (target instanceof HTMLTextAreaElement) return true;
   return target instanceof HTMLElement && target.isContentEditable === true;
+}
+
+/**
+ * The commands whose keys are the window's, where what has the focus takes every key it gets, such as an editor of code or a
+ * terminal. It says so with `data-leaves-keys` around it: the commands by their ids, or nothing for those a text box
+ * leaves too. Null for anything else.
+ */
+export function leftKeys(target: EventTarget | null): string | null {
+  const taking = target instanceof Element ? target.closest("[data-leaves-keys]") : null;
+  return taking?.getAttribute("data-leaves-keys") ?? null;
+}
+
+/** Whether what has the focus is a box the user types in. */
+export function typingIn(target: EventTarget | null): boolean {
+  return isTextBox(target) || leftKeys(target) !== null;
 }
 
 /**

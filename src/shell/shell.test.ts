@@ -247,6 +247,49 @@ describe("back and forward", () => {
   });
 });
 
+describe("what a subject asks of another page", () => {
+  const terrain = aSubject("showTerrain", "Terrain Editor");
+  const triggers = aSubject("showTriggers", "Trigger Editor");
+  let shell: EditorShell;
+
+  beforeEach(async () => {
+    delete terrain.pick;
+    shell = new EditorShell(() => [terrain, triggers]);
+    await shell.start();
+    await shell.session.open("A");
+    shell.show("showTriggers");
+  });
+
+  it("is that it shows", () => {
+    expect(shell.page).toBe(triggers.page);
+    shell.show("showNothing");
+    expect(shell.page).toBe(triggers.page);
+  });
+
+  it("is something the user points at on the map, whose page shows meanwhile", async () => {
+    expect(shell.pick).toBeNull();
+    const picked = { script: "gg_unit_hfoo_0001" };
+    terrain.pick = vi.fn(async () => {
+      expect(shell.page).toBe(terrain.page);
+      return picked;
+    });
+    expect(await shell.pick?.("unit")).toBe(picked);
+    expect(terrain.pick).toHaveBeenCalledWith("unit");
+    expect(shell.page).toBe(triggers.page);
+  });
+
+  it("leaves the user on the page they went to instead", async () => {
+    const objects = aSubject("showObjects", "Object Editor");
+    shell = new EditorShell(() => [triggers, terrain, objects]);
+    terrain.pick = async () => {
+      shell.current = objects;
+      return null;
+    };
+    expect(await shell.pick?.("unit")).toBeNull();
+    expect(shell.current).toBe(objects);
+  });
+});
+
 describe("a message", () => {
   it("shows for a while, a warning longer, and in the place of the one before", () => {
     vi.useFakeTimers();

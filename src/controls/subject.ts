@@ -1,5 +1,5 @@
 import type { Component } from "svelte";
-import type { MapInfo, MapState } from "../bridge/index.ts";
+import type { MapInfo, MapPick, MapState } from "../bridge/index.ts";
 
 /** An icon of the page (Lucide's). */
 export type Icon = Component<{ size?: number }>;
@@ -13,7 +13,12 @@ export type Subject = {
   commands: Command[];
   /** What of it is changed and not saved, such as `2 objects`; "" for nothing. */
   changed?: (state: MapState) => string;
+  /** For the subject whose page shows the map: has the user point at something there. Null when they gave up. */
+  pick?: (what: MapPick) => Promise<Picked | null>;
 };
+
+/** What the user pointed at on the map: a thing, by the name the map's script has for it, or a point of the ground. */
+export type Picked = { script: string } | { x: number; y: number };
 
 /** A subject's page, which shows in the window while its button in the header is on. */
 export type Page = {
@@ -21,6 +26,8 @@ export type Page = {
   id: string;
   name: string;
   icon: Icon;
+  /** Why there is nothing on it to show now, for the tooltip of its button, which is off then; "" when there is. */
+  empty?: () => string;
   view: View;
   /** What stands in the header while it shows. */
   tools?: View;
@@ -71,6 +78,13 @@ export type Shell = {
   keyOf(command: string): string;
   /** The user is at another place now. Back and forward go to it, on the page that shows now. */
   visit(place: Place): void;
+  /** Shows a page, by its id. */
+  show(page: string): void;
+  /**
+   * Has the user point at something on the map, on the page that shows it, and then shows this page again. It gives null when
+   * they gave up. Null itself when no page can ask them.
+   */
+  readonly pick: ((what: MapPick) => Promise<Picked | null>) | null;
 };
 
 /** Something the user has looked at, such as an object, for back and forward. */

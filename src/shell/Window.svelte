@@ -1,12 +1,12 @@
 <script lang="ts">
 /** The whole page: the title bar, the header, the page of a subject or the start page, and the status bar. */
-import { dialogOpen, sendTyped, t } from "../controls/index.ts";
+import { type Command, dialogOpen, sendTyped, t } from "../controls/index.ts";
 import { currentCodeTheme, currentTheme, putOnCode, settings } from "../settings/index.ts";
 import About from "./About.svelte";
 import AlphaNotice from "./AlphaNotice.svelte";
 import { wear } from "./appearance.ts";
 import Header from "./Header.svelte";
-import { hasTextToCopy, inPopup, isOwn, keyOf, typingIn } from "./keys.ts";
+import { hasTextToCopy, inPopup, isOwn, isTextBox, keyOf, leftKeys, typingIn } from "./keys.ts";
 import Palette from "./Palette.svelte";
 import Questions from "./Questions.svelte";
 import SettingsDialog from "./SettingsDialog.svelte";
@@ -29,20 +29,41 @@ $effect(() => putOnCode(currentCodeTheme()));
 $effect(() => shell.frame.scale(settings.scale));
 $effect(() => void shell.frame.appear());
 
+/** The command a key press stands for; undefined for none, and for a key of what has the focus. */
+function commandOf(event: KeyboardEvent): Command | undefined {
+  const { target } = event;
+  const key = keyOf(event);
+  const command = key ? shell.commandOf(key) : undefined;
+  if (!key || !command || isOwn(target, key)) return undefined;
+  if (command.boxHasIt && typingIn(target)) return undefined;
+  if (command.panelHasIt && inPopup(target)) return undefined;
+  return key === "Ctrl+C" && hasTextToCopy(getSelection()) ? undefined : command;
+}
+
+function run(event: KeyboardEvent, { ready, run }: Command): void {
+  // The browser has its own use for some, such as saving the page.
+  event.preventDefault();
+  if (ready?.() ?? true) void run();
+}
+
+/** What takes every key, such as a terminal, sees only those that are not the window's. */
+function onkeydowncapture(event: KeyboardEvent): void {
+  const left = leftKeys(event.target);
+  if (left === null || dialogOpen()) return;
+  const command = commandOf(event);
+  if (!command || (left && !left.split(" ").includes(command.id))) return;
+  event.stopPropagation();
+  run(event, command);
+}
+
 function onkeydown(event: KeyboardEvent): void {
   const { target } = event;
   // An open dialog has the keys.
-  if (event.defaultPrevented || dialogOpen()) return;
+  if (event.defaultPrevented || dialogOpen() || leftKeys(target) !== null) return;
   // A button clicked last would show its focus ring from now on.
   if (event.key === "Escape" && target instanceof HTMLButtonElement) target.blur();
-  const key = keyOf(event);
-  const command = key && shell.commandOf(key);
-  if (!command || isOwn(target, key) || (command.boxHasIt && typingIn(target))) return;
-  if (command.panelHasIt && inPopup(target)) return;
-  if (key === "Ctrl+C" && hasTextToCopy(getSelection())) return;
-  // The browser has its own use for some, such as saving the page.
-  event.preventDefault();
-  if (command.ready?.() ?? true) void command.run();
+  const command = commandOf(event);
+  if (command) run(event, command);
 }
 
 /** The mouse's buttons for back and forward. */
@@ -57,11 +78,12 @@ function onmouseup(event: MouseEvent): void {
 
 <!-- A page that goes sends what is typed first. -->
 <svelte:window
+  {onkeydowncapture}
   {onkeydown}
   {onmouseup}
   onbeforeunload={sendTyped}
   oncontextmenu={(event) => {
-    if (!typingIn(event.target)) event.preventDefault();
+    if (!isTextBox(event.target)) event.preventDefault();
   }}
 />
 

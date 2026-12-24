@@ -37,6 +37,11 @@ changed and not saved (`controls/subject.ts`). `editor.ts` calls each one.
   have the same key runs.
 - **A place** is something the user looks at, such as an object. The subject hands it to `Shell.visit`, and back and forward go
   there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`).
+- **A page that has nothing to show** says why (`Page.empty`), and its button in the header is off.
+- **A point on the map** can be asked for from any page (`Shell.pick`): the shell shows the page of the subject that has `pick`,
+  and comes back with what the user pointed at. It is null while no subject has it.
+- **What takes every key it gets**, such as an editor of code, has `data-leaves-keys` around it. The window keeps the keys of the
+  commands named there, or those that it keeps from any text box when none is.
 - **The window** has no title bar of its own: the page draws it, and works the window through the core (`shell/frame.svelte.ts`).
   When the user closes it, the page has to answer at once, and says when it may close. In a browser there is no window.
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { flushSync } from "svelte";
+import { SvelteMap } from "svelte/reactivity";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { answered, mapAt, refused } from "../bridge/testing.ts";
 import { Popover, view } from "../controls/index.ts";
@@ -60,6 +61,17 @@ describe("the window", () => {
     flushSync();
     expect(variable("--background-panel")).not.toBe(before);
     expect(asked("window.colors")).toHaveLength(2);
+  });
+
+  it("has the colours of the theme scripts are drawn in, and follows the settings", async () => {
+    await showWindow(inWindow, {
+      settings: '{"editor.alphaNotice": false, "appearance.codeTheme": "dracula"}',
+    });
+    const keyword = () => variable("--code-keyword").toLowerCase();
+    await waitFor(() => expect(keyword()).toBe("#ff79c6"));
+    settings.codeTheme = "nord";
+    flushSync();
+    await waitFor(() => expect(keyword()).toBe("#81a1c1"));
   });
 });
 
@@ -154,6 +166,64 @@ describe("a key", () => {
     text.remove();
     await press("c", { ctrlKey: true });
     expect(copy.run).toHaveBeenCalledOnce();
+  });
+
+  describe("in what takes every key it gets", () => {
+    /** An element with the focus that takes each key it sees, but for those of the commands it leaves. */
+    function taker(leaves: string) {
+      const seen: string[] = [];
+      const around = document.body.appendChild(document.createElement("div"));
+      around.dataset.leavesKeys = leaves;
+      const box = around.appendChild(document.createElement("div"));
+      box.tabIndex = 0;
+      box.addEventListener("keydown", (event) => seen.push(event.key));
+      box.focus();
+      return { box, seen, remove: () => around.remove() };
+    }
+    const ctrl = { ctrlKey: true };
+
+    it("is the window's where a text box leaves it too, as in an editor of code", async () => {
+      const own = command("deleteObject", "Delete");
+      const { shell, asked } = await showWindow(
+        { "map.save": () => refused("failed") },
+        undefined,
+        [aSubject("showObjects", "Object Editor", own)],
+      );
+      await shell.session.open("A");
+      const { seen, remove } = taker("");
+      for (const [key, more] of [["s", ctrl], ["z", ctrl], ["x"], ["Delete"]] as const) {
+        await press(key, more);
+      }
+      remove();
+      expect(asked("map.save")).toHaveLength(1);
+      expect(asked("map.undo")).toEqual([]);
+      expect(own.run).not.toHaveBeenCalled();
+      expect(seen).toEqual(["z", "x", "Delete"]);
+    });
+
+    it("is the window's only for the commands it names, as in a terminal", async () => {
+      const { shell, asked } = await showWindow();
+      await shell.session.open("A");
+      const { seen, remove } = taker("commandPalette settings");
+      await press("s", ctrl);
+      expect(asked("map.save")).toEqual([]);
+      await press("F10");
+      await dialog("Settings");
+      expect(seen).toEqual(["s"]);
+      remove();
+    });
+
+    it("is its own while a dialog is open", async () => {
+      const { shell } = await showWindow();
+      shell.dialog = "about";
+      flushSync();
+      await screen.findByRole("dialog");
+      const { box, seen, remove } = taker("");
+      await fireEvent.keyDown(box, { key: "F10" });
+      remove();
+      expect(seen).toEqual(["F10"]);
+      expect(shell.dialog).toBe("about");
+    });
   });
 
   it("of Esc lets go of a button, whose ring would show from then on", async () => {
@@ -251,6 +321,28 @@ describe("the pages", () => {
       "false",
       "true",
     ]);
+  });
+
+  it("that have nothing to show have a button that is off and says why, and stay if they show", async () => {
+    const scripts = aSubject("showScripts", "Script Editor");
+    const why = new SvelteMap([["scripts", "No script is open"]]);
+    scripts.page.empty = () => why.get("scripts") ?? "";
+    const { shell } = await showWindow({}, undefined, [
+      aSubject("showTerrain", "Terrain"),
+      scripts,
+    ]);
+    await shell.session.open("A");
+    flushSync();
+    expect(button("Script Editor")).toMatchObject({ disabled: true, title: "No script is open" });
+    expect(shell.offers().map(({ id }) => id)).not.toContain("showScripts");
+    why.clear();
+    flushSync();
+    expect(button("Script Editor")).toMatchObject({ disabled: false, title: "Script Editor" });
+    await fireEvent.click(button("Script Editor"));
+    why.set("scripts", "No script is open");
+    flushSync();
+    expect(button("Script Editor")).toMatchObject({ disabled: true, ariaPressed: "true" });
+    expect(shell.page).toBe(scripts.page);
   });
 });
 
