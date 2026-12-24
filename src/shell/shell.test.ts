@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameDataState } from "../bridge/index.ts";
 import { answered, type FakeCore, mapAt, refused } from "../bridge/testing.ts";
-import type { Command, Place } from "../controls/index.ts";
+import type { Command, Picked, Place, Subject } from "../controls/index.ts";
 import { hotkeyIds, settings } from "../settings/index.ts";
 import { useFolder } from "../settings/testing.ts";
 import { EditorShell } from "./shell.svelte.ts";
@@ -206,6 +206,50 @@ describe("the commands", () => {
 
   it("of the shell are all in the schema of hotkeys.json", () => {
     expect(shell.commands.filter(({ id }) => !hotkeyIds.includes(id))).toEqual([]);
+  });
+});
+
+describe("a page", () => {
+  const terrain = aSubject("showTerrain", "Terrain Editor");
+  const objects = aSubject("showObjects", "Object Editor");
+  const on = async (...subjects: Subject[]) => {
+    const shell = new EditorShell(() => subjects);
+    await shell.start();
+    await shell.session.open("A");
+    return shell;
+  };
+
+  it("is shown for another", async () => {
+    const shell = await on(terrain, objects);
+    shell.show("showObjects");
+    expect(shell.page?.name).toBe("Object Editor");
+    shell.show("showNothing");
+    expect(shell.page?.name).toBe("Object Editor");
+  });
+
+  it("goes to an object on the page that has them, if there is one", async () => {
+    expect((await on(terrain)).showObject).toBeNull();
+    const showObject = vi.fn();
+    const shell = await on(terrain, { ...objects, showObject });
+    shell.showObject?.("unit", "hfoo");
+    expect(shell.page?.name).toBe("Object Editor");
+    expect(showObject).toHaveBeenCalledWith("unit", "hfoo");
+  });
+
+  it("has the user point at the map, and shows again once they did", async () => {
+    expect((await on(objects)).pick).toBeNull();
+    let point = (_: Picked | null) => {};
+    const pick = () =>
+      new Promise<Picked | null>((resolve) => {
+        point = resolve;
+      });
+    const shell = await on({ ...terrain, pick }, objects);
+    shell.show("showObjects");
+    const first = shell.pick?.("point");
+    expect(shell.page?.name).toBe("Terrain Editor");
+    point({ x: 1, y: 2 });
+    expect(await first).toEqual({ x: 1, y: 2 });
+    expect(shell.page?.name).toBe("Object Editor");
   });
 });
 

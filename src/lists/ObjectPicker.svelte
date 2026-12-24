@@ -14,17 +14,19 @@ import { fullName, type Listed } from "./search.ts";
 type Props = {
   lists: ObjectLists;
   kinds: readonly Kind[];
+  /** What else there is to pick, which is listed before something is typed: ids that stand for one picked by chance. */
+  others?: readonly Listed[] | undefined;
   anchor: HTMLElement;
   onpick: (picked: Listed) => void;
   onclose: () => void;
 };
 
-let { lists, kinds, anchor, onpick, onclose }: Props = $props();
+let { lists, kinds, others = [], anchor, onpick, onclose }: Props = $props();
 
 const most = 12;
 
 let text = $state("");
-const found = $derived(lists.search(kinds, text, most));
+const found = $derived(text.trim() === "" ? others : lists.search(kinds, text, most, others));
 const problem = $derived(kinds.map((kind) => lists.problem(kind)).find(Boolean));
 const prompt = $derived(
   t("picker.prompt", { what: kinds.map((kind) => kindLooks[kind].many).join(t("picker.and")) }),

@@ -141,10 +141,10 @@ of two different pages can share a key, as one page shows at a time.
 | `redo`             | Redo                                                         | `Ctrl+Y`, `Ctrl+Shift+Z` |
 | `newObject`        | New object based on this one                                 | `Ctrl+Shift+N`           |
 | `copyObject`       | Copy this custom object                                      | `Ctrl+Shift+D`           |
-| `copy`             | Copy (the field selected, else the object)                   | `Ctrl+C`                 |
+| `copy`             | Copy what is selected                                        | `Ctrl+C`                 |
 | `paste`            | Paste                                                        | `Ctrl+V`                 |
-| `rename`           | Rename (the name field)                                      | `F2`                     |
-| `deleteObject`     | Delete the custom object                                     | `Delete`                 |
+| `rename`           | Rename what is selected                                      | `F2`                     |
+| `deleteObject`     | Delete what is selected                                      | `Delete`                 |
 | `turnThing`        | Turn the things chosen on the map                            | `R`                      |
 | `selectThings`     | Choose things on the map (the Terrain Editor's Select tools) | `Space`                  |
 | `selectAll`        | Choose everything on the map                                 | `Ctrl+A`                 |

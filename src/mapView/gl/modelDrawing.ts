@@ -8,8 +8,10 @@ import { eye, type Lens, towardCamera, type View, viewProjection } from "../came
 import type { Terrain } from "../terrain.ts";
 import type { Batch } from "./batches.ts";
 import { setBlending } from "./canvas.ts";
+import { Land } from "./land.ts";
 import { type Lighting, lighting } from "./lighting.ts";
 import { mirroredTable } from "./mirrored.ts";
+import { ModelKit } from "./modelKit.ts";
 import type { Files } from "./modelStore.ts";
 import { ModelLayer } from "./models.ts";
 import { ShadowMap } from "./shadows.ts";
@@ -57,6 +59,8 @@ export type Picture = {
 
 export class ModelDrawing {
   readonly #gl: WebGL2RenderingContext;
+  readonly #land: Land;
+  readonly #kit: ModelKit;
   readonly #layer: ModelLayer;
   readonly #target: Target;
   readonly #light: Lighting;
@@ -80,7 +84,9 @@ export class ModelDrawing {
       sky: pbr ? plainSky(gl) : null,
       mirrored: pbr ? mirroredTable(gl) : null,
     };
-    this.#layer = new ModelLayer(gl, nowhere, files, arrived, nothing, mode);
+    this.#land = new Land(gl, nowhere, false);
+    this.#kit = new ModelKit(gl, files, mode);
+    this.#layer = new ModelLayer(gl, this.#land, this.#kit, arrived, nothing);
   }
 
   /** Draws this batch in place of the one before. What the two have in common stays loaded. */
@@ -118,6 +124,8 @@ export class ModelDrawing {
     if (sky) dropSky(this.#gl, sky);
     this.#gl.deleteTexture(mirrored);
     this.#layer.dispose();
+    this.#kit.dispose();
+    this.#land.dispose();
     this.#noShadow.dispose();
     this.#target.dispose();
   }

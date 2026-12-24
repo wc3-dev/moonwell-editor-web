@@ -5,8 +5,7 @@
  */
 import Eraser from "@lucide/svelte/icons/eraser";
 import Plus from "@lucide/svelte/icons/plus";
-import { Menu, type MenuPlace, Popover, t } from "../controls/index.ts";
-import ColorPicker from "./ColorPicker.svelte";
+import { ColorPicker, Menu, type MenuPlace, Popover, t } from "../controls/index.ts";
 import { keepColors, mostColors, ownColors } from "./ownColors.ts";
 
 /** Gives what is selected a colour, or none. */

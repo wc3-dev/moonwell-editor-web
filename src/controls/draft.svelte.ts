@@ -1,5 +1,5 @@
 import { onDestroy, untrack } from "svelte";
-import { typing } from "../controls/index.ts";
+import { typing } from "./typing.ts";
 
 type Box = {
   /** What the box shows when nothing is typed. */

@@ -18,6 +18,7 @@ export function objects(shell: Shell, lists: ObjectLists): Subject {
       tools: view(KindsBar, { editor }),
     },
     commands: commandsOf(editor),
+    showObject: (kind, id) => editor.open(kind, id),
     changed: ({ parts }) =>
       parts.objects?.changes ? tCount("objects.changed", parts.objects.changes) : "",
   };
@@ -42,7 +43,7 @@ function commandsOf(editor: ObjectEditor): Command[] {
     },
     {
       id: "copy",
-      name: t("command.copyObjectOrField"),
+      name: t("command.copy"),
       keys: ["Ctrl+C"],
       ready: shows,
       boxHasIt: true,
@@ -60,7 +61,7 @@ function commandsOf(editor: ObjectEditor): Command[] {
     { id: "rename", name: t("command.rename"), keys: ["F2"], ready: shows, run: editor.rename },
     {
       id: "deleteObject",
-      name: t("command.deleteObject"),
+      name: t("command.delete"),
       keys: ["Delete"],
       ready: shows,
       boxHasIt: true,

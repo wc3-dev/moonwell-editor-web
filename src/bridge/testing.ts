@@ -2,6 +2,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { ErrorCode, MapInfo } from "@wc3-dev/moonwell-editor-bridge";
 import editing from "@wc3-dev/moonwell-editor-bridge/samples/edit-a-unit.json";
+import shaping from "@wc3-dev/moonwell-editor-bridge/samples/edit-the-terrain.json";
 import looking from "@wc3-dev/moonwell-editor-bridge/samples/look-at-a-map.json";
 import making from "@wc3-dev/moonwell-editor-bridge/samples/make-an-object.json";
 import starting from "@wc3-dev/moonwell-editor-bridge/samples/start.json";
@@ -108,6 +109,14 @@ export function makeAnObject(): FakeCore {
 /** A core for the conversation in which a map with terrain is opened and looked at. */
 export function lookAtAMap(): FakeCore {
   return recorded(looking);
+}
+
+/**
+ * A core for the conversation in which a map with terrain is opened, its ground raised, a cliff made and undone, a start
+ * location placed and a region drawn, and all saved.
+ */
+export function editTheTerrain(): FakeCore {
+  return recorded(shaping);
 }
 
 /** What the page may keep in the user's settings at any time. It changes nothing the page is told of. */

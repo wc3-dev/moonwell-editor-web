@@ -142,6 +142,7 @@ beforeEach(() => {
     visit: (place) => visited.push(place),
     show: () => {},
     pick: null,
+    showObject: null,
   };
   editor = new ObjectEditor(shell, new ObjectLists(shell));
 });

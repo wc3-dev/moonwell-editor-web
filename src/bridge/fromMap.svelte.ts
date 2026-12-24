@@ -18,22 +18,23 @@ const most = 32;
  */
 export class FromMap<Args extends object, Answer> {
   readonly #shell: Pick<Shell, "map">;
-  readonly #parts: readonly string[];
+  readonly #from: readonly string[] | (() => unknown);
   readonly #read: (args: Args) => Promise<Answer>;
   readonly #kept = new SvelteMap<string, Kept<Answer>>();
   readonly #asked = new Map<string, Asked>();
 
   /**
-   * @param parts The parts of the map the answers come from, as `MapState.parts` names them.
+   * @param from The parts of the map the answers come from, as `MapState.parts` names them; none for what stays the same
+   * while a map is open. Or a function that gives another value each time they are to be asked for again.
    * @param read The message, such as `part("objects").tree`.
    */
   constructor(
     shell: Pick<Shell, "map">,
-    parts: readonly string[],
+    from: readonly string[] | (() => unknown),
     read: (args: Args) => Promise<Answer>,
   ) {
     this.#shell = shell;
-    this.#parts = parts;
+    this.#from = from;
     this.#read = read;
   }
 
@@ -55,9 +56,13 @@ export class FromMap<Args extends object, Answer> {
 
   #find(args: Args): Kept<Answer> | undefined {
     const open = this.#shell.map;
-    if (!open || !this.#parts.every((part) => part in open.state.parts)) return undefined;
+    if (!open) return undefined;
     const { info } = open;
-    const version = this.#parts.map((part) => open.state.parts[part]?.version).join();
+    const { parts } = open.state;
+    const from = this.#from;
+    if (typeof from !== "function" && !from.every((part) => part in parts)) return undefined;
+    const version =
+      typeof from === "function" ? `${from()}` : from.map((part) => parts[part]?.version).join();
     const key = JSON.stringify(args);
     const kept = this.#kept.get(key);
     const ofThisMap = kept?.map === info;

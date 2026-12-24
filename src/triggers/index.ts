@@ -19,14 +19,14 @@ export function triggers(shell: Shell, lists: ObjectLists, scripts: ScriptEditor
     commands: [
       {
         id: "rename",
-        name: t("command.renameItem"),
+        name: t("command.rename"),
         keys: ["F2"],
         ready: acts,
         run: () => editor.acted && editor.startRename(editor.acted),
       },
       {
         id: "deleteObject",
-        name: t("command.deleteItem"),
+        name: t("command.delete"),
         keys: ["Delete"],
         ready: acts,
         boxHasIt: true,

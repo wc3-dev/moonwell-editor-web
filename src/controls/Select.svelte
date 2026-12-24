@@ -57,13 +57,13 @@ let open = $state(false);
 const name = $derived(options.find((option) => option.value === value)?.label ?? missing);
 </script>
 
+<!-- It has the value it is given: what is picked and not taken over can be picked again. -->
 <Select.Root
   type="single"
-  {value}
+  bind:value={() => value, (picked) => picked !== value && onpick(picked)}
   bind:open
   items={options}
   {disabled}
-  onValueChange={(picked) => picked !== value && onpick(picked)}
 >
   <Select.Trigger
     class="dropdown flex min-w-0 cursor-pointer items-center gap-1 rounded-ui border py-px pr-1 pl-1.5 text-left focus:border-solid focus:border-accent focus:outline-none disabled:cursor-default disabled:text-faint {snug

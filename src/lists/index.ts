@@ -1,5 +1,5 @@
 export { kindLooks } from "./kinds.ts";
-export { iconPath, kindsOf, ObjectLists } from "./lists.svelte.ts";
+export { iconAddress, iconPath, kindsOf, ObjectLists } from "./lists.svelte.ts";
 export { default as ObjectPicker } from "./ObjectPicker.svelte";
 export { default as Picture } from "./Picture.svelte";
 export { fullName, type Listed } from "./search.ts";

@@ -55,7 +55,7 @@
         "type": "string"
       },
       "default": ["Ctrl+C"],
-      "description": "Copy (the field selected, else the object)"
+      "description": "Copy what is selected"
     },
     "paste": {
       "type": "array",
@@ -71,7 +71,7 @@
         "type": "string"
       },
       "default": ["F2"],
-      "description": "Rename (the name field)"
+      "description": "Rename what is selected"
     },
     "deleteObject": {
       "type": "array",
@@ -79,7 +79,7 @@
         "type": "string"
       },
       "default": ["Delete"],
-      "description": "Delete the custom object"
+      "description": "Delete what is selected"
     },
     "turnThing": {
       "type": "array",

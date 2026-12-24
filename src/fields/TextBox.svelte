@@ -4,8 +4,7 @@
  * objects that have it, as World Editor shows it, and by its path while it is edited (mdlsvensson, 2026-10-27).
  */
 import type { FieldView } from "../bridge/index.ts";
-import { t } from "../controls/index.ts";
-import { Draft } from "./draft.svelte.ts";
+import { Draft, t } from "../controls/index.ts";
 import { typeLook } from "./looks.ts";
 import { isLong } from "./rows.ts";
 

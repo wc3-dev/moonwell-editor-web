@@ -80,6 +80,7 @@ export class FakeTriggers {
       keyOf: (command) => ({ rename: "F2", deleteObject: "Delete" })[command] ?? "",
       visit: (_place: Place) => {},
       show: (page) => void this.shown.push(page),
+      showObject: null,
     };
     this.open("A");
   }

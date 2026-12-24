@@ -1,5 +1,5 @@
 import type { Component } from "svelte";
-import type { MapInfo, MapPick, MapState } from "../bridge/index.ts";
+import type { Kind, MapInfo, MapPick, MapState } from "../bridge/index.ts";
 
 /** An icon of the page (Lucide's). */
 export type Icon = Component<{ size?: number }>;
@@ -15,7 +15,12 @@ export type Subject = {
   changed?: (state: MapState) => string;
   /** For the subject whose page shows the map: has the user point at something there. Null when they gave up. */
   pick?: (what: MapPick) => Promise<Picked | null>;
+  /** For the subject whose page shows the objects: goes to one of them. */
+  showObject?: (kind: Kind, id: string) => void;
 };
+
+/** What the user can point at on the map. */
+export type { MapPick };
 
 /** What the user pointed at on the map: a thing, by the name the map's script has for it, or a point of the ground. */
 export type Picked = { script: string } | { x: number; y: number };
@@ -97,6 +102,8 @@ export type Shell = {
    * they gave up. Null itself when no page can ask them.
    */
   readonly pick: ((what: MapPick) => Promise<Picked | null>) | null;
+  /** Goes to an object on the page that shows them. Null when there is no such page. */
+  readonly showObject: ((kind: Kind, id: string) => void) | null;
 };
 
 /** Something the user has looked at, such as an object, for back and forward. */

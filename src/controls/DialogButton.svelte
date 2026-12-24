@@ -1,5 +1,5 @@
 <script module lang="ts">
-const shape = "min-w-[72px] rounded-ui border px-4 py-0.5";
+const shape = "min-w-[72px] rounded-ui border px-4 py-0.5 disabled:opacity-45";
 
 const looks = {
   primary: `${shape} border-transparent bg-button text-normal hover:brightness-110`,
@@ -15,14 +15,22 @@ type Props = {
   look?: keyof typeof looks;
   /** More than its text says, for its tooltip. */
   title?: string;
+  disabled?: boolean;
   onclick: () => void;
   children: Snippet;
 };
 
-let { look = "plain", title, onclick, children }: Props = $props();
+let { look = "plain", title, disabled = false, onclick, children }: Props = $props();
 </script>
 
 <!-- A dialog gives its primary button the focus when it opens. -->
-<button type="button" class={looks[look]} data-primary={look === "primary" ? "" : undefined} {title} {onclick}>
+<button
+  type="button"
+  class={looks[look]}
+  data-primary={look === "primary" ? "" : undefined}
+  {title}
+  {disabled}
+  {onclick}
+>
   {@render children()}
 </button>

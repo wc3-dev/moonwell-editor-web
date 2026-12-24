@@ -24,7 +24,7 @@ export async function startEditor(
     const scriptEditor = new ScriptEditor(shell);
     // A map opens on the first.
     return [
-      terrain(shell),
+      terrain(shell, lists),
       triggers(shell, lists, scriptEditor),
       objects(shell, lists),
       scripts(scriptEditor),

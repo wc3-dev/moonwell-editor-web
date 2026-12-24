@@ -178,6 +178,15 @@ export class EditorShell implements Shell {
     };
   }
 
+  get showObject(): Shell["showObject"] {
+    const shows = this.subjects.find((subject) => subject.showObject);
+    if (!shows) return null;
+    return (kind, id) => {
+      this.current = shows;
+      shows.showObject?.(kind, id);
+    };
+  }
+
   /** Goes a number of steps forward through the places the user has been to, or back when it is below 0. */
   walk = (by: number): void => {
     const visit = this.history.move(by);
