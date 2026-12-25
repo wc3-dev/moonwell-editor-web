@@ -3,6 +3,7 @@ import {
   isRefusal,
   type MapInfo,
   type MapState,
+  mapRead,
   on,
   part,
   type SaveReport,
@@ -203,6 +204,7 @@ export class Session {
     this.opening = true;
     try {
       this.#info = await open();
+      mapRead();
       return true;
     } catch (error) {
       if (isRefusal(error, "unsaved")) return false;

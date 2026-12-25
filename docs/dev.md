@@ -44,10 +44,13 @@ changed and not saved (`controls/subject.ts`). `editor.ts` calls each one.
   `Shell.showObject` goes to an object. A subject that can do it says so in its `Subject`; the types stand with the controls, so
   neither imports the other.
 - **A place** is something the user looks at, such as an object. The subject hands it to `Shell.visit`, and back and forward go
-  there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`).
+  there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`). A kind of
+  object with none picked in it is a place too.
 - **A page that has nothing to show** says why (`Page.empty`), and its button in the header is off.
 - **What takes every key it gets**, such as an editor of code, has `data-leaves-keys` around it. The window keeps the keys of the
   commands named there, or those that it keeps from any text box when none is.
+- **A dialog and a menu** give the focus back where it was when they close. A key that is held as one opens or closes is one press:
+  it does nothing more in what has the focus then (`controls/dialogs.ts`).
 - **A panel** (`Panel`) shows under every page, also while no map is open. There is one. The key that shows and hides it works
   everywhere, and it has an entry in the menu and its setting among the general ones.
 - **The window** has no title bar of its own: the page draws it, and works the window through the core (`shell/frame.svelte.ts`).
@@ -88,6 +91,9 @@ message is there as soon as the core has written it. Only the `bridge` module im
   anew only what it changed. What takes long to make, such as a model, follows a `$derived` of the values it is made from.
 - **The core decides.** The page never works out from a text on screen what something is, and does not check first whether an
   edit is allowed: it sends it, and shows the refusal.
+- **A map that is read again may have other files at the same paths.** `readings` counts how often one was read. The address of
+  an icon has that number in it, as a browser goes on showing the picture that it has of an address, and what else is made of a
+  map's own file is made again when it changes.
 
 The connection is handed to the page: WebView2 in the app, a WebSocket to the core's development host in a browser
 (`VITE_CORE=localhost:6000` for another address than `localhost:5174`).
@@ -101,8 +107,9 @@ The connection is handed to the page: WebView2 in the app, a WebSocket to the co
 - **An edit writes only what it changed.** What the ground is drawn by is on the card as textures, and an edit writes some of
   their rows (`gl/land.ts`). So are the copies of the models (`gl/batches.ts`, `gl/copies.ts`), and the light of the cliffs
   (`gl/seams.ts`). So nothing blinks, and a step of the brush takes some 20 ms on a map with 45,000 things (measured 2026-12-24).
-- **The renderer can be made again at any time.** The graphics card may take the canvas's context away. `GlHost` then makes a
-  new `MapRenderer` from the view's `Shown`, so everything it draws has to be in there.
+- **The renderer can be made again at any time.** The graphics card may take the canvas's context away, and a map that is read
+  again, or looks another way, needs another. `GlHost` then makes a new `MapRenderer` from the view's `Shown`, so everything it
+  draws has to be in there.
 - **It lives as long as the page does.** `attach` puts its canvas in an element, and it draws only while it is in one. What it
   has loaded stays, so coming back from another page shows the map at once.
 
@@ -190,8 +197,10 @@ written and its names looked up, and what a parameter can be set to, so the page
 
 - **One thing is selected**, in the tree and on the grid. `zone` says where the user is: the selection shows strong there and
   faint on the other side, and the keys act there.
-- **What the page keeps of a map** (the selection, the filter, how each grid was left) is in `here`, and starts anew with another
-  map. Nothing of it is in the map but where the cards stand and which are folded, in `war3map.triggerlayout.json`.
+- **What the page keeps of a map** (the selection, the filter, which blocks are closed, how each grid was left) is in `here`, and
+  starts anew with another map. Nothing of it is in the map but where the cards stand and which are folded, in
+  `war3map.triggerlayout.json`. The core gives the id of an item that was deleted to a new one, which starts with nothing of the
+  other's.
 - **The grid is Svelte Flow**, which pans, zooms and drags. `layout.ts` says where the cards go: one that was never moved stands
   in a column. Moving one card keeps the places of all, so nothing else jumps.
 - **A function that is dragged** goes to the innermost place that takes its kind (`drag.svelte.ts`).
@@ -215,15 +224,16 @@ A panel of tabs. Each has a shell, which the core runs, and a screen, which is x
 
 - **A shell starts once its screen is there** (`Terminals.start`), as it has to know how wide that is. What it prints before the
   core has answered is kept until then.
-- **It runs until its tab closes,** also while the panel is hidden or another map opens. A page that is loaded again ends those of
-  the page before, as it has no tabs for them.
+- **It runs until its tab closes,** also while the panel is hidden or another map opens. That map gets a shell of its own, once
+  the panel shows. A page that is loaded again ends those of the page before, as it has no tabs for them.
 - **Only the app's window has shells.** In a browser the core says so.
 
 ## What is typed
 
-A box keeps what is typed into it in a `Draft` until it is sent, and registers itself for as long (`typing`). A save, and opening
-another map, call `sendTyped` first, so nothing typed is lost. An editor of code does so with `typedText`, which also sends when
-it is left.
+A box keeps what is typed into it in a `Draft` until it is sent, and registers itself for as long (`typing`). A save, opening
+another map, going to another page and a press on the map call `sendTyped` first, so nothing typed is lost, or goes to what is
+chosen next. An editor of code does so with `typedText`, which also sends when it is left, and the box of a new name in a tree
+with `renameBox`. What a box sends has to reach the core at once, with nothing awaited before it: the save is sent right after.
 
 ## Texts
 

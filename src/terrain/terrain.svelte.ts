@@ -194,14 +194,13 @@ export class TerrainEditor implements Kit {
     this.use(this.tools.group === group ? null : group);
   }
 
-  /** Puts the tools of a group in the user's hand; none for null. */
-  use(group: ToolGroup | null): void {
+  readonly use = (group: ToolGroup | null): void => {
     this.tools.group = group;
     this.clip.stop();
     this.chosen.mark = null;
     this.picked = null;
     if (group !== "select" && group !== "place") this.chosen.choose([]);
-  }
+  };
 
   /** Has the next click place a thing of a kind. The type chosen stays when it is of that kind. */
   place(kind: ThingKind): void {

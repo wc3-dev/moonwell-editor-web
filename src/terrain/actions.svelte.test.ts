@@ -91,16 +91,37 @@ describe("the things chosen", () => {
     editor.tools.selects = "ground";
     things.chooseAll();
     expect(editor.chosen.area).toEqual({ left: 0, bottom: 0, right: 16, top: 16 });
+    expect(editor.chosen.numbers).toEqual([]);
   });
 
-  it("are what the next click places more of", async () => {
+  it("are what Delete takes, and not a region that was chosen before", async () => {
+    const things = await choose([], {
+      answers: { "terrain.clip": () => answered({ columns: 0, rows: 0, things: [footman()] }) },
+    });
+    const { editor } = desk;
+    const chooseRegion = () => {
+      editor.use("regions");
+      editor.chosen.mark = { kind: "region", number: 1 };
+    };
+    chooseRegion();
+    things.chooseAll();
+    editor.remove();
+    expect(await sent()).toEqual([["remove", { numbers: [1, 2, 3, 4, 5] }]]);
+    chooseRegion();
+    await things.paste();
+    expect([editor.tools.group, editor.chosen.mark]).toEqual(["select", null]);
+  });
+
+  it("are what the next click places more of, with no variation of another type", async () => {
     const things = await choose([]);
-    things.placeMore(footman({ kind: "item", typeId: "ratf", owner: -1 }));
     const { tools } = desk.editor;
+    tools.standing = { ...tools.standing, variation: 7 };
+    things.placeMore(footman({ kind: "item", typeId: "ratf", owner: -1 }));
     expect([tools.group, tools.placing]).toEqual([
       "place",
       { kind: "item", typeId: "ratf", owner: 0 },
     ]);
+    expect(tools.standing.variation).toBeNull();
   });
 });
 

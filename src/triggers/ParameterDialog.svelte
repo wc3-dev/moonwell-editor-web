@@ -60,6 +60,7 @@ async function set(kind: Way, value: string): Promise<void> {
 // A box left as it opened changes nothing.
 function sendTyped(): void {
   if (kind !== "value" || typed !== parameter.typed) void set("value", typed);
+  else refused = "";
 }
 </script>
 

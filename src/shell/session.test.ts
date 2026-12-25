@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readings } from "../bridge/index.ts";
 import { answered, type FakeCore, mapAt, refused } from "../bridge/testing.ts";
 import type { Notice } from "../controls/index.ts";
 import { typing } from "../controls/index.ts";
@@ -197,6 +198,17 @@ describe("reading the map again", () => {
     expect(asked("map.reload")).toEqual([{ discard: true }]);
     expect(session.map?.state).toEqual(stateOf(9));
     expect(said.at(-1)?.text).toBe("Reloaded the map from disk");
+  });
+
+  it("is counted, as is opening one, but not when that failed: the map's own files may be others", async () => {
+    const before = readings();
+    await session.reloadAnyway();
+    expect(readings()).toBe(before + 1);
+    await session.open("B");
+    expect(readings()).toBe(before + 2);
+    answers["map.reload"] = () => refused("mapFile", "No.");
+    await session.reloadAnyway();
+    expect(readings()).toBe(before + 2);
   });
 
   // Else it would be set in the map read again, once its box goes.

@@ -6,6 +6,7 @@
 import LoaderCircle from "@lucide/svelte/icons/loader-circle";
 import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 import X from "@lucide/svelte/icons/x";
+import { untrack } from "svelte";
 import { onWaiting } from "../bridge/index.ts";
 import { dialogOpen, t, tCount } from "../controls/index.ts";
 import { placeOf, tablesOf } from "./names.ts";
@@ -45,7 +46,14 @@ const gameTitle = $derived.by(() => {
 // dialogs waits for the user, the window has not got the focus.
 let waiting = $state(false);
 let working = $state(false);
-$effect(() => onWaiting((now) => (waiting = now)));
+// A box sends what is typed in it also while Svelte takes it away with its page, where a plain write would throw.
+$effect(() =>
+  onWaiting((now) =>
+    untrack(() => {
+      waiting = now;
+    }),
+  ),
+);
 $effect(() => {
   working = false;
   if (!waiting) return;
