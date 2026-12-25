@@ -79,16 +79,18 @@ export class ThingActions {
     if (numbers.length > 0) void this.#kit.send(() => edit(numbers));
   }
 
-  /** Turns each of them where it stands, by an eighth; or what is being pasted, by a quarter. */
-  readonly turn = (): void => {
+  /** Turns each of them to the left where it stands, by an eighth; or what is being pasted, by a quarter. */
+  readonly turn = (): void => this.#turn("left");
+  /** The same to the right. */
+  readonly turnBack = (): void => this.#turn("right");
+  #turn(to: "left" | "right"): void {
     const { chosen, clip } = this.#kit;
-    if (clip.pasting) void this.arrange("left");
+    if (clip.pasting) void this.arrange(to);
     else {
-      this.#edit(chosen.numbers, (numbers) =>
-        messages.turn({ numbers, degrees: 45, together: false }),
-      );
+      const degrees = to === "left" ? 45 : -45;
+      this.#edit(chosen.numbers, (numbers) => messages.turn({ numbers, degrees, together: false }));
     }
-  };
+  }
 
   /** Turns or mirrors them about their middle; or what is being pasted. */
   async arrange(how: Arrangement): Promise<void> {

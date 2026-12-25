@@ -158,6 +158,22 @@ export class Tools {
     };
   }
 
+  /** Whether the tools in hand have a brush: those for the ground, and those that place doodads. */
+  get hasBrush(): boolean {
+    const { kind } = this.placing;
+    const places = this.group === "place" && (kind === "doodad" || kind === "destructable");
+    return places || this.brushes !== null;
+  }
+
+  /** Gives the brush of the tools in hand another size or shape. */
+  setBrush(change: Partial<Pick<Brush, "shape" | "size">>): void {
+    if (this.group === "place") this.spread = { ...this.spread, ...change };
+    else {
+      this.shape = change.shape ?? this.shape;
+      this.size = change.size ?? this.size;
+    }
+  }
+
   /** Lets go of what is another thing, or none, in another map: a type of the map's own. */
   forgetMap(): void {
     if (this.placing.kind !== "startLocation") this.placing = { ...this.placing, typeId: "" };

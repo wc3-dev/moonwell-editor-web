@@ -4,7 +4,7 @@
  * another tileset for all of it.
  */
 import { part, type TilesetPlan, toolRules } from "../../bridge/index.ts";
-import { Select, t } from "../../controls/index.ts";
+import { onlyIn, Select, t } from "../../controls/index.ts";
 import Rows from "../parts/Rows.svelte";
 import Section from "../parts/Section.svelte";
 import SelectRow from "../parts/SelectRow.svelte";
@@ -78,7 +78,7 @@ async function apply(): Promise<void> {
         <div class="w-56">
           <Select
             label={t("terrain.tileset.kind")}
-            options={view.tilesets.map(({ letter, name }) => ({ value: letter, label: name }))}
+            options={view.tilesets.map(({ letter, name, modes }) => ({ value: letter, label: name, badge: onlyIn(modes) }))}
             value={plan.tileset}
             onpick={(tileset) => change({ ...plan, tileset })}
           />

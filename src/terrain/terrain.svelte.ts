@@ -31,6 +31,8 @@ import { gamePicture } from "./minimap.ts";
 import { Mouse } from "./mouse.svelte.ts";
 import { Offers } from "./offers.svelte.ts";
 import { Pointing } from "./pointing.svelte.ts";
+import { Room } from "./room.ts";
+import { Sight } from "./sight.svelte.ts";
 import { ThingActions } from "./thingActions.ts";
 import { type ToolGroup, Tools } from "./tools.svelte.ts";
 
@@ -67,6 +69,7 @@ export class TerrainEditor implements Kit {
   readonly pointing = new Pointing();
   readonly things: ThingActions;
   readonly marks: MarkActions;
+  readonly sight = new Sight();
   /** What the view shows, whatever map is open. */
   layers = $state.raw<Layers>(allLayers);
   /** Whether the minimap shows. */
@@ -78,11 +81,15 @@ export class TerrainEditor implements Kit {
   seen = $state.raw<[number, number][]>([]);
   /** Goes up when the map looks another way from above. */
   pictures = $state(0);
+  /** Where there is room on the map as it is drawn. */
+  readonly room: Room = $derived.by(() => new Room(this.drawn.things.values()));
 
   readonly #shell: Shell;
   readonly #hands;
   /** The map that what is chosen is of. */
   #map: MapInfo | null = null;
+  /** The thing that `lookAlong` was at last. */
+  #lookedAt = 0;
 
   constructor(shell: Shell) {
     this.#shell = shell;
@@ -107,7 +114,7 @@ export class TerrainEditor implements Kit {
     );
     // Not while a click places more, which the gizmo would take.
     const places = () => this.tools.group === "place" && this.offers.placeType !== null;
-    this.gizmo = new Gizmo(this, () => this.choosesThings && !places());
+    this.gizmo = new Gizmo(this, () => this.sight.gizmo && this.choosesThings && !places());
     this.things = new ThingActions(this, shell.say);
     this.marks = new MarkActions(this);
     const things = new ThingsHand(this);
@@ -264,6 +271,17 @@ export class TerrainEditor implements Kit {
     else if (under) this.view.frame(around([under]));
   };
 
+  /** Moves the view over the next of the things chosen, one after the other, or over the one before when `by` is -1. */
+  readonly lookAlong = (by: 1 | -1): void => {
+    const { things } = this.chosen;
+    const last = things.findIndex(({ number }) => number === this.#lookedAt);
+    const next = last < 0 ? (by > 0 ? 0 : things.length - 1) : last + by + things.length;
+    const thing = things[next % things.length];
+    if (!thing) return;
+    this.#lookedAt = thing.number;
+    this.view.frame(around([thing]));
+  };
+
   /** Keeps the view in step with the map and with what the user does, while the page that calls it shows. */
   follow(): void {
     const { chosen, drawn, mouse, view } = this;
@@ -281,9 +299,12 @@ export class TerrainEditor implements Kit {
       view.layers = this.layers;
     });
     $effect(() => {
+      view.ways = this.sight.ways;
+    });
+    $effect(() => {
       const { picked } = this;
       const alone = chosen.numbers.length === 0 && picked?.what === "thing";
-      view.choose(alone ? [picked.number] : chosen.numbers);
+      view.choose(alone ? [picked.number] : chosen.numbers, this.gizmo.isThere);
     });
     $effect(() => view.mark(chosen.mark ?? markOf(this.picked)));
     $effect(() => view.showGhosts(mouse.shows?.ghosts ?? this.#hand.ghosts ?? none));

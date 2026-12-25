@@ -1,6 +1,6 @@
 import Boxes from "@lucide/svelte/icons/boxes";
 import { objectRules } from "../bridge/index.ts";
-import { type Command, type Shell, type Subject, t, tCount, view } from "../controls/index.ts";
+import { type Command, type Shell, type Subject, t, view } from "../controls/index.ts";
 import { kindLooks, type ObjectLists } from "../lists/index.ts";
 import { ObjectEditor } from "./editor.svelte.ts";
 import KindsBar from "./KindsBar.svelte";
@@ -20,8 +20,7 @@ export function objects(shell: Shell, lists: ObjectLists): Subject {
     },
     commands: commandsOf(editor),
     showObject: (kind, id) => editor.open(kind, id),
-    changed: ({ parts }) =>
-      parts.objects?.changes ? tCount("objects.changed", parts.objects.changes) : "",
+    changed: ({ parts }) => (parts.objects?.changes ? t("objects.changed") : ""),
     facts: () => [{ name: t("objects.custom"), value: customOnes(lists) }],
   };
 }
@@ -95,6 +94,13 @@ function commandsOf(editor: ObjectEditor): Command[] {
       run: () => {
         panel.showIds = !panel.showIds;
       },
+    },
+    {
+      id: "resetField",
+      name: t("command.resetField"),
+      keys: ["Ctrl+R"],
+      ready: () => panel.canReset,
+      run: panel.resetSelected,
     },
     {
       id: "changedOnly",

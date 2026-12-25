@@ -156,10 +156,15 @@ function openListMenu(event: MouseEvent, kind: FunctionKind): void {
     {#if trigger && kind !== "comment"}
       {@const { enabled, initiallyOn } = trigger}
       <span class="ml-auto flex shrink-0 gap-1">
-        {@render tool(t("triggers.enabled"), Power, () => editor.setOptions(id, { enabled: !enabled }), enabled)}
+        {@render tool(
+          nameWithKey(editor, t("triggers.enabled"), "enableTrigger"),
+          Power,
+          () => editor.setOptions(id, { enabled: !enabled }),
+          enabled,
+        )}
         {#if kind !== "script"}
           {@render tool(
-            t("triggers.initiallyOn"),
+            nameWithKey(editor, t("triggers.initiallyOn"), "initiallyOn"),
             Play,
             () => editor.setOptions(id, { initiallyOn: !initiallyOn }),
             initiallyOn,

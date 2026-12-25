@@ -39,6 +39,7 @@ const dry = (mode: Scene["mode"]): Shown => ({
   layers: allLayers,
   pathing: null,
   chosen: [],
+  faint: false,
   marked: null,
   ghosts: [],
   outlines: [],

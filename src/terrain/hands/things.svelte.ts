@@ -1,5 +1,5 @@
 import type { PlacedThing } from "../../bridge/index.ts";
-import { type Change, ghostsOf, make, middleAfter } from "../change.ts";
+import { type Change, fits, ghostsOf, make, middleAfter } from "../change.ts";
 import { type Box, boxOf, thingsInBox, toggled } from "../choosing.ts";
 import type { Kit } from "../kit.ts";
 import { type Drag, type Hand, isDragged, onView, type Point, type Press } from "./hand.ts";
@@ -34,7 +34,10 @@ export class ThingsHand implements Hand {
   }
 }
 
-/** The things chosen follow the mouse, once it has gone some way. */
+/**
+ * The things chosen follow the mouse, once it has gone some way. Where there is no room for them they stay at the last place
+ * that had some, unless Shift is held.
+ */
 class Carrying implements Drag {
   /** How far they are carried; null before that. */
   #change = $state.raw<Change | null>(null);
@@ -52,7 +55,10 @@ class Carrying implements Drag {
 
   move(to: Press): void {
     if (!to.ground || !(this.#change || isDragged(this.#start, to))) return;
-    this.#change = { by: [to.ground[0] - this.#from[0], to.ground[1] - this.#from[1]], turn: 0 };
+    this.#change ??= { by: [0, 0], turn: 0 };
+    const by = [to.ground[0] - this.#from[0], to.ground[1] - this.#from[1]] as const;
+    const change = { by, turn: 0, overlap: to.shiftKey };
+    if (fits(this.#kit, change)) this.#change = change;
   }
 
   get ghosts(): PlacedThing[] {

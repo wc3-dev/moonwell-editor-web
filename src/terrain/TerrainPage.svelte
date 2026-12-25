@@ -10,7 +10,9 @@ import { settings } from "../settings/index.ts";
 import Dialogs from "./dialogs/Dialogs.svelte";
 import Dock from "./docks/Dock.svelte";
 import Gizmo from "./Gizmo.svelte";
+import { isRing } from "./gizmo.ts";
 import LayersBar from "./LayersBar.svelte";
+import Letterbox from "./Letterbox.svelte";
 import { pickNames } from "./looks.ts";
 import Minimap from "./Minimap.svelte";
 import { menuOf } from "./menu.ts";
@@ -23,13 +25,14 @@ let { editor, lists, shell }: Props = $props();
 // svelte-ignore state_referenced_locally
 editor.follow();
 
-const { gizmo, mouse, named, pointing } = $derived(editor);
+const { gizmo, mouse, named, pointing, sight } = $derived(editor);
 // While the user points at something for another page, the tools are not what the mouse does.
 const group = $derived(pointing.what ? null : editor.tools.group);
+const docked = $derived(sight.panel ? group : null);
 const box = $derived(mouse.drag?.box);
 const cursor = $derived.by(() => {
   const part = gizmo.held ?? gizmo.over;
-  if (part === "turn") return gizmo.held ? "cursor-grabbing" : "cursor-grab";
+  if (part && isRing(part)) return gizmo.held ? "cursor-grabbing" : "cursor-grab";
   return part ? "cursor-move" : "";
 });
 
@@ -85,11 +88,11 @@ function onkeydown(event: KeyboardEvent): void {
 <svelte:window {onkeydown} />
 
 <main
-  class="grid h-full min-h-0 {group
+  class="grid h-full min-h-0 {docked
     ? 'grid-cols-[290px_minmax(0,1fr)] max-[1100px]:grid-cols-[230px_minmax(0,1fr)]'
     : ''}"
 >
-  {#if group}<Dock {editor} {lists} {group} />{/if}
+  {#if docked}<Dock {editor} {lists} group={docked} />{/if}
   <div class="relative min-h-0 overflow-hidden rounded-ui bg-[#0d0d12]">
     <!-- The view's canvas takes the focus and the keys. -->
     <div
@@ -109,6 +112,7 @@ function onkeydown(event: KeyboardEvent): void {
       {ondblclick}
       {oncontextmenu}
     ></div>
+    {#if sight.letterbox}<Letterbox />{/if}
     {#if gizmo.shape}<Gizmo shape={gizmo.shape} held={gizmo.held} over={gizmo.over} />{/if}
     {#if box}
       <div

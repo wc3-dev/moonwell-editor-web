@@ -1,6 +1,6 @@
 <script lang="ts">
 /**
- * The bottom line: whether the map has edits that are not saved, a short message, what the last save warns of, the map's
+ * The bottom line: a dot that says whether the map has edits that are not saved, a short message, what the last save warns of, the map's
  * problems, and the game's data with the tables the map reads. In the middle a mark while something loads (mdlsvensson,
  * 2026-10-28).
  */
@@ -16,11 +16,8 @@ import type { EditorShell } from "./shell.svelte.ts";
 let { shell }: { shell: EditorShell } = $props();
 
 const map = $derived(shell.map);
-const unsaved = $derived.by(() => {
-  const what = shell.changed;
-  if (!what) return t("status.unsaved");
-  return t("status.changed", { what: what.charAt(0).toUpperCase() + what.slice(1) });
-});
+const dirty = $derived(map?.state.dirty === true);
+const saved = $derived(dirty ? shell.changed || t("status.unsaved") : t("status.saved"));
 const problems = $derived(map?.info.problems ?? []);
 const folder = $derived(shell.game.state?.folder ?? "");
 const folderName = $derived(placeOf(folder).name);
@@ -140,8 +137,9 @@ function onkeydown(event: KeyboardEvent): void {
     <span class="shrink-0 text-warning" role="alert">{shell.problem}</span>
   {/if}
   {#if map}
-    <span class="shrink-0 {map.state.dirty ? 'text-changed' : ''}">
-      {map.state.dirty ? unsaved : t("status.saved")}
+    <!-- Only a dot: what is not saved is in its tooltip (mdlsvensson, 2026-12-25). -->
+    <span class="-m-1 shrink-0 p-1" role="img" aria-label={saved} title={saved}>
+      <span class="block size-2 rounded-full {dirty ? 'bg-changed' : 'bg-line'}"></span>
     </span>
   {/if}
   <span class="flex min-w-0">

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { answered, refused } from "../bridge/testing.ts";
 import { cameraMark, footman, regionMark } from "../mapView/testing.ts";
 import { type Desk, type Given, openTerrain } from "./desk.svelte.testing.ts";
-import { kindSwitched } from "./layers.ts";
+import { kindsSwitched } from "./layers.ts";
 
 let desk: Desk;
 const open = async (given: Given = {}) => {
@@ -83,12 +83,12 @@ describe("what is chosen", () => {
     const circles = vi.spyOn(editor.view, "choose");
     editor.use("select");
     chosen.choose([1, 2]);
-    editor.layers = kindSwitched(editor.layers, "unit");
+    editor.layers = kindsSwitched(editor.layers, "unit");
     flushSync();
-    expect(circles).toHaveBeenLastCalledWith([2]);
+    expect(circles).toHaveBeenLastCalledWith([2], false);
     editor.remove();
     await vi.waitFor(() => expect(desk.sent).toEqual([["remove", { numbers: [2] }]]));
-    editor.layers = kindSwitched(editor.layers, "unit");
+    editor.layers = kindsSwitched(editor.layers, "unit");
     expect(chosen.numbers).toEqual([1, 2]);
   });
 
@@ -162,14 +162,14 @@ describe("what is chosen", () => {
     editor.mouse.over = { what: "thing", number: 1 };
     editor.picked = { what: "mark", mark: { kind: "region", number: 1 } };
     flushSync();
-    expect(circles).not.toHaveBeenCalledWith([1]);
+    expect(circles).not.toHaveBeenCalledWith([1], false);
     expect(marks).toHaveBeenLastCalledWith({ kind: "region", number: 1 });
     editor.picked = { what: "thing", number: 1 };
     flushSync();
-    expect(circles).toHaveBeenLastCalledWith([1]);
+    expect(circles).toHaveBeenLastCalledWith([1], false);
     editor.chosen.choose([2]);
     flushSync();
-    expect(circles).toHaveBeenLastCalledWith([2]);
+    expect(circles).toHaveBeenLastCalledWith([2], false);
   });
 });
 

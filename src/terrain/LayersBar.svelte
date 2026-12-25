@@ -8,7 +8,7 @@ import { Popover } from "bits-ui";
 import type { ThingKind } from "../bridge/index.ts";
 import { t } from "../controls/index.ts";
 import { graphicsModes, settings } from "../settings/index.ts";
-import { grids, kindSwitched, pathings, type Switch, switched } from "./layers.ts";
+import { grids, kindsSwitched, pathings, type Switch, switched } from "./layers.ts";
 import type { TerrainEditor } from "./terrain.svelte.ts";
 
 let { editor }: { editor: TerrainEditor } = $props();
@@ -35,6 +35,7 @@ const others: { layer: Switch; name: string }[] = [
 ];
 
 const layers = $derived(editor.layers);
+const { sight } = $derived(editor);
 </script>
 
 {#snippet strip(name: string, on: boolean, onclick: () => void)}
@@ -72,7 +73,7 @@ const layers = $derived(editor.layers);
 
 <div class="absolute right-3 top-3 flex flex-wrap justify-end gap-1" role="group" aria-label={t("terrain.layers")}>
   {#each kinds as { kind, name } (kind)}
-    {@render strip(name, layers.kinds.has(kind), () => (editor.layers = kindSwitched(layers, kind)))}
+    {@render strip(name, layers.kinds.has(kind), () => (editor.layers = kindsSwitched(layers, kind)))}
   {/each}
   {#each marks as { layer, name } (layer)}
     {@render strip(name, layers[layer], () => (editor.layers = switched(layers, layer)))}
@@ -97,6 +98,11 @@ const layers = $derived(editor.layers);
           {@render check(name, layers[layer], () => (editor.layers = switched(layers, layer)))}
         {/each}
         {@render check(t("terrain.minimap"), editor.minimap, () => (editor.minimap = !editor.minimap))}
+        {@render check(t("terrain.sight.panel"), sight.panel, () => (sight.panel = !sight.panel))}
+        {@render check(t("terrain.sight.gizmo"), sight.gizmo, () => (sight.gizmo = !sight.gizmo))}
+        {@render check(t("terrain.sight.limit"), sight.ways.limited, sight.switchLimit)}
+        {@render check(t("terrain.sight.lock"), sight.ways.locked, sight.switchLock)}
+        {@render check(t("terrain.sight.letterbox"), sight.letterbox, () => (sight.letterbox = !sight.letterbox))}
         {@render choice(t("terrain.grid"), grids, layers.grid, (grid) => (editor.layers = { ...layers, grid }))}
         {@render choice(
           t("terrain.pathing"),

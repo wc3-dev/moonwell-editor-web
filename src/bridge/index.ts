@@ -3,6 +3,7 @@ export type {
   Arrangement,
   AssetKind,
   BlockView,
+  Body,
   Brush,
   BrushShape,
   CameraMark,
@@ -48,7 +49,9 @@ export type {
   MapRect,
   MapState,
   MapTables,
+  NewTileset,
   NewValue,
+  NewWater,
   ObjectUser,
   ObjectView,
   Palette,
@@ -88,6 +91,7 @@ export type {
   TriggerOptions,
   TriggerTree,
   TriggerView,
+  TurnAxis,
   VariableInput,
   VariableType,
   VariableView,
@@ -97,6 +101,7 @@ export type {
 } from "@wc3-dev/moonwell-editor-bridge";
 export {
   groundRules,
+  newMapRules,
   objectRules,
   pathingRules,
   playerRules,

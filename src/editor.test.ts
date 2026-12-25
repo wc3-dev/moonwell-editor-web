@@ -93,7 +93,7 @@ describe("the editor", () => {
   it("opens a map, changes a unit, undoes, redoes and saves", async () => {
     await openTheMap();
     expect(document.title).toBe(`${map} — Moonwell Editor`);
-    expect(screen.getByText("No unsaved changes")).toBeTruthy();
+    expect(screen.getByTitle("No unsaved changes")).toBeTruthy();
 
     await pickTheFootman();
     const before = life().value;
@@ -109,7 +109,7 @@ describe("the editor", () => {
 
     await fireEvent.input(life(), { target: { value: "500" } });
     await press("Enter", life());
-    await screen.findByText("● 1 object changed, not saved");
+    await screen.findByTitle("Objects");
     await waitFor(() =>
       expect(core.names.filter((each) => each === "objects.object").length).toBe(2),
     );
@@ -138,7 +138,7 @@ describe("the editor", () => {
 
     await ctrl("s");
     await waitFor(() => expect(status()).toMatch(/^Saved 1 file · backup in Sample.backup\\/));
-    expect(screen.getByText("No unsaved changes")).toBeTruthy();
+    expect(screen.getByTitle("No unsaved changes")).toBeTruthy();
   });
 
   it("makes a hero from the Paladin, and deletes it", async () => {
@@ -164,7 +164,7 @@ describe("the editor", () => {
     await press("Enter", id);
     await screen.findByRole("heading", { level: 1, name: /H00X/ });
     expect(status()).toBe("Made H00X, based on Paladin");
-    expect(screen.getByText("● 1 object changed, not saved")).toBeTruthy();
+    expect(screen.getByTitle("Objects")).toBeTruthy();
 
     await press("Delete");
     await fireEvent.click(
@@ -183,7 +183,7 @@ describe("the editor", () => {
 
     window.dispatchEvent(new Event("beforeunload"));
 
-    await screen.findByText("● 1 object changed, not saved");
+    await screen.findByTitle("Objects");
   });
 
   it("says when the core is gone", async () => {

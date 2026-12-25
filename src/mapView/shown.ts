@@ -33,6 +33,8 @@ export type Shown = {
   pathing: PathingCells | null;
   /** The numbers of the things with a selection circle around them. */
   chosen: readonly number[];
+  /** Whether those circles are faint. */
+  faint: boolean;
   /** The region or camera that is drawn white; null for none. */
   marked: Mark | null;
   /** Things that are not on the map, half see-through: what a click would put down. */

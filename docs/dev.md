@@ -184,13 +184,24 @@ thing (`Kit` is what they share):
   each press to the one in use, and what that gives back follows the mouse until the button is up. A new tool that drags is a
   new hand.
 - **The things chosen have a gizmo** that moves and turns them, and takes a press before what is under it (`hands/gizmo.svelte.ts`).
+  It is at the middle of a thing's body by its mass (`MapView.middleOf`), so a spear or a banner hardly moves it, or between
+  several things, and looks as Godot's does, without the parts that move up and down. The
+  two standing rings tilt doodads and destructables, and are there only in a map whose file has room for that (`Scene.tilts`).
   `gizmo.ts` works out where its parts are on the view and what a drag of one does, without the page; `Gizmo.svelte` draws them
   over the map. A drag of a thing itself does the same through `change.ts`: ghosts show where the things are going, the button's
   release sends one edit, and the ghosts stay until the view has it. They go no further than the map's edge, all alike; the core
   keeps things on the map by the same rule.
+- **Things do not stand in each other** (`room.ts`, the core's rule once more). What is dragged stays where it last had room, and
+  what is about to be placed or pasted is red where it has none. With Shift they may. A drag with a type in hand places another as
+  soon as there is room (`hands/place.svelte.ts`), and sends each at once; the core makes one edit of them.
+- **The selection circles** show what is chosen. The gizmo is off until the user shows it (`Sight.gizmo`, which is remembered), and
+  the circles are faint under it.
+- **How the user looks at the map** is in `Sight`, whatever map is open: the camera's limits, the cinematic bars, the panel.
 - **What is done with what is chosen** (`ThingActions`, `MarkActions`) is the same for a key, a button and the menu.
 - **The camera is the view's own** (`mapView/steering.ts`). The middle button moves it, or with the setting for a touchpad the
-  right one, whose drag then opens no menu (`controls/rightPress.ts`).
+  right one, whose drag then opens no menu (`controls/rightPress.ts`). Whatever moves it goes through
+  `MapView.move`: it looks no further than a bit outside the map's camera bounds, and has the game camera's distance and angles
+  while it is locked to them (`MapView.ways`).
 - **The panels beside the map** (`docks/`) show how the tools in hand are set, and **the dialogs** (`dialogs/`) are for what
   changes the whole map and for the properties of things. Both are made of the rows in `parts/`.
 - **A dialog keeps what the user changed and nothing else**, and shows the map's own values for the rest. It sends all of it in

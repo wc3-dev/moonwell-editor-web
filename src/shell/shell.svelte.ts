@@ -19,7 +19,7 @@ import { shownKey } from "./keys.ts";
 import { Session } from "./session.svelte.ts";
 
 /** The shell's own dialogs. */
-export type Shown = "settings" | "about" | "alpha" | "palette";
+export type Shown = "settings" | "about" | "alpha" | "palette" | "newMap";
 
 /**
  * Everything around the subjects' pages: the window, the open map, the game's data, the commands and their keys, and the
@@ -100,6 +100,7 @@ export class EditorShell implements Shell {
         panelHasIt: true,
         run: shows("palette"),
       }),
+      command("newMap", t("command.newMap"), ["Ctrl+N"], { ready: canOpen, run: shows("newMap") }),
       command("openFolder", t("command.openFolder"), [], {
         ready: canOpen,
         run: () => session.ask(false),
@@ -141,7 +142,7 @@ export class EditorShell implements Shell {
   get changed(): string {
     const { map } = this;
     const all = this.subjects.map(({ changed }) => (map && changed?.(map.state)) || "");
-    return new Intl.ListFormat("en").format(all.filter(Boolean));
+    return all.filter(Boolean).join(", ");
   }
 
   /** What the subjects know of the open map as a whole. */

@@ -1,7 +1,17 @@
 import MountainSnow from "@lucide/svelte/icons/mountain-snow";
 import { type Command, type Shell, type Subject, t, view } from "../controls/index.ts";
 import type { ObjectLists } from "../lists/index.ts";
-import { nextGrid, nextPathing } from "./layers.ts";
+import type { Layers } from "../mapView/index.ts";
+import {
+  kindsSwitched,
+  navalSwitched,
+  nextGrid,
+  nextPathing,
+  nextTerrain,
+  type Switch,
+  switched,
+} from "./layers.ts";
+import { objectOf } from "./menu.ts";
 import TerrainPage from "./TerrainPage.svelte";
 import ToolsBar from "./ToolsBar.svelte";
 import { TerrainEditor } from "./terrain.svelte.ts";
@@ -19,14 +29,31 @@ export function terrain(shell: Shell, lists: ObjectLists): Subject {
       tools: view(ToolsBar, { editor, shell }),
     },
     changed: ({ parts }) => (parts.terrain?.changes ? t("terrain.changed") : ""),
-    commands: commandsOf(editor),
+    commands: commandsOf(editor, shell, lists),
     pick: editor.pointing.ask,
   };
 }
 
-function commandsOf(editor: TerrainEditor): Command[] {
+/** The page's commands. */
+export function commandsOf(editor: TerrainEditor, shell: Shell, lists: ObjectLists): Command[] {
+  return [
+    ...thingCommands(editor, shell, lists),
+    ...brushCommands(editor),
+    ...layerCommands(editor),
+    ...sightCommands(editor),
+  ];
+}
+
+/** What is done with the things on the map, and the tools for them and for the ground. */
+function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists): Command[] {
   const { chosen, things } = editor;
   const hasThings = () => chosen.numbers.length > 0;
+  const turns = () => hasThings() || editor.clip.pasting;
+  const object = () => {
+    const [thing] = chosen.things;
+    const kind = thing && shell.showObject && objectOf(thing, lists);
+    return kind ? { kind, id: thing.typeId } : null;
+  };
   const hasDoodads = () => chosen.doodads.length > 0;
   return [
     {
@@ -69,8 +96,61 @@ function commandsOf(editor: TerrainEditor): Command[] {
       name: t("command.turnThing"),
       // On some keyboards / is typed with Shift.
       keys: ["/", "Shift+/"],
-      ready: () => hasThings() || editor.clip.pasting,
+      ready: turns,
       run: things.turn,
+    },
+    // The next five are on the number pad in World Editor.
+    {
+      id: "turnThingBack",
+      name: t("command.turnThingBack"),
+      keys: ["*", "Shift+*"],
+      ready: turns,
+      run: things.turnBack,
+    },
+    {
+      id: "quarterLeft",
+      name: t("command.quarterLeft"),
+      keys: ["Ctrl+/"],
+      ready: turns,
+      run: () => things.arrange("left"),
+    },
+    {
+      id: "quarterRight",
+      name: t("command.quarterRight"),
+      keys: ["Ctrl+*"],
+      ready: turns,
+      run: () => things.arrange("right"),
+    },
+    {
+      id: "mirrorLeftRight",
+      name: t("command.mirrorLeftRight"),
+      keys: ["Ctrl+-"],
+      ready: turns,
+      run: () => things.arrange("mirrorX"),
+    },
+    {
+      id: "mirrorUpDown",
+      name: t("command.mirrorUpDown"),
+      keys: ["Ctrl++"],
+      ready: turns,
+      run: () => things.arrange("mirrorY"),
+    },
+    {
+      id: "placeMore",
+      name: t("command.placeMore"),
+      keys: ["Ctrl+P"],
+      ready: hasThings,
+      run: () => chosen.things[0] && things.placeMore(chosen.things[0]),
+    },
+    {
+      id: "showThingObject",
+      name: t("command.showThingObject"),
+      keys: ["Ctrl+F1"],
+      ready: () => object() !== null,
+      run: () => {
+        const shows = object();
+        if (shows) shell.showObject?.(shows.kind, shows.id);
+      },
     },
     {
       id: "selectThings",
@@ -155,24 +235,136 @@ function commandsOf(editor: TerrainEditor): Command[] {
       ready: hasDoodads,
       run: things.shrink,
     },
-    // World Editor's keys.
+  ];
+}
+
+/** World Editor's sizes and shapes of the brush, with its keys. */
+function brushCommands({ tools }: TerrainEditor): Command[] {
+  const ready = () => tools.hasBrush;
+  const sizes = [1, 2, 3, 5, 8].map((size, at) => ({
+    id: `brushSize${size}`,
+    name: t("command.brushSize", { size }),
+    keys: [`Ctrl+${at + 1}`],
+    ready,
+    run: () => tools.setBrush({ size }),
+  }));
+  return [
+    ...sizes,
     {
-      id: "nextGrid",
-      name: t("command.nextGrid"),
-      keys: ["G"],
+      id: "roundBrush",
+      name: t("terrain.shape.circle"),
+      // On some keyboards [ and ] are typed with AltGr, which is Ctrl and Alt.
+      keys: ["Ctrl+[", "Ctrl+Alt+["],
+      ready,
       boxHasIt: true,
+      run: () => tools.setBrush({ shape: "circle" }),
+    },
+    {
+      id: "squareBrush",
+      name: t("terrain.shape.square"),
+      keys: ["Ctrl+]", "Ctrl+Alt+]"],
+      ready,
+      boxHasIt: true,
+      run: () => tools.setBrush({ shape: "square" }),
+    },
+  ];
+}
+
+/** How the user looks at the map. The keys are World Editor's, but for the gizmo's: that has none. */
+function sightCommands(editor: TerrainEditor): Command[] {
+  const { chosen, lookAlong, sight, view } = editor;
+  const hasThings = () => chosen.numbers.length > 0;
+  return [
+    {
+      id: "gizmo",
+      name: t("command.gizmo"),
+      keys: ["Shift+G"],
       run: () => {
-        editor.layers = nextGrid(editor.layers);
+        sight.gizmo = !sight.gizmo;
       },
     },
     {
-      id: "nextPathing",
-      name: t("command.nextPathing"),
-      keys: ["P"],
+      id: "nextChosen",
+      name: t("command.nextChosen"),
+      // The key left of 1, or of Enter on a Swedish keyboard.
+      keys: ["`", "Ö"],
+      ready: hasThings,
+      run: () => lookAlong(1),
+    },
+    {
+      id: "previousChosen",
+      name: t("command.previousChosen"),
+      keys: ["Shift+~", "Shift+Ö"],
+      ready: hasThings,
+      run: () => lookAlong(-1),
+    },
+    {
+      id: "snapCamera",
+      name: t("command.snapCamera"),
+      keys: ["Ctrl+Shift+C"],
       boxHasIt: true,
+      run: () => view.snap(),
+    },
+    { id: "lockCamera", name: t("command.lockCamera"), keys: ["C"], run: sight.switchLock },
+    {
+      id: "limitCamera",
+      name: t("command.limitCamera"),
+      keys: ["Ctrl+Shift+B"],
+      boxHasIt: true,
+      run: sight.switchLimit,
+    },
+    {
+      id: "letterbox",
+      name: t("command.letterbox"),
+      keys: ["X"],
       run: () => {
-        editor.layers = nextPathing(editor.layers);
+        sight.letterbox = !sight.letterbox;
       },
     },
+    {
+      id: "toolsPanel",
+      name: t("command.toolsPanel"),
+      keys: ["A"],
+      run: () => {
+        sight.panel = !sight.panel;
+      },
+    },
+  ];
+}
+
+/** What the map shows, with the keys of World Editor's View menu. */
+function layerCommands(editor: TerrainEditor): Command[] {
+  const layer = (id: string, key: string, name: string, next: (now: Layers) => Layers) => ({
+    id,
+    name,
+    keys: [key],
+    boxHasIt: true,
+    run: () => {
+      editor.layers = next(editor.layers);
+    },
+  });
+  const shows = (id: string, key: string, name: string, next: (now: Layers) => Layers) =>
+    layer(id, key, t("command.layer", { layer: name }), next);
+  const one = (id: string, key: string, name: string, of: Switch) =>
+    shows(id, key, name, (now) => switched(now, of));
+  return [
+    layer("nextGrid", "G", t("command.nextGrid"), nextGrid),
+    layer("nextPathing", "P", t("command.nextPathing"), nextPathing),
+    shows("navalPathing", "N", t("command.layer.naval"), navalSwitched),
+    layer("nextTerrain", "Ctrl+T", t("command.nextTerrain"), nextTerrain),
+    // World Editor counts destructables among the doodads, and items and start locations among the units.
+    shows("doodadLayer", "Ctrl+D", t("command.layer.doodads"), (now) =>
+      kindsSwitched(now, "doodad", "destructable"),
+    ),
+    shows("unitLayer", "Ctrl+U", t("command.layer.units"), (now) =>
+      kindsSwitched(now, "unit", "item", "startLocation"),
+    ),
+    one("regionLayer", "Ctrl+R", t("command.layer.regions"), "regions"),
+    one("cameraLayer", "Ctrl+M", t("command.layer.cameras"), "cameras"),
+    one("waterLayer", "W", t("command.layer.water"), "water"),
+    one("shadowLayer", "S", t("command.layer.shadows"), "shadows"),
+    one("lightLayer", "L", t("command.layer.lighting"), "lighting"),
+    one("fogLayer", "F", t("command.layer.fog"), "fog"),
+    one("boundsLayer", "B", t("command.layer.bounds"), "bounds"),
   ];
 }

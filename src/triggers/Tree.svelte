@@ -92,7 +92,7 @@ function lookOf(item: TreeItem): string {
     {#each newItems as { kind, name, icon, command } (kind)}
       <IconButton
         {name}
-        title={command && nameWithKey(editor, name, command)}
+        title={nameWithKey(editor, name, command)}
         {icon}
         size={16}
         class="rounded-ui p-1.5"

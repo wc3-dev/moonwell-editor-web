@@ -259,6 +259,13 @@ export class TriggerEditor {
     return this.item?.kind === "trigger" && !this.readOnly ? this.item : null;
   }
 
+  /** The trigger or script selected when it has such a switch, as its card shows; null for none. */
+  switchable(option: "enabled" | "initiallyOn"): TriggerView | null {
+    const trigger = this.item && !this.readOnly ? this.triggerOf(this.item.id) : null;
+    if (!trigger || trigger.kind === "comment") return null;
+    return option === "initiallyOn" && trigger.kind === "script" ? null : trigger;
+  }
+
   // The tree's items.
 
   /** Makes a new item in the category selected, or beside the item selected, and selects it. */

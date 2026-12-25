@@ -4,12 +4,13 @@ import { afterEach, expect, it } from "vitest";
 import type { GraphicsMode } from "../bridge/index.ts";
 import { allLayers } from "../mapView/index.ts";
 import LayersBar from "./LayersBar.svelte";
+import { Sight } from "./sight.svelte.ts";
 import type { TerrainEditor } from "./terrain.svelte.ts";
 
 afterEach(cleanup);
 
 async function open(mode: GraphicsMode) {
-  const editor = { layers: allLayers, minimap: true, mode } as TerrainEditor;
+  const editor = { layers: allLayers, minimap: true, mode, sight: new Sight() } as TerrainEditor;
   render(LayersBar, { editor });
   await fireEvent.click(screen.getByRole("button", { name: "More to show" }));
   await screen.findByRole("group", { name: "Graphics" });

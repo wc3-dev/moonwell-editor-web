@@ -1,9 +1,9 @@
 import Workflow from "@lucide/svelte/icons/workflow";
-import { type Command, type Shell, type Subject, t, tCount, view } from "../controls/index.ts";
+import { type Command, type Shell, type Subject, t, view } from "../controls/index.ts";
 import type { ObjectLists } from "../lists/index.ts";
 import type { ScriptEditor } from "../scripts/index.ts";
 import { TriggerEditor } from "./editor.svelte.ts";
-import { addCommands, addsName } from "./menus.ts";
+import { addCommands, addsName, newItems } from "./menus.ts";
 import TriggersPage from "./TriggersPage.svelte";
 
 /** The map's triggers as a subject: their tree, and the cards of a category on a grid. */
@@ -20,6 +20,37 @@ export function triggers(shell: Shell, lists: ObjectLists, scripts: ScriptEditor
     panelHasIt: true,
     run: () => editor.trigger && editor.functions.askNew(editor.trigger.id, kind),
   });
+  const makes = newItems.map(
+    ({ kind, name, command, key }): Command => ({
+      id: command,
+      name,
+      keys: [key],
+      ready: () => editor.item !== null && !editor.readOnly,
+      boxHasIt: true,
+      panelHasIt: true,
+      run: () => editor.add(kind),
+    }),
+  );
+  const switches = (
+    id: string,
+    name: string,
+    key: string,
+    option: "enabled" | "initiallyOn",
+  ): Command => {
+    const switched = () => editor.switchable(option);
+    return {
+      id,
+      name,
+      keys: [key],
+      ready: () => switched() !== null,
+      boxHasIt: true,
+      panelHasIt: true,
+      run: () => {
+        const trigger = switched();
+        return trigger && editor.setOptions(trigger.id, { [option]: !trigger[option] });
+      },
+    };
+  };
   return {
     page: {
       id: "showTriggers",
@@ -45,20 +76,13 @@ export function triggers(shell: Shell, lists: ObjectLists, scripts: ScriptEditor
         panelHasIt: true,
         run: () => editor.acted && editor.askDelete(editor.acted),
       },
-      {
-        id: "newTrigger",
-        name: t("triggers.new.trigger"),
-        keys: ["Ctrl+T"],
-        ready: () => editor.item !== null && !editor.readOnly,
-        boxHasIt: true,
-        panelHasIt: true,
-        run: () => editor.add("trigger"),
-      },
+      ...makes,
       adds("event", "Ctrl+E"),
       adds("condition", "Ctrl+D"),
       adds("action", "Ctrl+R"),
+      switches("enableTrigger", t("command.enableTrigger"), "Ctrl+I", "enabled"),
+      switches("initiallyOn", t("command.initiallyOn"), "Ctrl+Shift+I", "initiallyOn"),
     ],
-    changed: ({ parts }) =>
-      parts.triggers?.changes ? tCount("triggers.changed", parts.triggers.changes) : "",
+    changed: ({ parts }) => (parts.triggers?.changes ? t("triggers.changed") : ""),
   };
 }

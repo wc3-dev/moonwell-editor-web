@@ -99,7 +99,15 @@ const tileset: TilesetView = {
     { id: "Lgrs", corners: 1 },
   ],
   cliffs: [{ id: "CLdi", corners: 1 }],
-  tilesets: [{ letter: "L", name: "Lordaeron Summer", tiles: ["Ldrt", "Lgrs"], cliffs: ["CLdi"] }],
+  tilesets: [
+    {
+      letter: "L",
+      name: "Lordaeron Summer",
+      tiles: ["Ldrt", "Lgrs"],
+      cliffs: ["CLdi"],
+      modes: ["sd", "hd", "de"],
+    },
+  ],
   allTiles: [tile("Ldrt", "Dirt"), tile("Lgrs", "Grass")],
   allCliffs: [{ id: "CLdi", name: "Dirt Cliff", texture: "", groundTile: "Ldrt" }],
 };

@@ -3,7 +3,7 @@
  * editor shows see-through. Textures and models load in the background, nearest the camera first; each that arrives asks for
  * the map to be drawn again. It can also draw the whole map from above into a picture, for the minimap.
  */
-import { mat3, mat4 } from "gl-matrix";
+import { mat3, mat4, vec3 } from "gl-matrix";
 import { type PlacedThing, thingRules } from "../../bridge/index.ts";
 import { eye, towardCamera, type View, viewProjection } from "../camera.ts";
 import { shorePieces } from "../shore.ts";
@@ -13,6 +13,7 @@ import {
   type Batch,
   cliffBatches,
   helperOf,
+  instanceMatrix,
   keyOf,
   shoreBatches,
   thingBatches,
@@ -56,10 +57,10 @@ const isCliff = ({ cliff }: Batch): boolean => cliff;
 const isShore = (batch: Batch): boolean => !isCliff(batch);
 
 /**
- * How strong what is not on the map is drawn over it: things as they would stand there, and World Editor's box over one that
- * shows nothing itself (the alpha of its ClickHelperColor).
+ * How strong what is not on the map is drawn over it: things as they would stand there, World Editor's box over one that
+ * shows nothing itself (the alpha of its ClickHelperColor), and the selection circles while they are faint.
  */
-const strengths = { ghosts: 0.5, helpers: 96 / 255 };
+const strengths = { ghosts: 0.5, helpers: 96 / 255, circles: 0.6 };
 
 /** The colour around the map. */
 const around = [0.05, 0.05, 0.07] as const;
@@ -190,7 +191,7 @@ export class MapRenderer {
   }
 
   /** Takes over what changed in what is shown. */
-  update(part: "layers" | "pathing" | "chosen" | "marked" | "ghosts" | "outlines"): void {
+  update(part: "layers" | "pathing" | "chosen" | "faint" | "marked" | "ghosts" | "outlines"): void {
     const { shown } = this;
     if (part === "layers" || part === "chosen") this.circled = false;
     if (part === "layers") {
@@ -288,7 +289,7 @@ export class MapRenderer {
     const unitLight = {
       ...this.unitLight,
       ...frame,
-      dark: this.pbr ? { ...dark, shadows: false } : null,
+      dark: { ...dark, shadows: false },
       wireframe: layers.wireframe,
     };
     things.draw(matrix, unitLight, ["solid"], this.shows, faces);
@@ -306,7 +307,7 @@ export class MapRenderer {
       this.terrainModels.draw(matrix, light, ["blended"], isShore);
     }
     if (!this.circled) this.layCircles();
-    this.circles.draw(matrix);
+    this.circles.draw(matrix, this.shown.faint ? strengths.circles : 1);
     things.draw(matrix, { ...unitLight, fog: onBlended(fog) }, ["blended"], this.shows);
     this.drawFaint([helpers], strengths.helpers, matrix, unitLight, this.shows);
     this.drawFaint([ghosts, ghostHelpers], strengths.ghosts, matrix, unitLight);
@@ -384,6 +385,23 @@ export class MapRenderer {
     target.dispose();
     this.rest();
     return pictureOf(pixels, size);
+  }
+
+  /**
+   * Where the middle of a thing's body is, of one that is on the map or one that stands as it would: its place where its model
+   * has none, or has not loaded.
+   */
+  middleOf(thing: PlacedThing): [x: number, y: number, z: number] {
+    const middle =
+      this.things.middleOf(keyOf(thing)) ?? this.helpers.middleOf(keyOf(helperOf(thing)));
+    const { x, y, z } = thing;
+    if (!middle) return [x, y, z];
+    const [atX = x, atY = y, atZ = z] = vec3.transformMat4(
+      vec3.create(),
+      middle,
+      instanceMatrix(thing),
+    );
+    return [atX, atY, atZ];
   }
 
   dispose(): void {

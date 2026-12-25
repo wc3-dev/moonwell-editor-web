@@ -235,7 +235,26 @@ describe("the keys that make things", () => {
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     }
     await command("newTrigger").run();
-    expect(map.asked("add")).toEqual([{ kind: "trigger", parent: 1 }]);
+    await command("newComment").run();
+    expect(map.asked("add")).toEqual([
+      { kind: "trigger", parent: 1 },
+      { kind: "comment", parent: 1 },
+    ]);
+  });
+
+  it("switch the trigger or script selected on and off, as its card does", async () => {
+    const { map, command } = await showCards();
+    await fireEvent.click(await rowOf("Start"));
+    await command("enableTrigger").run();
+    await command("initiallyOn").run();
+    expect(map.asked("setOptions")).toEqual([
+      { id: 2, options: { enabled: false } },
+      { id: 2, options: { initiallyOn: false } },
+    ]);
+    for (const name of ["Setup", "Variable_001"]) {
+      await fireEvent.click(await rowOf(name));
+      expect(command("enableTrigger").ready?.(), name).toBe(false);
+    }
   });
 
   it("do nothing for what has no events, nor when the triggers cannot be edited", async () => {
@@ -248,6 +267,7 @@ describe("the keys that make things", () => {
     const locked = await showCards({}, { problem: "They cannot be read." });
     expect(locked.command("newAction").ready?.()).toBe(false);
     expect(locked.command("newTrigger").ready?.()).toBe(false);
+    expect(locked.command("enableTrigger").ready?.()).toBe(false);
   });
 });
 
@@ -435,7 +455,7 @@ describe("the page", () => {
     await screen.findByText("Point to Warcraft III first.");
   });
 
-  it("counts what is changed for the save's list", async () => {
+  it("says that they are changed while they are", async () => {
     const { subject } = await showTriggers();
     const state = (changes: number) => ({
       dirty: changes > 0,
@@ -444,7 +464,7 @@ describe("the page", () => {
       parts: { triggers: { version: 1, changes } },
     });
     const texts = [0, 1, 3].map((changes) => subject.changed?.(state(changes)));
-    expect(texts).toEqual(["", "1 item in the triggers", "3 items in the triggers"]);
+    expect(texts).toEqual(["", "Triggers", "Triggers"]);
   });
 
   it("shows no more once it is gone, and sends what was typed on it", async () => {

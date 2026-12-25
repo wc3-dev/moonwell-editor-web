@@ -9,6 +9,7 @@ import AlphaNotice from "./AlphaNotice.svelte";
 import { wear } from "./appearance.ts";
 import Header from "./Header.svelte";
 import { hasTextToCopy, inPopup, isOwn, isTextBox, keyOf, leftKeys, typingIn } from "./keys.ts";
+import NewMap from "./NewMap.svelte";
 import Palette from "./Palette.svelte";
 import Questions from "./Questions.svelte";
 import SettingsDialog from "./SettingsDialog.svelte";
@@ -114,5 +115,7 @@ function onmouseup(event: MouseEvent): void {
   <AlphaNotice onclose={() => (shell.dialog = null)} />
 {:else if shell.dialog === "palette"}
   <Palette {shell} />
+{:else if shell.dialog === "newMap"}
+  <NewMap {shell} />
 {/if}
 <Questions session={shell.session} />

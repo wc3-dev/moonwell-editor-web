@@ -124,6 +124,63 @@ describe("the camera", () => {
     expect(view.camera.z).toBe(300);
   });
 
+  it("looks no further than a bit outside the map's camera bounds", () => {
+    const camera = { left: 100, bottom: 200, right: 300, top: 400 };
+    const bounds = { playable: camera, camera };
+    const far = { ...view.camera, x: 9000, y: -9000 };
+    view.show("A", flat({ bounds }), ground, []);
+    view.move(far);
+    expect(at()).toEqual([300 + 512, 200 - 512]);
+    view.move({ ...far, x: 50, y: 450 });
+    expect(at()).toEqual([50, 450]);
+
+    // Without bounds, or with some that hold nothing, they are the map's edges.
+    const nothing = { ...camera, right: 100 };
+    for (const none of [null, { playable: camera, camera: nothing }]) {
+      view.show("A", flat({ bounds: none }), ground, []);
+      view.move(far);
+      expect(at()).toEqual([512 + 512, -512]);
+    }
+  });
+
+  it("goes anywhere once its bounds do not count", () => {
+    view.show("A", flat(), ground, []);
+    view.ways = { limited: false, locked: false };
+    view.move({ ...view.camera, x: 9000, y: -9000 });
+    expect(at()).toEqual([9000, -9000]);
+    view.ways = { limited: true, locked: false };
+    expect(at()).toEqual([512 + 512, -512]);
+  });
+
+  it("has the game's distance and angles when it snaps to them, and keeps them while it is locked", () => {
+    view.show("A", flat(), ground, []);
+    const { distance, yaw, pitch } = view.camera;
+    const looks = () => [view.camera.distance, view.camera.yaw, view.camera.pitch];
+    const elsewhere = { ...view.camera, x: 100, distance: 700, yaw: 1, pitch: 1 };
+    view.move(elsewhere);
+    expect(looks()).toEqual([700, 1, 1]);
+    view.snap();
+    expect([at(), looks()]).toEqual([
+      [100, 256],
+      [distance, yaw, pitch],
+    ]);
+    view.ways = { limited: true, locked: true };
+    view.move({ ...elsewhere, x: 200 });
+    expect([at(), looks()]).toEqual([
+      [200, 256],
+      [distance, yaw, pitch],
+    ]);
+  });
+
+  it("sees a thing that lies further out from further away", () => {
+    const camera = { left: 0, bottom: 0, right: 100, top: 100 };
+    view.show("A", flat({ bounds: { playable: camera, camera } }), ground, []);
+    view.frame({ left: 3612, bottom: 50, right: 3612, top: 50 });
+    expect(at()).toEqual([612, 50]);
+    // The 3000 to it are half of what shows from top to bottom.
+    expect(view.camera.distance).toBeGreaterThan(3000 / Math.tan(Math.PI / 6));
+  });
+
   it("sees all of what it is moved over, and one thing from near", () => {
     view.show("A", flat(), ground, []);
     view.frame({ left: 0, bottom: 0, right: 2000, top: 400 });

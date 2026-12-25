@@ -14,6 +14,7 @@ const item = (id: string, name: string, on = true): MenuItem => {
   return { name, note: shell.keyOf(id), off: !on || ready?.() === false, run };
 };
 const items = $derived<MenuItem[]>([
+  item("newMap", t("menu.newMap")),
   item("openFolder", t("menu.openFolder")),
   item("openArchive", t("menu.openArchive")),
   item("reload", t("menu.reload")),

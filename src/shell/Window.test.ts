@@ -272,6 +272,7 @@ describe("the menu", () => {
     expect(
       (await screen.findAllByRole("menuitem")).map((each) => each.textContent?.trim()),
     ).toEqual([
+      "New Map… Ctrl N",
       "Open Folder",
       "Open Archive (.w3x, .w3m) Ctrl O",
       "Reload the map from disk",
@@ -535,15 +536,16 @@ describe("the status bar", () => {
     const { shell, core } = await showWindow({}, undefined, [terrain, objects]);
     await shell.session.open("A");
     flushSync();
-    expect(screen.getByText("No unsaved changes")).toBeTruthy();
+    const dot = () => screen.getByRole("img").title;
+    expect(dot()).toBe("No unsaved changes");
     core.tell(changed(stateOf(2, true)));
     flushSync();
-    expect(screen.getByText("● Unsaved changes")).toBeTruthy();
-    terrain.changed = () => "terrain";
-    objects.changed = ({ parts }) => `${parts.objects?.changes} object`;
+    expect(dot()).toBe("Unsaved changes");
+    terrain.changed = () => "Terrain";
+    objects.changed = ({ parts }) => (parts.objects?.changes ? "Objects" : "");
     core.tell(changed(stateOf(3, true)));
     flushSync();
-    expect(screen.getByText("● Terrain and 1 object changed, not saved")).toBeTruthy();
+    expect(dot()).toBe("Terrain, Objects");
   });
 
   it("shows what a save warns of until it is closed, and says that it does until a save does not", async () => {

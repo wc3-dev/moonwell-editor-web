@@ -6,9 +6,10 @@ import type { Palette } from "../bridge/index.ts";
 import { answered, refused } from "../bridge/testing.ts";
 import { entryOf } from "../lists/testing.ts";
 import { fakeScreen, footman, regionMark } from "../mapView/testing.ts";
+import { remembered } from "../settings/index.ts";
 import { useFolder } from "../settings/testing.ts";
 import { type Desk, type Given, openTerrain } from "./desk.svelte.testing.ts";
-import { terrain } from "./index.ts";
+import { commandsOf, terrain } from "./index.ts";
 import TerrainPage from "./TerrainPage.svelte";
 import ToolsBar from "./ToolsBar.svelte";
 
@@ -26,6 +27,9 @@ async function open(given: Given = {}) {
   render(TerrainPage, { editor, lists, shell });
   return editor;
 }
+/** The command of the page that has a key. */
+const commandWith = (key: string) =>
+  commandsOf(desk.editor, desk.shell, desk.lists).find(({ keys }) => keys.includes(key));
 const map = () => screen.getByRole("application", { name: "Map" });
 const button = (name: string) => screen.getByRole("button", { name });
 const dock = () => within(screen.getByRole("complementary", { name: "Terrain tools" }));
@@ -72,6 +76,7 @@ describe("the gizmo", () => {
       getBoundingClientRect: { value: () => new DOMRect(0, 0, 600, 600) },
     });
     editor.view.move({ x: 0, y: 0, z: 0, distance: 1000, yaw: 0, pitch: Math.PI / 2 });
+    editor.sight.gizmo = true;
     editor.use("select");
     flushSync();
     const parts = () => [...document.querySelectorAll("[data-part]")];
@@ -80,16 +85,75 @@ describe("the gizmo", () => {
     editor.chosen.choose([1]);
     flushSync();
     expect(parts()).toHaveLength(4);
-    desk.move(300, 300);
+    desk.move(200, 100);
     expect(cursor()).toBe("");
-    desk.move(350, 300);
+    desk.move(360, 300);
     expect(cursor()).toBe("cursor-move");
-    desk.move(400, 300);
+    desk.move(216, 300);
     expect(cursor()).toBe("cursor-grab");
-    desk.press(400, 300);
+    desk.press(216, 300);
     flushSync();
     expect(cursor()).toBe("cursor-grabbing");
-    desk.release(400, 300);
+    desk.release(216, 300);
+  });
+});
+
+describe("how the user looks at the map", () => {
+  const run = (key: string) => {
+    void commandWith(key)?.run();
+    flushSync();
+  };
+  const chosenThings = () => [1, 2, 3].map((number) => footman({ number, x: number * 100 }));
+
+  it("has circles around what is chosen, faint ones once the gizmo is shown, which is remembered", async () => {
+    useFolder({});
+    const editor = await open({ things: chosenThings() });
+    const circles = vi.spyOn(editor.view, "choose");
+    editor.use("select");
+    editor.chosen.choose([1, 2]);
+    flushSync();
+    expect([editor.gizmo.isThere, circles.mock.lastCall]).toEqual([false, [[1, 2], false]]);
+    run("Shift+G");
+    expect([editor.gizmo.isThere, circles.mock.lastCall]).toEqual([true, [[1, 2], true]]);
+    expect(remembered("showsGizmo")).toBe(true);
+    run("Shift+G");
+    expect([editor.gizmo.isThere, circles.mock.lastCall]).toEqual([false, [[1, 2], false]]);
+    expect(document.querySelector("[data-part]")).toBeNull();
+  });
+
+  it("has whole circles while the tools in hand have no gizmo", async () => {
+    const editor = await open({ things: chosenThings() });
+    editor.sight.gizmo = true;
+    const circles = vi.spyOn(editor.view, "choose");
+    editor.picked = { what: "thing", number: 2 } as never;
+    flushSync();
+    expect(circles.mock.lastCall).toEqual([[2], false]);
+    editor.sight.gizmo = false;
+  });
+
+  it("goes along what is chosen, one after the other and back", async () => {
+    const editor = await open({ things: chosenThings() });
+    const looks = vi.spyOn(editor.view, "frame");
+    editor.use("select");
+    editor.chosen.choose([1, 2, 3]);
+    flushSync();
+    for (const key of ["`", "`", "`", "`", "Shift+~", "Shift+~"]) run(key);
+    const middles = looks.mock.calls.map(([{ left, right }]) => (left + right) / 2);
+    expect(middles).toEqual([100, 200, 300, 100, 300, 200]);
+  });
+
+  it("switches the camera's bounds, the game's angles, the bars and the panel", async () => {
+    const editor = await open();
+    const { sight } = editor;
+    editor.use("cliffs");
+    flushSync();
+    const bars = () => document.querySelectorAll(".bg-black.inset-x-0").length;
+    const panel = () => screen.queryByRole("complementary", { name: "Terrain tools" }) !== null;
+    expect([sight.ways, bars(), panel()]).toEqual([{ limited: true, locked: false }, 0, true]);
+    for (const key of ["Ctrl+Shift+B", "C", "X", "A"]) run(key);
+    expect([sight.ways, bars(), panel()]).toEqual([{ limited: false, locked: true }, 2, false]);
+    // The tool is still in hand.
+    expect(editor.tools.group).toBe("cliffs");
   });
 });
 
@@ -128,7 +192,66 @@ describe("the keys on the map", () => {
     const ready = commands.filter(({ ready }) => ready?.() ?? true).map(({ id }) => id);
     expect(ready).toEqual([
       ...["paste", "selectThings", "terrainTools", "placeDoodads", "placeUnits", "regionTools"],
-      ...["cameraTools", "selectAll", "nextGrid", "nextPathing"],
+      ...["cameraTools", "selectAll", "nextGrid", "nextPathing", "navalPathing", "nextTerrain"],
+      ...["doodadLayer", "unitLayer", "regionLayer", "cameraLayer", "waterLayer", "shadowLayer"],
+      ...["lightLayer", "fogLayer", "boundsLayer", "gizmo", "snapCamera", "lockCamera"],
+      ...["limitCamera", "letterbox", "toolsPanel"],
+    ]);
+  });
+
+  it("turn and mirror what is chosen, place more of it, and go to its object", async () => {
+    const { chosen, tools, use } = await open();
+    use("select");
+    chosen.choose([1]);
+    const run = (key: string) => commandWith(key)?.run();
+    for (const key of ["*", "Ctrl+/", "Ctrl+*", "Ctrl+-", "Ctrl++"]) run(key);
+    await waitFor(() =>
+      expect(desk.sent).toEqual([
+        ["turn", { numbers: [1], degrees: -45, together: false }],
+        ["arrange", { numbers: [1], how: "left" }],
+        ["arrange", { numbers: [1], how: "right" }],
+        ["arrange", { numbers: [1], how: "mirrorX" }],
+        ["arrange", { numbers: [1], how: "mirrorY" }],
+      ]),
+    );
+    run("Ctrl+F1");
+    expect(desk.shown).toEqual([["unit", "hfoo"]]);
+    run("Ctrl+P");
+    expect([tools.group, tools.placing.typeId]).toEqual(["place", "hfoo"]);
+  });
+
+  it("show and hide the parts of the map", async () => {
+    const editor = await open();
+    const pressed = (key: string) => {
+      commandWith(key)?.run();
+      return editor.layers;
+    };
+    expect(pressed("W").water).toBe(false);
+    expect(pressed("W").water).toBe(true);
+    expect(pressed("B").bounds).toBe(true);
+    expect(pressed("N").pathing).toBe("naval");
+    expect([...pressed("Ctrl+D").kinds]).toEqual(["unit", "item", "startLocation"]);
+    expect(pressed("Ctrl+U").kinds.size).toBe(0);
+  });
+
+  it("size and shape the brush in hand, and nothing when there is none", async () => {
+    const editor = await open();
+    const { tools } = editor;
+    const ready = () => commandWith("Ctrl+4")?.ready?.();
+    const run = (key: string) => commandWith(key)?.run();
+    editor.place("unit");
+    expect(ready()).toBe(false);
+    editor.use("ground");
+    expect(ready()).toBe(true);
+    run("Ctrl+4");
+    run("Ctrl+]");
+    editor.place("doodad");
+    expect(ready()).toBe(true);
+    run("Ctrl+2");
+    expect([tools.size, tools.shape, tools.spread]).toEqual([
+      5,
+      "square",
+      { size: 2, shape: "circle" },
     ]);
   });
 

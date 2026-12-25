@@ -18,6 +18,7 @@
  */
 import { mat3, type mat4 } from "gl-matrix";
 import type { CornerArea } from "../../bridge/index.ts";
+import { bodyMiddle, type Point } from "../model/bounds.ts";
 import { mapPaths, texturePaths } from "../model/files.ts";
 import { blends, type LayerTexture, teamColorId, teamGlowId } from "../model/layers.ts";
 import type { MapLayer, ModelLink } from "../model/model.ts";
@@ -173,6 +174,12 @@ export class ModelLayer {
   groundReachOf(key: string): number | null {
     const loaded = this.given.get(key)?.loaded ?? [];
     return loaded.length > 0 ? Math.max(...loaded.map((each) => each.groundReach)) : null;
+  }
+
+  /** The middle of the body of a batch's model, by the batch's key; null for none, and until it has loaded. */
+  middleOf(key: string): Point | null {
+    const [own] = this.given.get(key)?.loaded ?? [];
+    return own ? bodyMiddle(own.stored.model) : null;
   }
 
   /**

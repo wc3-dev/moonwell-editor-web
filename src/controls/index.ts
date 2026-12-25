@@ -11,6 +11,7 @@ export { default as IconButton } from "./IconButton.svelte";
 export { default as LongList } from "./LongList.svelte";
 export { default as Menu, type MenuItem, type MenuPlace } from "./Menu.svelte";
 export { default as NumberBox } from "./NumberBox.svelte";
+export { onlyIn } from "./onlyIn.ts";
 export { default as PlayerColors } from "./PlayerColors.svelte";
 export { default as Popover } from "./Popover.svelte";
 export { playerColors, playerOf } from "./playerColors.ts";
@@ -34,6 +35,7 @@ export {
   type View,
   view,
 } from "./subject.ts";
+export { default as TilePicture } from "./TilePicture.svelte";
 export { default as Toolbar, type Tool } from "./Toolbar.svelte";
 export { type TextKey, t, tCount } from "./text.ts";
 export { sendTyped, typedText, typing } from "./typing.ts";
