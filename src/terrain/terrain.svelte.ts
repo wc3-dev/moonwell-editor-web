@@ -99,7 +99,7 @@ export class TerrainEditor implements Kit {
     this.drawn = new DrawnMap(this.view);
     this.tools = new Tools(() => this.offers.palette);
     this.offers = new Offers(shell, this.drawn, () => this.tools);
-    this.chosen = new Chosen(this.drawn);
+    this.chosen = new Chosen(this.drawn, () => this.layers.kinds);
     this.mouse = new Mouse(
       this.view,
       () => this.#hand,

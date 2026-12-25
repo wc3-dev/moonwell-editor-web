@@ -57,6 +57,16 @@ describe("the map's size", () => {
     expect(desk.sent).toEqual([["setBounds", { ...added, ...outside }]]);
   });
 
+  it("is sent with what an arrow beside a number has just set", async () => {
+    await open("bounds", { scene: { bounds } });
+    await fireEvent.click(screen.getAllByRole("button", { name: "One more" })[0] as Element);
+    const apply = screen.getByRole("button", { name: "Apply" });
+    await fireEvent.pointerDown(apply);
+    await fireEvent.click(apply);
+    await closed();
+    expect(desk.sent).toHaveLength(1);
+  });
+
   it("stays open with what is wrong when it is refused", async () => {
     const answers = { "terrain.setBounds": () => refused("badSize", "That is too small.") };
     await open("bounds", { scene: { bounds }, answers });
@@ -229,6 +239,17 @@ describe("the map's tables", () => {
     ];
     const group = { number: 0, name: "Random Group 1", positions: ["unit", "unit"], lines };
     expect(desk.sent).toEqual([["setTables", { items: tables.items, groups: [group] }]]);
+  });
+
+  it("give a new one no number that is in use, though the one that has it was deleted", async () => {
+    await open("itemTables", { answers });
+    await screen.findByRole("option", { name: "Boss" });
+    await press("Delete");
+    await press("Add");
+    await press("Apply");
+    await closed();
+    const added = { number: 5, name: "Item Table 6", sets: [] };
+    expect(desk.sent).toEqual([["setTables", { items: [added], groups: [] }]]);
   });
 });
 
