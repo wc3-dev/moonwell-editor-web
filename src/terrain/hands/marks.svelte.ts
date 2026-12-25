@@ -14,7 +14,8 @@ const leastMove = 16;
 
 /**
  * The tools for regions and cameras. A drag on the ground draws a region, one of a region moves it, and one of the chosen
- * region's corner gives it another size. A drag of a camera's cross moves what it looks at.
+ * region's corner gives it another size. A drag of a camera's cross moves what it looks at. While regions or cameras do not
+ * show, none is found under the mouse.
  */
 export class MarksHand implements Hand {
   readonly #kit: Kit;
@@ -29,19 +30,19 @@ export class MarksHand implements Hand {
   }
 
   press({ ground }: Press): Drag | null {
-    const { chosen, drawn, tools } = this.#kit;
-    const { scene } = drawn;
-    if (!ground || !scene) return null;
+    const { chosen, drawn, tools, view } = this.#kit;
+    if (!ground || !drawn.scene) return null;
+    const cameras = view.layers.cameras ? drawn.scene.cameras : [];
+    const regions = view.layers.regions ? drawn.scene.regions : [];
     if (tools.group === "cameras") {
-      const camera = cameraAt(scene.cameras, ...ground, this.#reach(96, 12));
+      const camera = cameraAt(cameras, ...ground, this.#reach(96, 12));
       chosen.mark = camera && { kind: "camera", number: camera.number };
       return camera && this.#moveCamera(camera, ground);
     }
-    const corner = chosen.region && this.#cornerAcross(chosen.region, ground);
-    if (chosen.region && corner) {
-      return this.#shape(chosen.region.number, ground, (to) => [...corner, ...to]);
-    }
-    const region = regionAt(scene.regions, ...ground);
+    const held = regions.find(({ number }) => number === chosen.region?.number);
+    const corner = held && this.#cornerAcross(held, ground);
+    if (corner) return this.#shape(held.number, ground, (to) => [...corner, ...to]);
+    const region = regionAt(regions, ...ground);
     chosen.mark = region && { kind: "region", number: region.number };
     if (!region) return this.#shape(null, ground, (to) => [...ground, ...to]);
     const { left, bottom, right, top } = region;

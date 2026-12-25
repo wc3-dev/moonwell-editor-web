@@ -397,6 +397,21 @@ describe("the Place tools", () => {
     expect(args<{ spots: unknown[] }>()[0]?.spots).toHaveLength(9);
   });
 
+  it("put nothing off the map", async () => {
+    const { editor, move, press, release } = await place("doodad");
+    editor.tools.spread = { shape: "square", size: 2 };
+    const shown = ghosts();
+    move(940, 0);
+    // Three rows of three, a tile apart and by chance a little off that: the last column is past the edge.
+    expect(shown.mock.calls.at(-1)?.[0]).toHaveLength(6);
+    press(940, 0);
+    release(940, 0);
+    await vi.waitFor(() => expect(desk.sent).toHaveLength(1));
+    const [placed] = args<{ spots: { x: number }[] }>();
+    expect(placed?.spots.filter(({ x }) => x <= 1024)).toHaveLength(6);
+    expect(placed?.spots).toHaveLength(6);
+  });
+
   it("draw a box until a type is chosen", async () => {
     const { editor, move, press } = await open();
     editor.use("place");
@@ -454,6 +469,27 @@ describe("the Regions tools", () => {
     press(-600, -600);
     release(-600, -600);
     expect([editor.chosen.mark, desk.sent]).toEqual([null, []]);
+  });
+});
+
+describe("the Regions and Cameras tools", () => {
+  it("leave what does not show", async () => {
+    const answers = { "terrain.setRegion": () => answered(4) };
+    const region = regionMark({ left: 0, bottom: 0, right: 512, top: 256 });
+    const { editor, move, press, release } = await open({ answers, regions: [region] });
+    editor.layers = { ...editor.layers, regions: false, cameras: false };
+    flushSync();
+    editor.use("cameras");
+    press(10, 0);
+    expect([editor.chosen.mark, editor.mouse.drag]).toEqual([null, null]);
+    editor.use("regions");
+    // The corner of the one chosen in the list.
+    editor.chosen.mark = { kind: "region", number: 1 };
+    press(510, 250);
+    move(600, 400);
+    release(600, 400);
+    await vi.waitFor(() => expect(desk.sent).toHaveLength(1));
+    expect(args()).toEqual([{ number: null, left: 510, bottom: 250, right: 600, top: 400 }]);
   });
 });
 

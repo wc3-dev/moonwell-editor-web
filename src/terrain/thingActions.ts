@@ -138,7 +138,7 @@ export class ThingActions {
     const turned = Math.round(view.camera.yaw / (Math.PI / 2)) * (Math.PI / 2);
     const [sin, cos] = [Math.round(Math.sin(turned)), Math.round(Math.cos(turned))];
     const [x, y] = [(right * cos + ahead * sin) * step, (ahead * cos - right * sin) * step];
-    await make(this.#kit, { by: [x, y], turn: 0 });
+    await make(this.#kit, { by: [x, y], turn: 0, step });
     this.#nudging = false;
   }
 
@@ -158,8 +158,16 @@ export class ThingActions {
     return (await send(() => messages.copy({ numbers, area }))) !== undefined;
   };
 
+  /** Copies them and takes them off the map, but for start locations: those are in no copy, so a paste could not bring them back. */
   readonly cut = async (): Promise<void> => {
-    if (await this.copy()) this.remove();
+    const { things } = this.#kit.chosen;
+    const numbers = things
+      .filter(({ kind }) => kind !== "startLocation")
+      .map(({ number }) => number);
+    if (numbers.length < things.length) this.#say(t("terrain.startLocationStays"));
+    // Nothing but start locations: what was copied before stays.
+    if (things.length > 0 && numbers.length === 0) return;
+    if (await this.copy()) this.#edit(numbers, (cut) => messages.remove({ numbers: cut }));
   };
 
   /** Has what was copied follow the mouse until a click puts it down. */

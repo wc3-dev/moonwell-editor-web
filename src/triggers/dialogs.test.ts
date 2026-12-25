@@ -224,6 +224,20 @@ describe("the dialog for a parameter", () => {
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
+  it("goes to the function that a typed name became", async () => {
+    const { shown, becomes } = await showParameter(nothing, { value: true, pick: null });
+    await click("button", "Value");
+    const order = functionOf("0/p0", "Order(smart)", { kind: "call" });
+    const more = { kind: "function", value: "String2OrderIdBJ" } as const;
+    becomes(parameterOf("0/p0", { ...more, text: "Order(smart)", function: order }));
+    const box = shown.getByRole("textbox", { name: "Value" });
+    await fireEvent.input(box, { target: { value: "smart" } });
+    await fireEvent.change(box);
+    await waitFor(() => expect(shown.queryByRole("textbox", { name: "Value" })).toBeNull());
+    const way = shown.getByRole("button", { name: "Function" });
+    expect(way.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("finds an object by its name for a parameter that holds its id", async () => {
     useFolder();
     const { map, shown } = await showParameter(

@@ -116,6 +116,21 @@ describe("a copy", () => {
     ]);
   });
 
+  it("has no start locations, so a cut leaves them on the map", async () => {
+    const start = footman({ number: 6, kind: "startLocation", typeId: "sloc" });
+    const things = await choose([1, 6], { things: [...some, start] });
+    await things.cut();
+    expect(await sent()).toEqual([
+      ["copy", { numbers: [1, 6], area: null }],
+      ["remove", { numbers: [1] }],
+    ]);
+    expect(desk.said).toEqual(["Start locations stay on the map: they cannot be cut."]);
+    // With nothing else to cut, what was copied before stays.
+    desk.editor.chosen.choose([6]);
+    await things.cut();
+    expect(await sent()).toHaveLength(2);
+  });
+
   it("is of a piece of the ground with what stands on it", async () => {
     const things = await choose([]);
     const { chosen, tools } = desk.editor;
