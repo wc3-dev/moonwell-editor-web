@@ -10,15 +10,17 @@ import {
 import { t } from "../../controls/index.ts";
 import type { ObjectLists } from "../../lists/index.ts";
 import { positionNames } from "../looks.ts";
+import Chances from "../parts/Chances.svelte";
 import Rows from "../parts/Rows.svelte";
 import Section from "../parts/Section.svelte";
 import SelectRow from "../parts/SelectRow.svelte";
 import { itemClasses, mostItemLevel } from "../types.ts";
-import Chances from "./Chances.svelte";
-import type { Properties } from "./properties.svelte.ts";
+import type { ChosenValues } from "./chosenValues.svelte.ts";
+import Differ from "./Differ.svelte";
+import Refused from "./Refused.svelte";
 
 type Props = {
-  properties: Properties;
+  values: ChosenValues;
   now: ThingProperties;
   random: RandomPick;
   lists: ObjectLists;
@@ -26,7 +28,7 @@ type Props = {
   groups: readonly RandomGroup[];
 };
 
-let { properties, now, random, lists, groups }: Props = $props();
+let { values, now, random, lists, groups }: Props = $props();
 
 const isItem = $derived(now.kind === "item");
 // Buildings have no level to pick them by.
@@ -53,13 +55,14 @@ const positions = $derived(
 
 function pickFrom(from: PickFrom): void {
   const group = from === "group" && first ? { group: first.number, position: 0 } : {};
-  properties.setRandom({ from, ...group });
+  values.setRandom({ from, ...group });
 }
 </script>
 
 <Section title={t("terrain.prop.random")}>
+  <Differ {values} of="random" />
   <div class="mb-1.5">
-    <Rows wide>
+    <Rows>
       <SelectRow
         label={t("terrain.prop.randomFrom")}
         options={from}
@@ -73,7 +76,7 @@ function pickFrom(from: PickFrom): void {
             label={t("terrain.prop.level")}
             options={levels}
             value={random.level}
-            onpick={(level) => properties.setRandom({ level })}
+            onpick={(level) => values.setRandom({ level })}
           />
         {/if}
         {#if isItem}
@@ -82,7 +85,7 @@ function pickFrom(from: PickFrom): void {
             options={classes}
             value={random.class}
             missing={t("terrain.itemClass.equipment")}
-            onpick={(number) => properties.setRandom({ class: number })}
+            onpick={(number) => values.setRandom({ class: number })}
           />
         {/if}
       {:else if random.from === "group"}
@@ -90,16 +93,17 @@ function pickFrom(from: PickFrom): void {
           label={t("terrain.prop.group")}
           options={groups.map(({ number, name }) => ({ of: number, name }))}
           value={random.group}
-          onpick={(group) => properties.setRandom({ group, position: 0 })}
+          onpick={(group) => values.setRandom({ group, position: 0 })}
         />
         <SelectRow
           label={t("terrain.prop.position")}
           options={positions}
           value={random.position}
           missing={`${random.position + 1}`}
-          onpick={(position) => properties.setRandom({ position })}
+          onpick={(position) => values.setRandom({ position })}
         />
       {/if}
+      <Refused {values} of={["random"]} />
     </Rows>
   </div>
   {#if random.from === "list"}
@@ -107,7 +111,8 @@ function pickFrom(from: PickFrom): void {
       {lists}
       chances={random.list}
       kind={isItem ? "item" : "unit"}
-      onset={(list) => properties.setRandom({ list })}
+      onadd={(list) => values.wait({ random: { ...random, list } })}
+      onset={(list) => values.setRandom({ list })}
     />
   {/if}
 </Section>

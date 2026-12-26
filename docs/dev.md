@@ -100,7 +100,7 @@ its place:
   page in `state.json`.
 - **The shelf follows the tool in hand,** never the other way round.
 - **There is one selection.** Contents, stage and inspector show the same.
-- **Esc goes one step back:** it stops a paste, then takes the Select tools, then lets go of what is selected.
+- **Esc goes one step back:** it stops a paste, then takes the Select tool, then lets go of what is selected.
 
 ## Settings
 
@@ -240,15 +240,19 @@ thing (`Kit` is what they share):
 - **How the user looks at the map** is in `Sight`, whatever map is open: the camera's limits, the cinematic bars, the gizmo.
 - **The contents** (`contents/`) list everything on the map by kind and type. A map can have 45,000 things, so the groups are made
   anew only when things came, went or changed type (`DrawnMap.roster`), and only while something shows them.
-- **Some tools are always in hand:** the Select tools when no others are.
+- **A tool is always in hand:** Select when no other is. It chooses things, and Select Area a piece of the map with its ground and
+  all that stands on it.
 - **What is done with what is chosen** (`ThingActions`, `MarkActions`) is the same for a key, a button and the menu.
 - **The camera is the view's own** (`mapView/steering.ts`). The middle button moves it, or with the setting for a touchpad the
   right one, whose drag then opens no menu (`controls/rightPress.ts`). Whatever moves it goes through
   `MapView.move`: it looks no further than a bit outside the map's camera bounds, and has the game camera's distance and angles
   while it is locked to them (`MapView.ways`).
 - **The shelf** (`shelf/`) shows how the tools in hand are set and what they make, **the inspector** (`inspector/`) what is chosen,
-  and **the dialogs** (`dialogs/`) are for what changes the whole map and for the properties of things. All are made of the rows
-  in `parts/`.
+  and **the dialogs** (`dialogs/`) are for what changes the whole map. All are made of the rows in `parts/`.
+- **The values of the things chosen** (`ChosenValues`) are for all of them at once. The core says which values they have and in
+  which they differ (`terrain.properties`), as it would take a message for each otherwise. A change is sent at once, is one undo,
+  and shows before the core has answered, so that two quick ones do not undo each other. What is half made, such as an ability
+  with no type yet, waits until it is whole. What the core refuses says why at the value.
 - **A dialog keeps what the user changed and nothing else**, and shows the map's own values for the rest. It sends all of it in
   one message, so it is one undo, and stays open with what is wrong when the core refuses it.
 

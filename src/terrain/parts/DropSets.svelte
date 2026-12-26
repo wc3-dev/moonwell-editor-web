@@ -4,13 +4,19 @@ import Plus from "@lucide/svelte/icons/plus";
 import type { DropSet } from "../../bridge/index.ts";
 import { t } from "../../controls/index.ts";
 import type { ObjectLists } from "../../lists/index.ts";
-import TextButton from "../parts/TextButton.svelte";
 import { randomItems } from "../types.ts";
 import Chances from "./Chances.svelte";
+import TextButton from "./TextButton.svelte";
 
-type Props = { lists: ObjectLists; sets: DropSet[]; onset: (sets: DropSet[]) => void };
+type Props = {
+  lists: ObjectLists;
+  sets: DropSet[];
+  /** Takes them with one more item or set, whose type is not picked yet; without it, `onset` does. */
+  onadd?: (sets: DropSet[]) => void;
+  onset: (sets: DropSet[]) => void;
+};
 
-let { lists, sets, onset }: Props = $props();
+let { lists, sets, onset, onadd = onset }: Props = $props();
 </script>
 
 <div class="flex flex-col items-start gap-1.5">
@@ -26,11 +32,12 @@ let { lists, sets, onset }: Props = $props();
         chances={items}
         kind="item"
         others={randomItems}
+        onadd={(items) => onadd(sets.with(at, { items }))}
         onset={(items) => onset(sets.with(at, { items }))}
       />
     </section>
   {/each}
-  <TextButton onclick={() => onset([...sets, { items: [{ id: "", percent: 100 }] }])}>
+  <TextButton onclick={() => onadd([...sets, { items: [{ id: "", percent: 100 }] }])}>
     <Plus size={12} />{t("terrain.drops.add")}
   </TextButton>
 </div>

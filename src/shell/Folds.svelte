@@ -4,8 +4,7 @@ import PanelBottom from "@lucide/svelte/icons/panel-bottom";
 import PanelLeft from "@lucide/svelte/icons/panel-left";
 import PanelRight from "@lucide/svelte/icons/panel-right";
 import SquareTerminal from "@lucide/svelte/icons/square-terminal";
-import { type Icon, IconButton, type Page } from "../controls/index.ts";
-import type { AreaName } from "./areas.svelte.ts";
+import { type AreaName, type Icon, IconButton, type Page } from "../controls/index.ts";
 import type { EditorShell } from "./shell.svelte.ts";
 
 let { shell, page }: { shell: EditorShell; page: Page } = $props();

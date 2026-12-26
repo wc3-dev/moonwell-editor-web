@@ -19,6 +19,7 @@ import MousePointer2 from "@lucide/svelte/icons/mouse-pointer-2";
 import Paintbrush from "@lucide/svelte/icons/paintbrush";
 import RotateCcw from "@lucide/svelte/icons/rotate-ccw";
 import RotateCw from "@lucide/svelte/icons/rotate-cw";
+import Scan from "@lucide/svelte/icons/scan";
 import Shovel from "@lucide/svelte/icons/shovel";
 import Skull from "@lucide/svelte/icons/skull";
 import Spline from "@lucide/svelte/icons/spline";
@@ -53,6 +54,7 @@ export type Look = {
 /** The groups of tools, in the order the toolbar has them. */
 export const groupLooks: Record<ToolGroup, Look> = {
   select: { name: t("terrain.group.select"), icon: MousePointer2 },
+  selectArea: { name: t("terrain.group.selectArea"), icon: Scan },
   ground: { name: t("terrain.group.ground"), icon: Shovel },
   cliffs: { name: t("terrain.group.cliffs"), icon: Mountain },
   water: { name: t("terrain.group.water"), icon: Droplets },

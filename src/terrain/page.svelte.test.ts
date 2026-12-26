@@ -31,7 +31,7 @@ const button = (name: string) => screen.getByRole("button", { name });
 const { contents, inspector, shelf } = areas;
 
 describe("the toolbar's tools", () => {
-  it("are put in the user's hand, and the Select tools when they are put away", async () => {
+  it("are put in the user's hand, and Select when they are put away", async () => {
     const editor = await open();
     expect([editor.tools.group, button("Select").ariaPressed]).toEqual(["select", "true"]);
     await fireEvent.click(button("Cliffs"));
@@ -39,7 +39,9 @@ describe("the toolbar's tools", () => {
     shelf().getByRole("radio", { name: "Ramp" });
     await fireEvent.click(button("Cliffs"));
     expect([editor.tools.group, button("Select").ariaPressed]).toEqual(["select", "true"]);
-    shelf().getByRole("radio", { name: "Things" });
+    await fireEvent.click(button("Select Area"));
+    expect([editor.tools.group, button("Select").ariaPressed]).toEqual(["selectArea", "false"]);
+    shelf().getByRole("button", { name: "Paste" });
   });
 });
 
@@ -180,7 +182,7 @@ describe("the keys on the map", () => {
     const { commands } = terrain(desk.shell, desk.lists);
     const ready = commands.filter(({ ready }) => ready?.() ?? true).map(({ id }) => id);
     expect(ready).toEqual([
-      ...["paste", "terrainTools", "placeDoodads", "placeUnits", "regionTools"],
+      ...["paste", "selectArea", "terrainTools", "placeDoodads", "placeUnits", "regionTools"],
       ...["cameraTools", "selectAll", "nextGrid", "nextPathing", "navalPathing", "nextTerrain"],
       ...["doodadLayer", "unitLayer", "regionLayer", "cameraLayer", "waterLayer", "shadowLayer"],
       ...["lightLayer", "fogLayer", "boundsLayer", "gizmo", "snapCamera", "lockCamera"],
@@ -284,14 +286,16 @@ describe("the right button", () => {
 });
 
 describe("a double click", () => {
-  it("shows the properties of the thing chosen", async () => {
+  it("goes to the values of the thing chosen", async () => {
     const editor = await open();
     editor.use("select");
     await desk.hover(1);
     desk.press(0, 0);
     desk.release(0, 0);
     await fireEvent.dblClick(map());
-    expect(editor.dialog).toBe("properties");
+    await waitFor(() =>
+      expect(document.activeElement).toBe(inspector().getByRole("combobox", { name: "Player" })),
+    );
   });
 });
 
@@ -361,16 +365,16 @@ describe("the inspector", () => {
     editor.chosen.choose([1, 2, 3]);
     flushSync();
     inspector().getByRole("heading", { name: "3 things chosen" });
-    expect(inspector().getByRole("combobox", { name: "Player" }).textContent?.trim()).toBe(
-      "Several",
-    );
+    const player = await inspector().findByRole("combobox", { name: "Player" });
+    expect(player.textContent?.trim()).toBe("Several");
     const box = (name: string) => inspector().getByRole<HTMLInputElement>("textbox", { name });
     expect([box("Facing").value, box("Scale").value]).toEqual(["90", "2"]);
     await fireEvent.input(box("Scale"), { target: { value: "20" } });
     await fireEvent.blur(box("Scale"));
     await waitFor(() => expect(desk.sent).toHaveLength(1));
+    // The core leaves out what a thing does not have, such as a unit a scale.
     const values = { scaleX: 10, scaleY: 10, scaleZ: 10 };
-    expect(desk.sent).toEqual([["setProperties", { numbers: [3], values }]]);
+    expect(desk.sent).toEqual([["setProperties", { numbers: [1, 2, 3], values }]]);
   });
 
   it("shows the facing that is set, and steps from there, where the game turns a thing another way", async () => {
@@ -380,7 +384,7 @@ describe("the inspector", () => {
     editor.use("select");
     editor.chosen.choose([1]);
     flushSync();
-    const box = inspector().getByRole<HTMLInputElement>("textbox", { name: "Facing" });
+    const box = await inspector().findByRole<HTMLInputElement>("textbox", { name: "Facing" });
     expect(box.value).toBe("45");
     await fireEvent.keyDown(box, { key: "ArrowUp" });
     await waitFor(() => expect(desk.sent).toHaveLength(1));
@@ -394,7 +398,7 @@ describe("the inspector", () => {
       answers: { "terrain.setRegion": () => answered(1) },
     });
     const typeInto = async (name: string, text: string) => {
-      const box = inspector().getByRole<HTMLInputElement>("textbox", { name });
+      const box = await inspector().findByRole<HTMLInputElement>("textbox", { name });
       box.focus();
       await fireEvent.input(box, { target: { value: text } });
     };
@@ -428,7 +432,7 @@ describe("the inspector", () => {
     editor.use("select");
     editor.chosen.choose([1]);
     flushSync();
-    const player = inspector().getByRole("combobox", { name: "Player" });
+    const player = await inspector().findByRole("combobox", { name: "Player" });
     expect(player.textContent?.trim()).toBe("Player 12");
   });
 

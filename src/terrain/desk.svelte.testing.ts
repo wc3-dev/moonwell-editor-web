@@ -21,6 +21,7 @@ import { ObjectLists } from "../lists/index.ts";
 import { cameraMark, footman, regionMark, terrainBytes } from "../mapView/testing.ts";
 import TerrainContents from "./contents/TerrainContents.svelte";
 import TerrainInspector from "./inspector/TerrainInspector.svelte";
+import { sharedBy } from "./inspector/testing.ts";
 import TerrainShelf from "./shelf/TerrainShelf.svelte";
 import TerrainStage from "./TerrainStage.svelte";
 import TerrainToolbar from "./TerrainToolbar.svelte";
@@ -104,6 +105,8 @@ export async function openTerrain(given: Given = {}) {
     "terrain.players": () => answered([{ number: 0, name: "Player 1" }]),
     "terrain.weathers": () => answered([]),
     "terrain.sounds": () => answered([]),
+    "terrain.properties": ({ numbers }: { numbers: number[] }) =>
+      answered(sharedBy(things.filter(({ number }) => numbers.includes(number)))),
     "objects.tree": ({ kind }: { kind: Kind }) => answered(given.objects?.[kind] ?? []),
     ...given.answers,
   };
@@ -134,6 +137,7 @@ export async function openTerrain(given: Given = {}) {
     keyOf: () => "",
     visit: () => {},
     show: () => {},
+    unfold: () => {},
     pick: null,
     showObject: (kind, id) => shown.push([kind, id]),
   };
@@ -234,7 +238,7 @@ export function showAreas({ editor, lists, shell }: Desk): void {
   render(TerrainContents, { editor, lists, shell });
   render(TerrainStage, { editor, lists, shell });
   render(TerrainShelf, { editor, lists });
-  render(TerrainInspector, { editor, shell });
+  render(TerrainInspector, { editor, lists, shell });
 }
 
 /** An area of the page, by its name for screen readers. */

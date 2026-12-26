@@ -1,8 +1,5 @@
-import { t } from "../controls/index.ts";
+import { type AreaName, t } from "../controls/index.ts";
 import { remember, remembered } from "../settings/index.ts";
-
-/** The areas that fold away and have a size of their own: a width, or for the shelf a height, which the console has too. */
-export type AreaName = "contents" | "shelf" | "inspector";
 
 /** What a sentence calls them. */
 export const areaNames: Readonly<Record<AreaName, string>> = {
@@ -70,6 +67,11 @@ export class Areas {
     const others = folded.filter((each) => each !== area);
     this.#now = { sizes, folded: others.length < folded.length ? others : [...folded, area] };
     this.keep();
+  };
+
+  /** Brings an area back that is folded away. */
+  readonly unfold = (area: AreaName): void => {
+    if (this.isFolded(area)) this.toggle(area);
   };
 
   /** Has the next start find the areas as they are. */

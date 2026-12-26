@@ -95,7 +95,7 @@ describe("the Select tools", () => {
   it("choose a piece of the ground, which stays outlined", async () => {
     const { editor, move, press, release } = await open();
     editor.use("select");
-    editor.tools.selects = "ground";
+    editor.use("selectArea");
     const shown = outlines();
     press(-1024, -1024);
     move(-800, -900);
@@ -707,8 +707,7 @@ describe("a paste", () => {
 
   it("of ground with things on it leaves those chosen, which a cut takes and copies", async () => {
     const { editor, press } = await open({ answers });
-    editor.use("select");
-    editor.choose("ground");
+    editor.use("selectArea");
     editor.chosen.area = { left: 0, bottom: 0, right: 1, top: 2 };
     await editor.things.paste();
     press(70, 20);

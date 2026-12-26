@@ -17,7 +17,7 @@ type Planted = { spot: Spot; ghost: PlacedThing; overlap: boolean };
 /**
  * The Place tools: a click puts down the type chosen, which shows under the mouse before, red where there is no room for it. A
  * drag puts down another as soon as there is room beside the last, as World Editor's does (mdlsvensson, 2026-12-25). With Shift
- * they may stand in others. On a thing that is there already the mouse does what it does with the Select tools, unless a brush
+ * they may stand in others. On a thing that is there already the mouse does what it does with the Select tool, unless a brush
  * of several is in hand.
  */
 export class PlaceHand implements Hand {

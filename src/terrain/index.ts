@@ -37,7 +37,7 @@ export function terrain(shell: Shell, lists: ObjectLists): Subject {
       contents: view(TerrainContents, { editor, lists, shell }),
       stage: view(TerrainStage, { editor, lists, shell }),
       shelf: view(TerrainShelf, { editor, lists }),
-      inspector: view(TerrainInspector, { editor, shell }),
+      inspector: view(TerrainInspector, { editor, lists, shell }),
       hint: () => hintOf(editor),
     },
     changed: ({ parts }) => (parts.terrain?.changes ? t("terrain.changed") : ""),
@@ -240,6 +240,13 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
       ready: () => editor.tools.group !== "select",
       run: () => editor.use("select"),
     },
+    {
+      id: "selectArea",
+      name: t("command.selectArea"),
+      keys: ["Shift+Space"],
+      ready: () => editor.tools.group !== "selectArea",
+      run: () => editor.use("selectArea"),
+    },
     // The letters World Editor has for its palettes.
     {
       id: "terrainTools",
@@ -285,10 +292,8 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
       menu: "edit.6",
       name: t("command.thingProperties"),
       keys: ["Enter"],
-      ready: hasThings,
-      run: () => {
-        editor.dialog = "properties";
-      },
+      ready: () => hasThings() || chosen.mark !== null,
+      run: editor.editValues,
     },
     {
       id: "raiseThing",

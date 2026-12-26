@@ -19,6 +19,7 @@ export { renameBox } from "./renameBox.ts";
 export { RightPress } from "./rightPress.ts";
 export { default as Select, type Option } from "./Select.svelte";
 export {
+  type AreaName,
   type Command,
   type Console,
   type Fact,

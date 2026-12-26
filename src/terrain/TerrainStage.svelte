@@ -49,7 +49,7 @@ function oncontextmenu(event: MouseEvent): void {
 function ondblclick(): void {
   const { over } = mouse;
   if (!editor.choosesThings || over?.what !== "thing") return;
-  if (editor.chosen.numbers.includes(over.number)) editor.dialog = "properties";
+  if (editor.chosen.numbers.includes(over.number)) editor.editValues();
 }
 
 const arrows: Record<string, [right: number, ahead: number]> = {

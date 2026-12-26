@@ -53,9 +53,7 @@ export function menuOfThings(
         {
           name: t("terrain.properties"),
           note: shell.keyOf("thingProperties"),
-          run: () => {
-            editor.dialog = "properties";
-          },
+          run: editor.editValues,
         },
         {
           name: t("terrain.placeMore"),

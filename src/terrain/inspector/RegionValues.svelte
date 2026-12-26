@@ -10,6 +10,7 @@ import SelectRow from "../parts/SelectRow.svelte";
 import TextButton from "../parts/TextButton.svelte";
 import TextRow from "../parts/TextRow.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
+import { firstValue } from "./firstValue.ts";
 
 let { editor, region }: { editor: TerrainEditor; region: RegionMark } = $props();
 
@@ -32,7 +33,7 @@ let coloring = $state.raw<HTMLElement | null>(null);
 </script>
 
 <Section title={t("terrain.regionChosen")}>
-  <Rows>
+  <div {@attach firstValue(editor)}><Rows>
     {#key region.number}
       <TextRow label={t("terrain.name")} value={region.name} onset={(name) => marks.setRegion({ name })} />
       {#each edges as { edge, name } (edge)}
@@ -68,7 +69,7 @@ let coloring = $state.raw<HTMLElement | null>(null);
       value={region.sound}
       onpick={(sound) => void marks.setRegion({ sound })}
     />
-  </Rows>
+  </Rows></div>
   <div class="mt-1.5 flex flex-wrap gap-1">
     <TextButton onclick={editor.look}>{t("terrain.lookAt")}</TextButton>
     <TextButton onclick={marks.remove}>{t("terrain.remove")}</TextButton>

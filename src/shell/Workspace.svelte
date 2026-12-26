@@ -4,7 +4,7 @@
  * inspector. A page says what it has for each. The console has the shelf's place while it is open, and stays on the page while
  * it is not, as shells run in it.
  */
-import type { AreaName } from "./areas.svelte.ts";
+import type { AreaName } from "../controls/index.ts";
 import Edge from "./Edge.svelte";
 import Folds from "./Folds.svelte";
 import StartPage from "./StartPage.svelte";

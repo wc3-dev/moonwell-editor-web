@@ -11,8 +11,11 @@ import {
 import { type BrushGroup, groundTools, groupTools } from "./groundTools.ts";
 import type { Standing } from "./placing.ts";
 
-/** The groups of tools in the toolbar. */
-export type ToolGroup = BrushGroup | "select" | "place" | "regions" | "cameras";
+/**
+ * The groups of tools in the toolbar. Two choose what is on the map already: `select` things, and `selectArea` a piece of the
+ * map with its ground and all that stands on it.
+ */
+export type ToolGroup = BrushGroup | "select" | "selectArea" | "place" | "regions" | "cameras";
 
 /** What a click places: a type of a kind, and the player it belongs to. */
 export type Placing = {
@@ -24,7 +27,7 @@ export type Placing = {
 
 /** The tool in hand, and how each one is set, which stays as it is while the editor runs. */
 export class Tools {
-  /** The group whose tools the user has in hand: the Select tools when no others are. */
+  /** The group whose tools the user has in hand: the Select tool when no others are. */
   group = $state.raw<ToolGroup>("select");
   /** The tool last used of each group that has brushes. */
   #used = $state.raw<Record<BrushGroup, GroundTool>>({
@@ -42,9 +45,6 @@ export class Tools {
   keepWater = $state(false);
   #tile = $state("");
   #cliffType = $state(0);
-
-  /** What the Select tools choose. */
-  selects = $state.raw<"things" | "ground">("things");
 
   placing = $state.raw<Placing>({ kind: "unit", typeId: "", owner: 0 });
   standing = $state.raw<Standing>({

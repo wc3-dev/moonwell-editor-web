@@ -12,8 +12,9 @@ import SelectShelf from "./SelectShelf.svelte";
 let { editor, lists }: { editor: TerrainEditor; lists: ObjectLists } = $props();
 
 const { group } = $derived(editor.tools);
+const selects = $derived(group === "select" || group === "selectArea");
 // The Select tools need none of what the map offers.
-const problem = $derived(group === "select" ? "" : editor.offers.problem);
+const problem = $derived(selects ? "" : editor.offers.problem);
 </script>
 
 <section
@@ -24,7 +25,7 @@ const problem = $derived(group === "select" ? "" : editor.offers.problem);
     <p class="m-0 px-2.5 pt-2 text-warning" role="alert">{problem}</p>
   {/if}
   <div class="flex min-h-0 flex-1">
-    {#if group === "select"}
+    {#if group === "select" || group === "selectArea"}
       <SelectShelf {editor} />
     {:else if group === "place"}
       <PlaceShelf {editor} {lists} />

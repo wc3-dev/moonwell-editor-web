@@ -8,6 +8,7 @@ import Section from "../parts/Section.svelte";
 import TextButton from "../parts/TextButton.svelte";
 import TextRow from "../parts/TextRow.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
+import { firstValue } from "./firstValue.ts";
 
 let { editor, camera }: { editor: TerrainEditor; camera: CameraMark } = $props();
 
@@ -31,7 +32,7 @@ const values = [
 </script>
 
 <Section title={t("terrain.cameraChosen")}>
-  <Rows>
+  <div {@attach firstValue(editor)}><Rows>
     {#key camera.number}
       <TextRow label={t("terrain.name")} value={camera.name} onset={(name) => marks.setCamera({ name })} />
       {#each values as { value, name, step } (value)}
@@ -43,7 +44,7 @@ const values = [
         />
       {/each}
     {/key}
-  </Rows>
+  </Rows></div>
   <div class="mt-1.5 flex flex-wrap gap-1">
     <TextButton onclick={marks.aim}>{t("terrain.cameraAim")}</TextButton>
     <TextButton onclick={marks.lookThrough}>{t("terrain.cameraLook")}</TextButton>

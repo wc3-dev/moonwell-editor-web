@@ -12,6 +12,7 @@ const groups = choicesOf(groupLooks);
 /** The commands that take the tools of a group. */
 const commands: Record<ToolGroup, string[]> = {
   select: ["selectThings"],
+  selectArea: ["selectArea"],
   ground: ["terrainTools"],
   cliffs: ["terrainTools"],
   water: ["terrainTools"],

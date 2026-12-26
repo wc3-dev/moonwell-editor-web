@@ -5,7 +5,7 @@ import type { Kit } from "../kit.ts";
 import { type Drag, type Hand, isDragged, onView, type Point, type Press } from "./hand.ts";
 
 /**
- * The Select tools for placed things: a click chooses one, and with Shift or Ctrl adds it or takes it out. A drag from the
+ * The Select tool: a click chooses one, and with Shift or Ctrl adds it or takes it out. A drag from the
  * ground chooses those in a box, and a drag of one that is chosen moves all that are, as their gizmo does.
  */
 export class ThingsHand implements Hand {

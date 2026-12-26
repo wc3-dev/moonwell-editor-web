@@ -1,35 +1,37 @@
 <script lang="ts">
-/** The placed things chosen on the map: which, and what is done with all of them at once. */
+/** The placed things chosen on the map: which, what is done with all of them at once, and their values. */
+import Boxes from "@lucide/svelte/icons/boxes";
 import Copy from "@lucide/svelte/icons/copy";
 import Locate from "@lucide/svelte/icons/locate";
 import Scissors from "@lucide/svelte/icons/scissors";
 import Trash from "@lucide/svelte/icons/trash";
-import { thingRules } from "../../bridge/index.ts";
-import { type Tool, Toolbar, t } from "../../controls/index.ts";
-import { common } from "../choosing.ts";
+import { IconButton, type Shell, type Tool, Toolbar, t } from "../../controls/index.ts";
+import { iconPath, type ObjectLists, Picture } from "../../lists/index.ts";
 import { arrangementLooks, choicesOf } from "../looks.ts";
-import NumberRow from "../parts/NumberRow.svelte";
-import PlayerRow from "../parts/PlayerRow.svelte";
-import Rows from "../parts/Rows.svelte";
+import { objectOf } from "../menu.ts";
 import Section from "../parts/Section.svelte";
-import TextButton from "../parts/TextButton.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
+import ThingsValues from "./ThingsValues.svelte";
 
-let { editor }: { editor: TerrainEditor } = $props();
+type Props = {
+  editor: TerrainEditor;
+  lists: ObjectLists;
+  shell: Pick<Shell, "showObject">;
+};
 
-const { chosen, things: actions, offers } = $derived(editor);
-const { things } = $derived(chosen);
+let { editor, lists, shell }: Props = $props();
+
+const { chosen, things: actions } = $derived(editor);
+const { numbers, things } = $derived(chosen);
 const [first] = $derived(things);
-const units = $derived(things.filter(({ kind }) => kind === "unit"));
-const doodads = $derived(things.filter(({ number }) => chosen.doodads.includes(number)));
-
-const facing = $derived(
-  common(things, ({ facing, fileFacing }) => {
-    // The one that is set here, whichever way the game has the thing face.
-    const degrees = Math.round(((fileFacing ?? facing) * 180_000) / Math.PI) / 1000;
-    return ((degrees % 360) + 360) % 360;
-  }),
+/** The one type of all of them; undefined when there are more. */
+const type = $derived(
+  things.every(({ kind, typeId }) => kind === first?.kind && typeId === first.typeId)
+    ? first
+    : undefined,
 );
+const kind = $derived(type && objectOf(type, lists));
+const entry = $derived(type && kind && lists.find(kind, type.typeId));
 
 const tools = $derived<Tool[]>([
   ...choicesOf(arrangementLooks).map(({ of, name, icon }) => ({
@@ -48,45 +50,28 @@ const tools = $derived<Tool[]>([
 
 {#if first}
   <Section title={t("terrain.chosen")} heading={false}>
-    <h2 class="m-0 mb-1 flex gap-2 text-[length:inherit] font-normal text-normal">
-      {#if things.length === 1}
-        <span class="min-w-0 flex-1 truncate" title={first.name}>{first.name}</span>
-        <span class="font-mono text-mono text-faint">{first.typeId}</span>
-      {:else}
+    {#if things.length > 1}
+      <h2 class="m-0 mb-1 text-[length:inherit] font-normal text-normal">
         {t("terrain.chosenMany", { count: things.length })}
-      {/if}
-    </h2>
-    <Toolbar label={t("terrain.actions")} {tools} class="mb-1.5 flex-wrap" />
-    <Rows>
-      {#if units.length > 0}
-        <PlayerRow
-          players={offers.players}
-          value={common(units, ({ owner }) => owner)}
-          onpick={(owner) => void actions.own(owner)}
-        />
-      {/if}
-      <NumberRow
-        label={t("terrain.facing")}
-        value={facing}
-        step={15}
-        onset={(facing) => actions.set(chosen.numbers, { facing })}
-      />
-      {#if doodads.length > 0}
-        <NumberRow
-          label={t("terrain.scale")}
-          value={common(doodads, ({ scale }) => scale)}
-          least={thingRules.leastScale}
-          most={thingRules.mostScale}
-          step={0.05}
-          onset={(scale) => actions.scale(scale)}
-        />
-      {/if}
-    </Rows>
-    <div class="mt-1.5 flex flex-wrap gap-1">
-      <TextButton onclick={() => (editor.dialog = "properties")}>{t("terrain.properties")}</TextButton>
-      {#if doodads.length > 0}
-        <TextButton onclick={actions.settle}>{t("terrain.settle")}</TextButton>
-      {/if}
-    </div>
+      </h2>
+    {/if}
+    {#if type}
+      <div class="mb-1 flex items-center gap-2">
+        {#if entry}<Picture path={iconPath(entry)} class="size-6" />{/if}
+        <span class="min-w-0 flex-1 truncate text-normal" title={type.name}>{type.name}</span>
+        <span class="font-mono text-mono text-faint">{type.typeId}</span>
+        {#if kind && shell.showObject}
+          <IconButton
+            name={t("terrain.showObject")}
+            icon={Boxes}
+            size={14}
+            onclick={() => shell.showObject?.(kind, type.typeId)}
+          />
+        {/if}
+      </div>
+    {/if}
+    <Toolbar label={t("terrain.actions")} {tools} class="mb-2 flex-wrap" />
+    <!-- What is typed or half made is of these things, and goes with them. -->
+    {#key numbers.join()}<ThingsValues {editor} {lists} />{/key}
   </Section>
 {/if}

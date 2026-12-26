@@ -135,7 +135,15 @@
         "type": "string"
       },
       "default": ["Space"],
-      "description": "Choose things on the map (the Terrain Editor's Select tools)"
+      "description": "Choose things on the map (the Terrain Editor's Select tool)"
+    },
+    "selectArea": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Shift+Space"],
+      "description": "Choose an area of the map with all in it (the Terrain Editor's Select Area tool)"
     },
     "terrainTools": {
       "type": "array",
@@ -215,7 +223,7 @@
         "type": "string"
       },
       "default": ["Enter"],
-      "description": "Properties of the things chosen on the map"
+      "description": "Go to the values of what is chosen on the map"
     },
     "raiseThing": {
       "type": "array",

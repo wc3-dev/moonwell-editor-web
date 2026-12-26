@@ -146,6 +146,7 @@ beforeEach(() => {
     keyOf: (command) => ({ paste: "Ctrl V", undo: "Ctrl Z" })[command] ?? "",
     visit: (place) => visited.push(place),
     show: () => {},
+    unfold: () => {},
     pick: null,
     showObject: null,
   };

@@ -3,11 +3,11 @@
 import Plus from "@lucide/svelte/icons/plus";
 import { type Snippet, untrack } from "svelte";
 import { t } from "../../controls/index.ts";
+import { withAt } from "../parts/chances.ts";
 import PickList from "../parts/PickList.svelte";
 import Rows from "../parts/Rows.svelte";
 import TextButton from "../parts/TextButton.svelte";
 import TextRow from "../parts/TextRow.svelte";
-import { withAt } from "./chances.ts";
 
 type Props = {
   label: string;

@@ -38,6 +38,9 @@ export type { MapPick };
 /** What the user pointed at on the map: a thing, by the name the map's script has for it, or a point of the ground. */
 export type Picked = { script: string } | { x: number; y: number };
 
+/** The areas that fold away and have a size of their own: a width, or for the shelf a height, which the console has too. */
+export type AreaName = "contents" | "shelf" | "inspector";
+
 /** A subject's page, by the areas of the window (docs/dev.md, "The areas"). One that it does not name is not there. */
 export type Page = {
   /** The id of the command that shows it, such as `showTerrain`. */
@@ -140,6 +143,8 @@ export type Shell = {
   visit(place: Place): void;
   /** Shows a page, by its id. */
   show(page: string): void;
+  /** Brings back an area of the page that the user has folded away, as they ask for something in it. */
+  unfold(area: AreaName): void;
   /**
    * Has the user point at something on the map, on the page that shows it, and then shows this page again. It gives null when
    * they gave up. Null itself when no page can ask them.

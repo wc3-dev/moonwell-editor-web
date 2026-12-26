@@ -114,6 +114,7 @@ export class FakePage implements FieldsHost {
       keyOf: (command) => ({ copy: "Ctrl C", paste: "Ctrl V" })[command] ?? "",
       visit: () => {},
       show: () => {},
+      unfold: () => {},
       pick: null,
       showObject: null,
     };

@@ -5,11 +5,11 @@ import X from "@lucide/svelte/icons/x";
 import type { Chance, Kind } from "../../bridge/index.ts";
 import { IconButton, t } from "../../controls/index.ts";
 import type { Listed, ObjectLists } from "../../lists/index.ts";
-import NumberInput from "../parts/NumberInput.svelte";
-import TextButton from "../parts/TextButton.svelte";
-import TypePick from "../parts/TypePick.svelte";
 import { percentLeft, withAt } from "./chances.ts";
+import NumberInput from "./NumberInput.svelte";
 import PercentLeft from "./PercentLeft.svelte";
+import TextButton from "./TextButton.svelte";
+import TypePick from "./TypePick.svelte";
 
 type Props = {
   lists: ObjectLists;
@@ -18,16 +18,18 @@ type Props = {
   /** What there is to pick besides the kind's objects. */
   others?: readonly Listed[];
   onset: (chances: Chance[]) => void;
+  /** Takes them with one more, whose type is not picked yet; without it, `onset` does. */
+  onadd?: (chances: Chance[]) => void;
 };
 
-let { lists, chances, kind, others, onset }: Props = $props();
+let { lists, chances, kind, others, onset, onadd = onset }: Props = $props();
 
 // The line the user has just added, which asks for its type at once.
 let added = $state(-1);
 
 function add(): void {
   added = chances.length;
-  onset([...chances, { id: "", percent: Math.max(percentLeft(chances), 0) }]);
+  onadd([...chances, { id: "", percent: Math.max(percentLeft(chances), 0) }]);
 }
 </script>
 

@@ -1,5 +1,6 @@
 import { errorText, onLost } from "../bridge/index.ts";
 import type {
+  AreaName,
   Command,
   Console,
   Fact,
@@ -13,7 +14,7 @@ import type {
 } from "../controls/index.ts";
 import { nameWithKey, sendTyped, t } from "../controls/index.ts";
 import { hotkeyIds, settings } from "../settings/index.ts";
-import { type AreaName, Areas, areaNames } from "./areas.svelte.ts";
+import { Areas, areaNames } from "./areas.svelte.ts";
 import { Frame } from "./frame.svelte.ts";
 import { GameData } from "./gameData.svelte.ts";
 import { History } from "./history.svelte.ts";
@@ -243,6 +244,8 @@ export class EditorShell implements Shell {
   show = (page: string): void => {
     this.#go(this.subjects.find((subject) => subject.page.id === page) ?? this.current);
   };
+
+  readonly unfold = (area: AreaName): void => this.areas.unfold(area);
 
   get pick(): Shell["pick"] {
     const asked = this.subjects.find((subject) => subject.pick);

@@ -50,8 +50,7 @@ export type TerrainDialog =
   | "replaceThings"
   | "heights"
   | "itemTables"
-  | "randomGroups"
-  | "properties";
+  | "randomGroups";
 
 const none: never[] = [];
 
@@ -78,6 +77,8 @@ export class TerrainEditor implements Kit {
   /** Whether the minimap shows. */
   minimap = $state(true);
   dialog = $state.raw<TerrainDialog | null>(null);
+  /** Whether the user asks for the values of what is chosen, which may not be there yet to type in. */
+  asksValues = $state(false);
   /** The ground at the view's corners. */
   seen = $state.raw<[number, number][]>([]);
   /** Goes up when the map looks another way from above. */
@@ -128,7 +129,7 @@ export class TerrainEditor implements Kit {
         () => this.pointing.what,
       ),
       paste: new PasteHand(this),
-      selectGround: new GroundHand(this),
+      selectArea: new GroundHand(this),
       select: things,
       place: new PlaceHand(this, things, () => this.offers.placeType),
       regions: marks,
@@ -141,10 +142,9 @@ export class TerrainEditor implements Kit {
 
   /** What the left button does now. */
   readonly #hand: Hand = $derived.by(() => {
-    const { group, selects } = this.tools;
     if (this.pointing.what) return this.#hands.point;
     if (this.clip.pasting) return this.#hands.paste;
-    return this.#hands[group === "select" && selects === "ground" ? "selectGround" : group];
+    return this.#hands[this.tools.group];
   });
 
   /** Sends an edit and gives the core's answer. A refusal is shown in the status bar, and then there is none. */
@@ -191,7 +191,7 @@ export class TerrainEditor implements Kit {
     return over && describe(over, this.drawn);
   });
 
-  /** Puts the tools of a group in the user's hand, or the Select tools when they have them already. */
+  /** Puts the tools of a group in the user's hand, or the Select tool when they have them already. */
   toggle(group: ToolGroup): void {
     this.use(this.tools.group === group ? "select" : group);
   }
@@ -210,21 +210,14 @@ export class TerrainEditor implements Kit {
     if (this.tools.placing.kind !== kind) this.tools.placeKind(kind);
   }
 
-  /** Has the Select tools choose things, or a piece of the ground. */
-  choose(what: "things" | "ground"): void {
-    this.tools.selects = what;
-    this.chosen.area = null;
-    if (what === "ground") this.chosen.choose([]);
-  }
-
   /** Whether the tools in hand choose placed things, and nothing else has the mouse. */
   get choosesThings(): boolean {
-    const { group, selects } = this.tools;
+    const { group } = this.tools;
     const free = !this.clip.pasting && !this.pointing.what;
-    return free && (group === "place" || (group === "select" && selects === "things"));
+    return free && (group === "place" || group === "select");
   }
 
-  /** Goes one step back: from what is asked for, pasted or dragged, then to the Select tools, then to nothing chosen. */
+  /** Goes one step back: from what is asked for, pasted or dragged, then to the Select tool, then to nothing chosen. */
   readonly letGo = (): void => {
     const { chosen, clip, mouse, pointing, tools } = this;
     if (pointing.what) pointing.giveUp();
@@ -250,7 +243,6 @@ export class TerrainEditor implements Kit {
     }
     if (tools.group !== "place" && tools.group !== "select") this.use("select");
     this.clip.stop();
-    tools.selects = "things";
     chosen.area = null;
     const { kinds } = this.layers;
     if (things.some(({ kind }) => !kinds.has(kind))) {
@@ -274,6 +266,12 @@ export class TerrainEditor implements Kit {
     if (!layers[group]) this.layers = { ...layers, [group]: true };
     this.chosen.mark = mark;
   }
+
+  /** Goes to the values of what is chosen, to type others. */
+  readonly editValues = (): void => {
+    this.asksValues = true;
+    this.#shell.unfold("inspector");
+  };
 
   /** Takes what is chosen off the map. */
   readonly remove = (): void => {

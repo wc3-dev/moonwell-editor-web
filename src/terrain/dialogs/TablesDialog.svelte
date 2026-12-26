@@ -6,10 +6,10 @@
 import { type MapTables, part } from "../../bridge/index.ts";
 import { t } from "../../controls/index.ts";
 import type { ObjectLists } from "../../lists/index.ts";
+import { newGroup } from "../parts/chances.ts";
+import DropSets from "../parts/DropSets.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import { Asking } from "./asking.svelte.ts";
-import { newGroup } from "./chances.ts";
-import Drops from "./Drops.svelte";
 import EditDialog from "./EditDialog.svelte";
 import GroupLines from "./GroupLines.svelte";
 import Named from "./Named.svelte";
@@ -63,7 +63,7 @@ async function apply(): Promise<void> {
       none={t("terrain.tables.noTables")}
     >
       {#snippet children(table, set)}
-        <Drops {lists} sets={table.sets} onset={(sets) => set({ sets })} />
+        <DropSets {lists} sets={table.sets} onset={(sets) => set({ sets })} />
       {/snippet}
     </Named>
   {:else if tables}

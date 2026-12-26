@@ -6,6 +6,7 @@ import type { ToolGroup } from "./tools.svelte.ts";
 const brush = t("terrain.hint.brush");
 const hints: Record<ToolGroup, string> = {
   select: t("terrain.hint.select"),
+  selectArea: t("terrain.hint.selectArea"),
   ground: brush,
   cliffs: brush,
   water: brush,
@@ -18,6 +19,5 @@ export function hintOf({ clip, pointing, tools }: TerrainEditor): string {
   // The map itself says what to point at.
   if (pointing.what) return "";
   if (clip.pasting) return t("terrain.hint.paste");
-  if (tools.group === "select" && tools.selects === "ground") return t("terrain.hint.selectGround");
   return hints[tools.group];
 }

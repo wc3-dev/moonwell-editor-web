@@ -39,8 +39,10 @@ const pick = async (name: string) =>
 
 /** Goes a step up with the arrow beside a number of what is chosen. */
 async function step(name: string): Promise<void> {
-  const box = areas.inspector().getByRole("textbox", { name }).parentElement as HTMLElement;
-  await fireEvent.click(within(box).getByRole("button", { name: "One more" }));
+  const box = await areas.inspector().findByRole("textbox", { name });
+  await fireEvent.click(
+    within(box.parentElement as HTMLElement).getByRole("button", { name: "One more" }),
+  );
 }
 
 it("goes to the camera or region it was set for, when another is picked in the list", async () => {
