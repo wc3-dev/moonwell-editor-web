@@ -393,9 +393,9 @@ the rows of a tree (`LongList`). The one selected is drawn wherever it is: with 
 
 ## Icons
 
-The page's icons are Lucide's, but for the pictures that those who come from World Editor know: its editors and its categories of
-functions. Those are drawn anew. `controls/drawings/` has each as an SVG with the name of the game's file, and `Drawing.svelte`
-shows one.
+The page's icons are Lucide's, but for the pictures that those who come from World Editor know: its editors, its kinds of object
+and its categories of functions. Those are drawn anew. `controls/drawings/` has each as an SVG with the name of the game's file,
+and `Drawing.svelte` shows one. A buff has a drawing of its own, as World Editor has the ability's for it.
 
 - **A drawing is 16 units wide, as it shows in 16 pixels.** What it is of is solid, and a thin line is as thick as Lucide's and
   goes along the middle of a pixel.
