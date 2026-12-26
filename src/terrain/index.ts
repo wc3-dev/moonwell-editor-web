@@ -4,7 +4,6 @@ import { type Command, type Fact, type Shell, type Subject, t, view } from "../c
 import type { ObjectLists } from "../lists/index.ts";
 import type { Layers } from "../mapView/index.ts";
 import TerrainContents from "./contents/TerrainContents.svelte";
-import { hintOf } from "./hint.ts";
 import TerrainInspector from "./inspector/TerrainInspector.svelte";
 import {
   kindsSwitched,
@@ -39,7 +38,6 @@ export function terrain(shell: Shell, lists: ObjectLists): Subject {
       stage: view(TerrainStage, { editor, lists, shell }),
       shelf: view(TerrainShelf, { editor, lists }),
       inspector: view(TerrainInspector, { editor, lists, shell }),
-      hint: () => hintOf(editor),
     },
     changed: ({ parts }) => (parts.terrain?.changes ? t("terrain.changed") : ""),
     commands: commandsOf(editor, shell, lists),
