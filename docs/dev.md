@@ -22,7 +22,9 @@ Each folder in `src/` is a module. What another module may use of it is what its
 | `terrain`      | The terrain page: the map in its view, and the tools that change it         | Controls, bridge, settings, lists, map view                        |
 | `files`        | The files' page: the map's imported files in a table, and what names them   | Controls, bridge, settings, lists, model preview                   |
 | `scripts`      | The script editor: the scripts that are open, in Monaco                     | Controls, bridge, settings                                         |
-| `triggers`     | The trigger page: the tree, a category's cards on a grid, and dialogs       | Controls, bridge, settings, lists, scripts                         |
+| `functions`    | A function in words, and what a parameter of it can be set to               | Controls, bridge, lists                                            |
+| `triggers`     | The trigger page: the tree, a category's cards on a grid, and dialogs       | Controls, bridge, settings, lists, functions, scripts              |
+| `ai`           | The AI page: the parts of an AI, its lists, and what can be added to them   | Controls, bridge, lists, functions                                 |
 | `console`      | What is wrong with the map, and the shells, in xterm.js                     | Controls, bridge, settings                                         |
 | `shell`        | Everything around the pages (below)                                         | Controls, bridge, settings                                         |
 
@@ -375,6 +377,20 @@ World Editor's Asset Manager: the files that the map has besides its own. `Files
   graphics mode the user has chosen, but for those that the game finds by another's name, such as a portrait.
 - **What an edit leaves behind it says in a dialog,** as the user has to act on it: files that were not imported or written, and
   places that still have a moved file's old path.
+
+## The AI page
+
+`AiEditor` (`ai/editor.svelte.ts`) is what the page shows and does: the AIs in the open map and those of files beside it, the part
+of one that is picked, and the lines selected in it. `here` keeps what is picked, and starts anew with another map.
+
+- **Every list is one table** (`LinesTable.svelte`): `rows.ts` says what stands in it, and the inspector (`LineValues.svelte`) has the
+  values of the line selected. While no wave is selected, it has how the attacks go as a whole.
+- **The shelf is there for a list only** (`Page.shelf`), and has what the list can have one more of. Before something is typed that is
+  what the AI's race has, which the core says (`ai.types`).
+- **Conditions show and take their parameters as triggers do** (`functions`): those with a name, and the custom one that a line can have.
+  `asked` is the one that shows. A click on a word opens its parameter, and Esc goes back out of it.
+- **A new AI is in the map,** and so is what is added to it from a file. "General" says what the script of one is, and what starts it.
+- **The list of AIs is asked for again** when a file is opened or closed too, which is no change of the map (`#opened`).
 
 ## The script editor
 

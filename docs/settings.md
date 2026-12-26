@@ -222,6 +222,13 @@ of two different pages can share a key, as one page shows at a time.
 | `useAsSound`       | Make a sound of the file selected                                                | `Ctrl+U`                 |
 | `useAsMusic`       | Make music of the file selected                                                  | `Ctrl+M`                 |
 | `playSound`        | Play the sound selected, or stop it                                              | `Space`                  |
+| `openAi`           | Open an AI file                                                                  | none                     |
+| `addAi`            | Add the AI to the map                                                            | none                     |
+| `copyAi`           | Save a copy of the AI                                                            | none                     |
+| `exportAi`         | Export the AI's script                                                           | none                     |
+| `duplicateLine`    | Duplicate the lines selected                                                     | `Ctrl+D`                 |
+| `lineUp`           | Move the lines selected up                                                       | `Alt+ArrowUp`            |
+| `lineDown`         | Move the lines selected down                                                     | `Alt+ArrowDown`          |
 | `filterFields`     | Filter the fields                                                                | `Ctrl+F`                 |
 | `fieldIds`         | Show field ids                                                                   | `Ctrl+D`                 |
 | `resetField`       | Put the field selected back to the standard                                      | `Ctrl+R`                 |
@@ -247,6 +254,7 @@ of two different pages can share a key, as one page shows at a time.
 | `showSounds`       | Show the Sound Editor                                                            | `F5`                     |
 | `showScripts`      | Show the Script Editor                                                           | none                     |
 | `showFiles`        | Show the Files                                                                   | `F12`                    |
+| `showAi`           | Show the AI Editor                                                               | `F8`                     |
 | `showDetails`      | Show the details view                                                            | none                     |
 | `showTable`        | Show the table view                                                              | none                     |
 | `kindUnit`         | Show units                                                                       | none                     |

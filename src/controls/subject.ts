@@ -84,8 +84,8 @@ export type Page = {
   toolbar?: View;
   /** At the left: what the map has, to pick from. */
   contents?: View;
-  /** Under the stage: how the tool in hand is set, and what the next click makes. */
-  shelf?: View;
+  /** Under the stage: how the tool in hand is set, and what the next click makes. A page can have it at times only. */
+  shelf?: View | undefined;
   /** At the right: the values of what is selected. */
   inspector?: View;
 };

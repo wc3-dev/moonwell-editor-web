@@ -5,29 +5,53 @@
  * in, whose other parameters are a click away, and under it that of the function it holds, with the parameters inside it.
  */
 import Crosshair from "@lucide/svelte/icons/crosshair";
-import type {
-  FunctionView,
-  ParameterChoices,
-  ParameterKind,
-  ParameterView,
-} from "../bridge/index.ts";
+import type { Attachment } from "svelte/attachments";
+import type { MapPick, ParameterChoices, ParameterKind } from "../bridge/index.ts";
 import { TextInput, t } from "../controls/index.ts";
-import { fullName, iconPath, type Listing } from "../lists/index.ts";
-import type { OpenParameter, TriggerEditor } from "./editor.svelte.ts";
+import { fullName, iconPath, type Listing, type ObjectLists } from "../lists/index.ts";
 import FoundList from "./FoundList.svelte";
-
-type Props = { editor: TriggerEditor } & OpenParameter;
-
-let { editor, trigger, held, function: holder, around }: Props = $props();
+import type { OpenParameter } from "./parameters.ts";
+import Word from "./Word.svelte";
+import Words from "./Words.svelte";
 
 type Way = Exclude<ParameterKind, "none">;
 
+type Props = OpenParameter & {
+  lists: ObjectLists;
+  /** What it can be set to; null until that is there. */
+  choices: ParameterChoices | null;
+  /** Why that is not there; "" when it is or will be. */
+  problem: string;
+  /** Sets it. Gives why the core refused the value, or null. */
+  onset: (way: Way, value: string) => Promise<string | null>;
+  /** Opens another parameter: one inside it, around it or beside it. */
+  onopen: (path: string) => void;
+  /** Goes back to what is around it. */
+  onleave: () => void;
+  /** Has the user point at something on the map; undefined where there is no map to point at. */
+  onpick?: ((what: MapPick) => unknown) | undefined;
+  /** Gets the first box, as it comes. */
+  box?: Attachment<HTMLInputElement | HTMLTextAreaElement> | undefined;
+};
+
+let {
+  held,
+  function: holder,
+  around,
+  lists,
+  choices,
+  problem: missing,
+  onset,
+  onopen,
+  onleave,
+  onpick,
+  box,
+}: Props = $props();
+
 const mostObjects = 100;
 
-const { functions, lists } = $derived(editor);
 const { path, kind, value } = $derived(held);
-const choices = $derived(editor.choicesOf(trigger, path));
-const title = $derived(held.name || t("triggers.parameter.index"));
+const title = $derived(held.name || t("parameter.index"));
 
 const ways = $derived(choices ? waysOf(choices) : []);
 let picked = $state<Way | null>(null);
@@ -58,69 +82,35 @@ const now = $derived(kind === way ? value : "");
 /** The one that the arrow keys are on: at first the one it holds. */
 let at = $derived(now);
 const problem = $derived(
-  refused ||
-    editor.choicesProblem(trigger, path) ||
-    (way === "value" && choices?.object ? lists.problem(choices.object) : ""),
+  refused || missing || (way === "value" && choices?.object ? lists.problem(choices.object) : ""),
 );
 
 function waysOf({ presets, variables, functions, value }: ParameterChoices) {
   const all: { way: Way; name: string; there: boolean }[] = [
-    { way: "preset", name: t("triggers.parameter.preset"), there: presets.length > 0 },
-    { way: "variable", name: t("triggers.parameter.variable"), there: variables.length > 0 },
-    { way: "function", name: t("triggers.parameter.function"), there: functions.length > 0 },
-    { way: "value", name: t("triggers.parameter.value"), there: value },
+    { way: "preset", name: t("parameter.preset"), there: presets.length > 0 },
+    { way: "variable", name: t("parameter.variable"), there: variables.length > 0 },
+    { way: "function", name: t("parameter.function"), there: functions.length > 0 },
+    { way: "value", name: t("parameter.value"), there: value },
   ];
   return all.filter(({ there }) => there);
 }
 
 /** Gives whether the core took it. */
 async function set(way: Way, value: string): Promise<boolean> {
-  refused = (await functions.setParameter(trigger, path, way, value)) ?? "";
+  refused = (await onset(way, value)) ?? "";
   // What was typed can have become something else: the name of an order is a function that gives it.
   if (!refused && picked === way) picked = null;
   return !refused;
 }
 
-/** Puts the cursor in the box, once the user asks for the value. */
-function firstBox(box: HTMLInputElement | HTMLTextAreaElement): void {
-  if (!editor.asksValue) return;
-  editor.asksValue = false;
-  box.focus();
-  box.select();
-}
-
-/** Esc empties the box, then goes back to the parameter around this one, and from the outermost to its word on the card. */
+/** Esc empties the box, then goes back to what is around the parameter. */
 function onkeydown(event: KeyboardEvent): void {
   if (event.key !== "Escape") return;
   event.stopPropagation();
-  if (filter) {
-    filter = "";
-    return;
-  }
-  const word = `[data-parameter="${trigger} ${path}"]`;
-  if (!functions.closeParameter()) {
-    document.querySelector<HTMLElement>(word)?.focus({ preventScroll: true });
-  }
+  if (filter) filter = "";
+  else onleave();
 }
 </script>
-
-{#snippet words({ sentence }: FunctionView)}
-  {#each sentence as { text, parameter }, index (index)}
-    {#if parameter}{@render word(parameter)}{:else}{text}{/if}
-  {/each}
-{/snippet}
-
-{#snippet word(parameter: ParameterView, name = parameter.name)}
-  <button
-    type="button"
-    class="rounded-ui px-0.5 text-left {parameter.path === path
-      ? 'bg-accent-background text-normal'
-      : `underline decoration-dotted underline-offset-2 hover:bg-hover ${parameter.kind === 'none' ? 'text-warning' : 'text-accent-text'}`}"
-    title={name}
-    aria-current={parameter.path === path ? "true" : undefined}
-    onclick={() => functions.openBeside(parameter.path)}>{parameter.text}</button
-  >
-{/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions (its boxes and buttons have the keys, but for Esc) -->
 <div class="flex min-h-0 flex-1 flex-col gap-2" {onkeydown}>
@@ -128,7 +118,7 @@ function onkeydown(event: KeyboardEvent): void {
   <h2 class="m-0 flex min-w-0 flex-wrap items-baseline gap-x-1 text-small font-normal">
     {#each around as { name, path } (path)}
       {#if path}
-        <button type="button" class="hover:text-normal" onclick={() => functions.openBeside(path)}>{name}</button>
+        <button type="button" class="hover:text-normal" onclick={() => onopen(path)}>{name}</button>
       {:else}<span>{name}</span>{/if}
       <span aria-hidden="true">›</span>
     {/each}
@@ -136,7 +126,7 @@ function onkeydown(event: KeyboardEvent): void {
 </h2>
     {#if choices?.type && choices.type !== title}<span class="ml-auto shrink-0">{choices.type}</span>{/if}
   </div>
-  <p class="m-0 text-soft">{@render words(holder)}</p>
+  <p class="m-0 text-soft"><Words function={holder} open={path} {onopen} /></p>
 
   <div class="flex flex-wrap items-center gap-0.5 border-t border-line-faint pt-2" role="group" aria-label={title}>
     {#each ways as each (each.way)}
@@ -151,14 +141,14 @@ function onkeydown(event: KeyboardEvent): void {
         {each.name}
       </button>
     {/each}
-    {#if choices?.pick && editor.pick}
+    {#if choices?.pick && onpick}
       {@const what = choices.pick}
       <button
         type="button"
         class="ml-auto rounded-ui p-1 text-muted hover:bg-hover hover:text-normal"
-        title={t("triggers.parameter.pick")}
-        aria-label={t("triggers.parameter.pick")}
-        onclick={() => void functions.pick(trigger, path, what)}
+        title={t("parameter.pick")}
+        aria-label={t("parameter.pick")}
+        onclick={() => void onpick(what)}
       >
         <Crosshair size={14} />
       </button>
@@ -166,35 +156,52 @@ function onkeydown(event: KeyboardEvent): void {
   </div>
 
   {#if held.function && way === "function"}
-    <p class="m-0 text-normal">{@render words(held.function)}</p>
+    <p class="m-0 text-normal"><Words function={held.function} open={path} {onopen} /></p>
   {:else if held.index && way === "variable"}
     <p class="m-0 text-normal">
-      {value}[{@render word(held.index, t("triggers.parameter.index"))}]
+      {value}[<Word parameter={held.index} name={t("parameter.index")} open={path} {onopen} />]
     </p>
   {/if}
 
   {#if way === "value" && !choices?.object}
     <TextInput
-      label={t("triggers.parameter.value")}
+      label={t("parameter.value")}
       value={held.typed}
       lines={choices?.lines}
       onset={(typed) => set("value", typed)}
       dropped={() => (refused = "")}
-      box={firstBox}
+      {box}
     />
+    {#if choices && choices.files.length > 0}
+      <div class="flex min-h-0 flex-col overflow-auto" role="group" aria-label={t("parameter.files")}>
+        {#each choices.files as file (file)}
+          <button
+            type="button"
+            class="h-[22px] shrink-0 truncate rounded-ui px-1.5 text-left {held.typed === file
+              ? 'bg-selection text-normal'
+              : 'text-soft hover:bg-hover'}"
+            title={file}
+            aria-pressed={held.typed === file}
+            onclick={() => void set("value", file)}
+          >
+            {file}
+          </button>
+        {/each}
+      </div>
+    {/if}
   {:else if way}
     {#key way}
       <FoundList
         label={title}
-        finds={way === "value" ? t("triggers.parameter.search") : t("triggers.parameter.filter")}
+        finds={way === "value" ? t("parameter.search") : t("parameter.filter")}
         bind:text={filter}
         items={listed}
         bind:at
         chosen={now}
         ontake={(key) => void set(way, key)}
         onclick={(key) => void set(way, key)}
-        none={filter ? t("triggers.parameter.noMatch") : ""}
-        box={firstBox}
+        none={filter ? t("parameter.noMatch") : ""}
+        {box}
       />
     {/key}
   {/if}

@@ -1,4 +1,5 @@
 import { mount } from "svelte";
+import { ai } from "./ai/index.ts";
 import { type Connection, connect } from "./bridge/index.ts";
 import { console } from "./console/index.ts";
 import type { Shell, Subject } from "./controls/index.ts";
@@ -23,6 +24,7 @@ export function subjects(shell: Shell): Subject[] {
     sounds(shell),
     scripts(scriptEditor),
     files(shell),
+    ai(shell, lists),
   ];
 }
 
