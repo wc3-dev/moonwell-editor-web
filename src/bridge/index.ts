@@ -15,6 +15,7 @@ export type {
   Choice,
   ChoiceEntry,
   ChoiceList,
+  ChosenFile,
   CliffKind,
   CliffPatch,
   CliffPiece,
@@ -23,6 +24,8 @@ export type {
   DropSet,
   FieldType,
   FieldView,
+  FileUse,
+  FileUser,
   FunctionCategory,
   FunctionEntry,
   FunctionKind,
@@ -37,9 +40,14 @@ export type {
   HdWater,
   HeldAbility,
   HeldItem,
+  ImportedFile,
+  ImportKind,
+  ImportMode,
+  ImportUses,
   ItemTable,
   Kind,
   LampView,
+  LeftImport,
   LightKind,
   LightPoint,
   LightQuality,
@@ -57,6 +65,8 @@ export type {
   MapRect,
   MapState,
   MapTables,
+  MovedImport,
+  NewImport,
   NewTileset,
   NewValue,
   NewWater,
@@ -115,6 +125,7 @@ export type {
 } from "@wc3-dev/moonwell-editor-bridge";
 export {
   groundRules,
+  importRules,
   lightRules,
   newMapRules,
   objectRules,
@@ -141,4 +152,4 @@ export {
 export { type Connection, toApp, toDevelopmentHost } from "./connection.ts";
 export { FromMap } from "./fromMap.svelte.ts";
 export { keepSame } from "./keepSame.ts";
-export { mapRead, readings } from "./readings.svelte.ts";
+export { changedFiles, filesChanged, mapRead, readings } from "./readings.svelte.ts";

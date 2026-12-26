@@ -160,7 +160,7 @@ of two different pages can share a key, as one page shows at a time.
 | `regionTools`      | The tools for regions                                                            | `R`                      |
 | `cameraTools`      | The tools for cameras                                                            | `M`                      |
 | `lightTools`       | The tool for the map's light                                                     | `Shift+L`                |
-| `selectAll`        | Choose everything on the map                                                     | `Ctrl+A`                 |
+| `selectAll`        | Choose everything                                                                | `Ctrl+A`                 |
 | `placeMore`        | Place more of what is chosen on the map                                          | `Ctrl+P`                 |
 | `showThingObject`  | Show what is chosen on the map in the Object Editor                              | `Ctrl+F1`                |
 | `cutThings`        | Cut the things chosen on the map                                                 | `Ctrl+X`                 |
@@ -222,6 +222,11 @@ of two different pages can share a key, as one page shows at a time.
 | `filterFields`     | Filter the fields                                                                | `Ctrl+F`                 |
 | `fieldIds`         | Show field ids                                                                   | `Ctrl+D`                 |
 | `resetField`       | Put the field selected back to the standard                                      | `Ctrl+R`                 |
+| `importFiles`      | Import files                                                                     | `Ctrl+I`                 |
+| `importFolder`     | Import a folder                                                                  | `Ctrl+Shift+I`           |
+| `replaceFile`      | Replace the file                                                                 | none                     |
+| `exportFiles`      | Export the files chosen                                                          | `Ctrl+E`                 |
+| `filterFiles`      | Filter the files                                                                 | `Ctrl+F`                 |
 | `back`             | Back                                                                             | `Alt+ArrowLeft`          |
 | `forward`          | Forward                                                                          | `Alt+ArrowRight`         |
 | `settings`         | Open the settings                                                                | `F10`                    |
@@ -237,6 +242,7 @@ of two different pages can share a key, as one page shows at a time.
 | `showTriggers`     | Show the Trigger Editor                                                          | `F4`                     |
 | `showObjects`      | Show the Object Editor                                                           | `F6`                     |
 | `showScripts`      | Show the Script Editor                                                           | none                     |
+| `showFiles`        | Show the Files                                                                   | `F12`                    |
 | `showDetails`      | Show the details view                                                            | none                     |
 | `showTable`        | Show the table view                                                              | none                     |
 | `kindUnit`         | Show units                                                                       | none                     |
@@ -247,7 +253,7 @@ of two different pages can share a key, as one page shows at a time.
 | `kindBuff`         | Show buffs/effects                                                               | none                     |
 | `kindUpgrade`      | Show upgrades                                                                    | none                     |
 | `changedOnly`      | Show changed fields only                                                         | none                     |
-| `clearFilters`     | Clear the field filters                                                          | none                     |
+| `clearFilters`     | Clear the filters                                                                | none                     |
 | `collapseAll`      | Collapse all categories                                                          | none                     |
 | `expandAll`        | Expand all categories                                                            | none                     |
 

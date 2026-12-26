@@ -1,6 +1,7 @@
 import { untrack } from "svelte";
 import {
   address,
+  changedFiles,
   errorText,
   type GraphicsMode,
   type MapInfo,
@@ -382,7 +383,8 @@ export class TerrainEditor implements Kit {
       const { map } = this.#shell;
       const pathing = this.layers.pathing !== "none";
       const { hour } = this.sight;
-      const wanted = map && { map, mode: settings.graphicsMode, hour, pathing };
+      const files = changedFiles();
+      const wanted = map && { map, mode: settings.graphicsMode, hour, pathing, files };
       untrack(() => {
         if (map?.info !== this.#map) this.#forget();
         this.#map = map?.info ?? null;

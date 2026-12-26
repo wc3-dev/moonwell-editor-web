@@ -19,6 +19,7 @@ Each folder in `src/` is a module. What another module may use of it is what its
 | `tooltips`     | An object's tooltip as the game shows it, and the editor of its texts       | Controls, bridge, settings, lists, fields                          |
 | `objects`      | The object page: the tree, one object, and what is done with whole ones     | Controls, bridge, settings, lists, fields, model preview, tooltips |
 | `terrain`      | The terrain page: the map in its view, and the tools that change it         | Controls, bridge, settings, lists, map view                        |
+| `files`        | The files' page: the map's imported files in a table, and what names them   | Controls, bridge, settings, lists, model preview                   |
 | `scripts`      | The script editor: the scripts that are open, in Monaco                     | Controls, bridge, settings                                         |
 | `triggers`     | The trigger page: the tree, a category's cards on a grid, and dialogs       | Controls, bridge, settings, lists, scripts                         |
 | `console`      | What is wrong with the map, and the shells, in xterm.js                     | Controls, bridge, settings                                         |
@@ -139,9 +140,10 @@ message is there as soon as the core has written it. Only the `bridge` module im
   anew only what it changed. What takes long to make, such as a model, follows a `$derived` of the values it is made from.
 - **The core decides.** The page never works out from a text on screen what something is, and does not check first whether an
   edit is allowed: it sends it, and shows the refusal.
-- **A map that is read again may have other files at the same paths.** `readings` counts how often one was read. The address of
-  an icon has that number in it, as a browser goes on showing the picture that it has of an address, and what else is made of a
-  map's own file is made again when it changes.
+- **A map that is read again may have other files at the same paths,** and so has one whose imported files were edited: the core
+  names those (`assets.changed`). `readings` counts both. The address of an icon has that number in it, as a browser goes on
+  showing the picture that it has of an address, and what else is made of a map's own file is made again when it changes. The map
+  view is loaded anew only when it has asked for one of the files that changed (`MapView.shows`).
 
 The connection is handed to the page: WebView2 in the app, a WebSocket to the core's development host in a browser
 (`VITE_CORE=localhost:6000` for another address than `localhost:5174`).
@@ -315,6 +317,22 @@ written and its names looked up, and what a parameter can be set to, so the page
   (`drag.svelte.ts`).
 - **A script on a card is in CodeMirror** (`ScriptBox.svelte`), not in Monaco, which puts a click in the wrong place when CSS
   scales it. JASS has a parser of the page's own there (`jass.ts`).
+
+## The files' page
+
+World Editor's Asset Manager: the files that the map has besides its own. `FilesEditor` has the state of the whole page, and
+`table.ts` works out the folders and the rows.
+
+- **A folder is one of the files' names,** as object data have them. What a file is for (a graphics mode, teenagers, a language) is a
+  folder in the map too, and shows as a column.
+- **Nothing is done with a file that does not show.** What is chosen and then filtered out is not deleted with the rest.
+- **A file is chosen by its path,** which a move changes. So both paths are chosen until the list has the new one.
+- **Files dropped on the page have no path on the computer.** `dropped.ts` hands the core what is in them, in pieces, and then they are
+  imported as any other. The browser forgets a drop once its event is over, so its entries are taken at once.
+- **Pictures and models show by the file's whole path,** folder for its graphics mode and all: that is this very file whatever mode the
+  user has chosen.
+- **What an edit leaves behind it says in a dialog,** as the user has to act on it: files that were not imported or written, and
+  places that still have a moved file's old path.
 
 ## The script editor
 

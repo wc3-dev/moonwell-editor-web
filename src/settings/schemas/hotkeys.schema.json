@@ -199,7 +199,7 @@
         "type": "string"
       },
       "default": ["Ctrl+A"],
-      "description": "Choose everything on the map"
+      "description": "Choose everything"
     },
     "placeMore": {
       "type": "array",
@@ -689,6 +689,46 @@
       "default": ["Ctrl+R"],
       "description": "Put the field selected back to the standard"
     },
+    "importFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Ctrl+I"],
+      "description": "Import files"
+    },
+    "importFolder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Ctrl+Shift+I"],
+      "description": "Import a folder"
+    },
+    "replaceFile": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Replace the file"
+    },
+    "exportFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Ctrl+E"],
+      "description": "Export the files chosen"
+    },
+    "filterFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Ctrl+F"],
+      "description": "Filter the files"
+    },
     "back": {
       "type": "array",
       "items": {
@@ -809,6 +849,14 @@
       "default": [],
       "description": "Show the Script Editor"
     },
+    "showFiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["F12"],
+      "description": "Show the Files"
+    },
     "showDetails": {
       "type": "array",
       "items": {
@@ -895,7 +943,7 @@
         "type": "string"
       },
       "default": [],
-      "description": "Clear the field filters"
+      "description": "Clear the filters"
     },
     "collapseAll": {
       "type": "array",

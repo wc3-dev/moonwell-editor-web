@@ -16,7 +16,14 @@ import type { Graphics, MapView } from "../mapView/index.ts";
 const messages = part("terrain");
 
 /** What is to be drawn: an open map as it stands now, in a graphics mode, at an hour, and whether its pathing is needed. */
-export type Wanted = { map: OpenMap; mode: GraphicsMode; hour: number; pathing: boolean };
+export type Wanted = {
+  map: OpenMap;
+  mode: GraphicsMode;
+  hour: number;
+  pathing: boolean;
+  /** The map's own files that have changed since it was read, the last at the end. */
+  files: readonly string[];
+};
 
 /** The hour whose lights the scene has. */
 export const noon = 12;
@@ -33,6 +40,8 @@ type Taken = {
   /** The hour it is lit at. */
   hour: number;
   pathing: boolean;
+  /** How many of the changed files it was loaded after. */
+  files: number;
 };
 
 /**
@@ -92,6 +101,7 @@ export class DrawnMap {
       this.#changes++;
       this.#cast++;
     }
+    this.#dropChanged(wanted);
     this.ready = this.#isTaken(wanted);
     if (wanted) this.#asking ??= this.#catchUp();
   }
@@ -101,6 +111,17 @@ export class DrawnMap {
     // The page learns of an edit before its answer, and shows it with the next tick.
     await tick();
     await this.#asking;
+  }
+
+  /** Has all of the map loaded anew once a file that the view has something of is another one, as after an import. */
+  #dropChanged(wanted: Wanted | null): void {
+    const taken = this.#taken;
+    if (!wanted || !taken || !this.#isTaken(wanted)) return;
+    const others = wanted.files.slice(taken.files);
+    taken.files = wanted.files.length;
+    if (!others.some((path) => this.#view.shows(path))) return;
+    this.#taken = null;
+    this.#read = null;
   }
 
   #isTaken(wanted: Wanted | null): boolean {
@@ -150,7 +171,8 @@ export class DrawnMap {
     if (!taken || !this.#isTaken(wanted)) {
       const scene = await messages.scene({ mode });
       if (!(await show(scene, messages.things({ mode })))) return;
-      taken = { info, mode, number: scene.number, ...versions(state), hour, pathing: false };
+      const files = wanted.files.length;
+      taken = { info, mode, number: scene.number, ...versions(state), hour, pathing: false, files };
       this.#taken = taken;
       this.ready = true;
       this.#changes++;

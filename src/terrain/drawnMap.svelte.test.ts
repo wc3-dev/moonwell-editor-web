@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { connect, type MapInfo, type MapState, on, part, type Scene } from "../bridge/index.ts";
 import { answered, editTheTerrain, type FakeCore } from "../bridge/testing.ts";
 import { MapView } from "../mapView/index.ts";
-import { DrawnMap, noon } from "./drawnMap.svelte.ts";
+import { DrawnMap, noon, type Wanted } from "./drawnMap.svelte.ts";
 
 const path = "C:\\Maps\\Sample";
 const messages = part("terrain");
@@ -31,8 +31,8 @@ beforeEach(async () => {
 });
 
 /** Shows the map as it stands now, as a page does each time the core tells of a change. */
-const show = (more: { pathing?: boolean; mode?: "de" | "sd"; hour?: number } = {}) =>
-  drawn.show({ map: { info, state }, mode: "de", hour: noon, pathing: false, ...more });
+const show = (more: Partial<Wanted> = {}) =>
+  drawn.show({ map: { info, state }, mode: "de", hour: noon, pathing: false, files: [], ...more });
 const asked = (command: string) => core.names.filter((name) => name === command).length;
 const quiet = () => new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -114,6 +114,23 @@ describe("the map drawn", () => {
     await quiet();
     // The answers for the map that is gone come to nothing.
     expect([view.map, drawn.scene]).toEqual(["", null]);
+  });
+
+  it("is loaded anew when a file it is made of is another one, but not for any other file", async () => {
+    const shows = vi.spyOn(view, "show");
+    const ready = () => vi.waitFor(() => expect(drawn.ready).toBe(true));
+    const uses = vi.spyOn(view, "shows").mockImplementation((file) => file === "tree.mdx");
+    show();
+    await ready();
+    show({ files: ["icon.blp"] });
+    expect(drawn.ready).toBe(true);
+    show({ files: ["icon.blp", "tree.mdx"] });
+    expect(drawn.ready).toBe(false);
+    await ready();
+    show({ files: ["icon.blp", "tree.mdx"] });
+    await quiet();
+    expect(shows.mock.calls.map(([, , , , again]) => again)).toEqual([true, true]);
+    expect(uses).toHaveBeenCalledTimes(2);
   });
 
   it("is loaded anew when the map was read from disk again, but not whenever it is taken whole", async () => {

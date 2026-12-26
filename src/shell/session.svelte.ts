@@ -1,5 +1,6 @@
 import {
   errorText,
+  filesChanged,
   isRefusal,
   type MapInfo,
   type MapState,
@@ -59,6 +60,7 @@ export class Session {
   constructor(say: Shell["say"], opened: () => void = () => {}) {
     this.#say = say;
     this.#opened = opened;
+    on("assets", "changed", ({ paths }) => filesChanged(paths));
     on("map", "changed", (state) => {
       if (this.opening) this.#told = state;
       else this.#state = state;

@@ -66,6 +66,13 @@ export type CameraWays = {
 
 /** The game's own camera looks down 56 degrees from 1650 away (angle of attack 304). */
 const game = { distance: 1650, yaw: 0, pitch: (56 * Math.PI) / 180 };
+/** The same for all the paths that a model or a texture is asked for by. */
+const fileKey = (path: string): string =>
+  path
+    .toLowerCase()
+    .replaceAll("/", "\\")
+    .replace(/\.(mdl|mdx|blp|dds|tga|tif)$/, "");
+
 /** How near the mouse must be to a camera's target to be on it, in world units. */
 const cameraReach = 96;
 /** From how near one thing is looked at. */
@@ -98,6 +105,8 @@ export class MapView {
   #map = "";
   #frame = 0;
   #attached = false;
+  /** Every file that it has asked for, also those that are not there. */
+  readonly #asked = new Set<string>();
 
   constructor(host: Host) {
     this.#host = host;
@@ -202,8 +211,14 @@ export class MapView {
     return this.#map;
   }
 
+  /** Whether what it shows can be made of a file, or would be if that were there. */
+  shows(path: string): boolean {
+    return this.#asked.has(fileKey(path));
+  }
+
   /** Shows nothing. */
   clear(): void {
+    this.#asked.clear();
     if (!this.#map) return;
     this.#map = "";
     this.#shown = null;
@@ -446,8 +461,10 @@ export class MapView {
       gl,
       shown,
       {
-        file: (path, classic) =>
-          this.#host.file(path, classic ? { ...shown.scene, mode: "sd" } : shown.scene),
+        file: (path, classic) => {
+          this.#asked.add(fileKey(path));
+          return this.#host.file(path, classic ? { ...shown.scene, mode: "sd" } : shown.scene);
+        },
         redraw: this.#redraw,
         changed: this.#host.changed,
       },

@@ -2,6 +2,7 @@ import { mount } from "svelte";
 import { type Connection, connect } from "./bridge/index.ts";
 import { console } from "./console/index.ts";
 import type { Shell, Subject } from "./controls/index.ts";
+import { files } from "./files/index.ts";
 import { ObjectLists } from "./lists/index.ts";
 import { objects } from "./objects/index.ts";
 import { ScriptEditor, scripts } from "./scripts/index.ts";
@@ -19,6 +20,7 @@ export function subjects(shell: Shell): Subject[] {
     triggers(shell, lists, scriptEditor),
     objects(shell, lists),
     scripts(scriptEditor),
+    files(shell),
   ];
 }
 
