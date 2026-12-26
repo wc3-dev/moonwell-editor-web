@@ -145,6 +145,10 @@ message is there as soon as the core has written it. Only the `bridge` module im
   an icon has that number in it, as a browser goes on showing the picture that it has of an address, and what else is made of a
   map's own file is made again when it changes.
 
+- **A file is read with `read`,** which hands its bytes to a function; they are gone once that returns. In the app they are in
+  memory that it shares with the page (`sharedFiles.ts`), many files at a time, and those that show first come first.
+  `readGameFile` is for the files of the map and the game. What the browser shows by itself, such as an icon, has an `address`.
+
 The connection is handed to the page: WebView2 in the app, a WebSocket to the core's development host in a browser
 (`VITE_CORE=localhost:6000` for another address than `localhost:5174`).
 
@@ -228,6 +232,23 @@ it is told:
 - **Set few uniforms a draw.** What a layer is goes in one (`gl/posed.ts`).
 - **Draw nothing twice.** Only the shadows need another view, and their shaders work out nothing but how far away things are.
 - **`flat` between the shaders** is as fast as the rest only because of `takeFirstCorner` (`gl/host.ts`).
+
+### How a map shows soon
+
+All that a map needs is asked for at once, what is nearest to the camera first, and shows as it arrives. A map in Definitive
+Edition has thousands of files, so what each costs the page counts.
+
+- **A large texture shows with its small images first** (`gl/textureFile.ts`). The same texture gets the others once nothing else
+  is waited for.
+- **Workers read the models** (`model/modelReader.ts`), so the page goes on meanwhile.
+- **The shader programs are started ahead** (`MapView.prepare`), while the core has yet to say what is on the map. A context has
+  each once, whatever is drawn with it, and nothing deletes it. `shaders` names the sources of one, so that it is among them.
+- **While a map loads it is drawn every 150 ms at most,** but at once when the camera moves. To draw as often as the screen shows
+  it made it load for a third longer.
+- **To ask the card something can take long then:** `getParameter` and `readPixels` wait until it has done all that it was given.
+  So what it says of itself is asked once, and a picture is read back through a buffer (`Target.pixels`).
+
+The browser's performance timeline has how long it took: `map ground` until the ground shows, `map models` until all does.
 
 ## The terrain page
 

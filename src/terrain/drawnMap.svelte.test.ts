@@ -16,13 +16,12 @@ let drawn: DrawnMap;
 beforeEach(async () => {
   core = editTheTerrain();
   connect(core);
-  vi.stubGlobal("fetch", vi.fn(core.fetch));
   on("map", "changed", (told) => {
     state = told;
   });
   info = await part("map").open({ path, discard: false });
   view = new MapView({
-    file: (file) => file,
+    read: async () => null,
     moved: () => {},
     changed: () => {},
     touchpad: () => false,
@@ -58,9 +57,11 @@ describe("the map drawn", () => {
     show();
     await vi.waitFor(() => expect(changes).toHaveBeenCalledOnce());
     expect(view.groundAt(0, 0)).toBe(64);
+    // Its things came as a file, with the ground.
     expect([shows.mock.calls.length, asked("terrain.scene"), asked("terrain.things")]).toEqual([
-      1, 1, 1,
+      1, 1, 0,
     ]);
+    expect(things).toBeGreaterThan(0);
     expect([drawn.ready, drawn.things.size, drawn.scenes]).toEqual([true, things, 1]);
   });
 
@@ -96,7 +97,7 @@ describe("the map drawn", () => {
     show();
     await vi.waitFor(() => expect(drawn.ready).toBe(true));
     expect(paint).not.toHaveBeenCalled();
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(new ArrayBuffer(8)));
+    vi.spyOn(core, "read").mockImplementationOnce(async (_, use) => use(new Uint8Array(8)));
     show({ pathing: true });
     await vi.waitFor(() => expect(paint).toHaveBeenCalledOnce());
     show({ pathing: true });
@@ -122,7 +123,7 @@ describe("the map drawn", () => {
     show();
     await ready();
     // After anything that failed the whole of it is taken again.
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 404 }));
+    vi.spyOn(core, "read").mockResolvedValueOnce(null);
     show({ pathing: true });
     await vi.waitFor(() => expect(drawn.problem).toContain("could not give terrain/pathing"));
     show();
@@ -140,7 +141,7 @@ describe("the map drawn", () => {
   });
 
   it("says why it could not be drawn, and tries again with the next edit", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 404 }));
+    vi.spyOn(core, "read").mockResolvedValueOnce(null);
     show();
     await vi.waitFor(() => expect(drawn.problem).toContain("could not give terrain/ground"));
     await quiet();

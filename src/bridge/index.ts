@@ -95,6 +95,7 @@ export type {
   TextPart,
   ThingKind,
   ThingProperties,
+  ThingTable,
   ThingValue,
   ThingValues,
   TilesetPlan,
@@ -140,5 +141,8 @@ export {
 } from "./bridge.ts";
 export { type Connection, toApp, toDevelopmentHost } from "./connection.ts";
 export { FromMap } from "./fromMap.svelte.ts";
+export { type Reading, readGameFile } from "./gameFiles.ts";
 export { keepSame } from "./keepSame.ts";
 export { mapRead, readings } from "./readings.svelte.ts";
+export type { Use } from "./sharedFiles.ts";
+export { readThings, thingsOf } from "./thingTable.ts";
