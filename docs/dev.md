@@ -102,7 +102,7 @@ its place:
 - **There is one selection.** Contents, stage and inspector show the same.
 - **Esc goes one step back,** and what the next click would make goes first (mdlsvensson, 2026-12-26): it stops a paste or a drag,
   then lets go of the type to place, then takes the Select tool, then lets go of what is selected. On the Triggers page it first
-  lets go of the place that the shelf's next function was asked for.
+  lets go of the place that the shelf's next function was asked for, then goes from the trigger opened back to the grid.
 
 ## Settings
 
@@ -286,6 +286,11 @@ written and its names looked up, and what a parameter can be set to, so the page
   other's.
 - **The grid is Svelte Flow**, which pans, zooms and drags. `layout.ts` says where the cards go: one that was never moved stands
   in a column. Moving one card keeps the places of all, so nothing else jumps.
+- **A trigger that is opened has the whole stage** (`OpenTrigger.svelte`; mdlsvensson, 2026-12-26), by a double click on its row or
+  its card: its events, conditions and actions as lines below each other, as those who come from World Editor know them. Another
+  trigger that is selected then takes its place, and anything else brings the grid back. A line and a card on the grid are made
+  of the same parts (`Sentence.svelte`, `BlockTitle.svelte`), and the shelf, the inspector and a drag work alike on both.
+- **What the stage shows is a place** for back and forward: a grid, a trigger that is opened, or the map's own script.
 - **The shelf has the game's functions** (`TriggersShelf.svelte`), and `TriggerEditor.goal` is where the one picked goes: last in
   the trigger selected, or where the user asked for it. That names a function by its id, as its path changes when another comes
   before it.
