@@ -32,6 +32,7 @@ export type {
   FunctionPlace,
   FunctionView,
   GameDataState,
+  GameSound,
   GraphicsMode,
   GroundTile,
   GroundTool,
@@ -96,8 +97,12 @@ export type {
   SetLightPointArgs,
   SetRegionArgs,
   SetRegionsArgs,
+  SetSoundsArgs,
   SharedProperties,
   ShoreLook,
+  SoundFileView,
+  SoundsView,
+  SoundView,
   StockLight,
   TerminalShell,
   TerrainChanges,
@@ -105,6 +110,7 @@ export type {
   TextPart,
   ThingKind,
   ThingProperties,
+  ThingTable,
   ThingValue,
   ThingValues,
   TilesetPlan,
@@ -114,6 +120,8 @@ export type {
   TriggerItemKind,
   TriggerOptions,
   TriggerTree,
+  TriggerUser,
+  TriggerUses,
   TriggerView,
   TurnAxis,
   VariableInput,
@@ -132,6 +140,7 @@ export {
   pathingRules,
   playerRules,
   settingsRules,
+  soundRules,
   thingRules,
   toolRules,
 } from "@wc3-dev/moonwell-editor-bridge";
@@ -151,5 +160,8 @@ export {
 } from "./bridge.ts";
 export { type Connection, toApp, toDevelopmentHost } from "./connection.ts";
 export { FromMap } from "./fromMap.svelte.ts";
+export { type Reading, readGameFile } from "./gameFiles.ts";
 export { keepSame } from "./keepSame.ts";
 export { changedFiles, filesChanged, mapRead, readings } from "./readings.svelte.ts";
+export type { Use } from "./sharedFiles.ts";
+export { readThings, thingsOf } from "./thingTable.ts";

@@ -95,15 +95,22 @@ const locales = $derived(
 
 <div class="flex shrink-0 gap-0.5" role="group" aria-label={t("imports.actions")}>
   {#each actions as { id, name, icon: Icon, off, run } (id)}
-    <button type="button" class={button} title={nameWithKey(shell, name, id)} disabled={off} onclick={run}>
+    <button
+      type="button"
+      class={button}
+      title={nameWithKey(shell, name, id)}
+      aria-label={name}
+      disabled={off}
+      onclick={run}
+    >
       <Icon size={14} />
-      {name}
+      <span class="max-[1040px]:hidden">{name}</span>
     </button>
   {/each}
 </div>
 <div class="ml-auto flex min-w-0 max-w-[620px] flex-1 items-center gap-1">
   <input
-    class="min-w-0 flex-1 px-2 {boxLook()}"
+    class="min-w-16 flex-1 px-2 {boxLook()}"
     placeholder={t("imports.filterPlaceholder")}
     aria-label={t("imports.filter")}
     spellcheck="false"

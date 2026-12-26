@@ -247,6 +247,18 @@ describe("a page", () => {
     expect(showObject).toHaveBeenCalledWith("unit", "hfoo");
   });
 
+  it("goes to a trigger that uses something on the map, on the page that has them", async () => {
+    expect((await on(terrain)).usedBy).toBeNull();
+    const usedBy = { find: vi.fn(async () => ({ users: [], emptied: [] })), show: vi.fn() };
+    const shell = await on(terrain, { ...objects, usedBy });
+    await shell.usedBy?.find(["gg_snd_Horn"]);
+    expect(usedBy.find).toHaveBeenCalledWith(["gg_snd_Horn"]);
+    expect(shell.page?.name).toBe("Terrain Editor");
+    shell.usedBy?.show(7);
+    expect(shell.page?.name).toBe("Object Editor");
+    expect(usedBy.show).toHaveBeenCalledWith(7);
+  });
+
   it("has the user point at the map, and shows again once they did", async () => {
     expect((await on(objects)).pick).toBeNull();
     let point = (_: Picked | null) => {};

@@ -1,11 +1,11 @@
 import { untrack } from "svelte";
 import {
-  address,
   changedFiles,
   errorText,
   type GraphicsMode,
   type MapInfo,
   part,
+  readGameFile,
   type ThingKind,
   toText,
 } from "../bridge/index.ts";
@@ -98,7 +98,7 @@ export class TerrainEditor implements Kit {
   constructor(shell: Shell) {
     this.#shell = shell;
     this.view = new MapView({
-      file: (path, { mode, tileset }) => address("assets", "file", { path, mode, tileset }),
+      read: readGameFile,
       moved: () => {
         this.seen = this.view.seen;
       },
@@ -107,6 +107,8 @@ export class TerrainEditor implements Kit {
       },
       touchpad: () => settings.cameraControls === "touchpad",
     });
+    // A map most often opens as the program starts, and the core has yet to read it.
+    this.view.prepare(settings.graphicsMode);
     this.drawn = new DrawnMap(this.view);
     this.tools = new Tools(() => this.offers.palette);
     this.offers = new Offers(shell, this.drawn, () => this.tools);
@@ -337,7 +339,7 @@ export class TerrainEditor implements Kit {
   /** Makes the picture that the game shows as the map's minimap from how the map looks now. */
   readonly makeMinimap = async (): Promise<void> => {
     const { edges } = this.view;
-    const picture = this.view.picture(1024);
+    const picture = await this.view.picture(1024);
     if (!edges || !picture) return;
     const playable = this.drawn.scene?.bounds?.playable ?? edges;
     const pixels = toText(gamePicture(picture, edges, playable));

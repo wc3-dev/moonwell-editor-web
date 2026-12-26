@@ -1,8 +1,8 @@
 import type { Component } from "svelte";
-import type { Kind, MapInfo, MapPick, MapState } from "../bridge/index.ts";
+import type { Kind, MapInfo, MapPick, MapState, TriggerUses } from "../bridge/index.ts";
 import { t } from "./text.ts";
 
-/** An icon of the page (Lucide's). */
+/** An icon of the page: Lucide's, or a drawing of ours (`drawings.ts`). */
 export type Icon = Component<{ size?: number }>;
 
 /**
@@ -22,6 +22,16 @@ export type Subject = {
   pick?: (what: MapPick) => Promise<Picked | null>;
   /** For the subject whose page shows the objects: goes to one of them. */
   showObject?: (kind: Kind, id: string) => void;
+  /** For the subject that has the triggers. */
+  usedBy?: UsedBy;
+};
+
+/** Which triggers use something on the map. */
+export type UsedBy = {
+  /** Finds them, by the names that the map's script has for some things, such as `gg_snd_Horn`. */
+  find: (names: string[]) => Promise<TriggerUses>;
+  /** Goes to one of them. */
+  show: (trigger: number) => void;
 };
 
 /** Something to say of a map: what it is, and what it is for this one. */
@@ -157,6 +167,8 @@ export type Shell = {
   readonly pick: ((what: MapPick) => Promise<Picked | null>) | null;
   /** Goes to an object on the page that shows them. Null when there is no such page. */
   readonly showObject: ((kind: Kind, id: string) => void) | null;
+  /** Finds the triggers that use something on the map, and goes to one. Null when no page has the triggers. */
+  readonly usedBy: UsedBy | null;
 };
 
 /** Something the user has looked at, such as an object, for back and forward. */

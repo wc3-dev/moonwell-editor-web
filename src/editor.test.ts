@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { flushSync, unmount } from "svelte";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { part } from "./bridge/index.ts";
 import { answered, editAUnit, type FakeCore, makeAnObject, start } from "./bridge/testing.ts";
 import { console } from "./console/index.ts";
@@ -22,7 +22,6 @@ let app: Record<string, unknown> | undefined;
 async function startOn(started: FakeCore): Promise<void> {
   core = started;
   useFolder();
-  vi.stubGlobal("fetch", core.fetch);
   app = await startEditor(core, document.body);
   flushSync();
 }
@@ -31,7 +30,6 @@ afterEach(() => {
   if (app) void unmount(app);
   app = undefined;
   cleanup();
-  vi.unstubAllGlobals();
   expect(core.unanswered).toEqual([]);
 });
 

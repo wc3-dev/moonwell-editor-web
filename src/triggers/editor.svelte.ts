@@ -18,6 +18,7 @@ import {
   type TriggerItemKind,
   type TriggerOptions,
   type TriggerTree,
+  type TriggerUses,
   type TriggerView,
   type VariableInput,
 } from "../bridge/index.ts";
@@ -240,7 +241,7 @@ export class TriggerEditor {
     this.#scripts = scripts;
     this.#catalogs = new FromMap(shell, [], () => messages.catalog());
     // The sentences have the names of objects, and of what is on the map.
-    const parts = ["triggers", "objects", "terrain"];
+    const parts = ["triggers", "objects", "terrain", "sounds"];
     this.#cards = new FromMap(shell, parts, messages.cards);
     this.#choices = new FromMap(shell, parts, messages.choices);
   }
@@ -296,6 +297,15 @@ export class TriggerEditor {
   choicesProblem(trigger: number, path: string): string {
     return this.#choices.problem({ trigger, path });
   }
+
+  /** The triggers that name some things on the map in the script. */
+  readonly usesOf = (names: string[]): Promise<TriggerUses> => messages.uses({ names });
+
+  /** Opens an item for another page, which may ask before the tree was read. */
+  readonly go = async (id: number): Promise<void> => {
+    await this.#scripts.caughtUp();
+    this.open(id);
+  };
 
   /** Shows a short message in the status bar. */
   warn(text: string): void {

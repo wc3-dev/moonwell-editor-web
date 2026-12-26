@@ -7,8 +7,10 @@ import {
   type MapInfo,
   type PlacedThing,
   part,
+  readThings,
   type Scene,
   type TerrainChanges,
+  thingsOf,
 } from "../bridge/index.ts";
 import type { OpenMap } from "../controls/index.ts";
 import type { Graphics, MapView } from "../mapView/index.ts";
@@ -152,14 +154,15 @@ export class DrawnMap {
     // Another map may be open by the time an answer is there.
     const late = () => this.#wanted?.map.info !== info || this.#wanted.mode !== mode;
     const lightsAt = (at: number) => messages.lights({ mode, hour: at });
-    const show = async (scene: Scene, things: Promise<PlacedThing[]> | PlacedThing[]) => {
-      const [ground, all, lights] = await Promise.all([
-        bytes("terrain", "ground", { number: scene.ground }),
-        things,
+    const show = async (scene: Scene) => {
+      const files = { number: scene.ground };
+      const [ground, things, lights] = await Promise.all([
+        bytes("terrain", "ground", files),
+        bytes("terrain", "things", files),
         hour === noon ? null : lightsAt(hour),
       ]);
       if (late()) return false;
-      view.show(info.path, scene, ground, all, info !== this.#read, lights);
+      view.show(info.path, scene, ground, readThings(things), info !== this.#read, lights);
       this.#read = info;
       this.graphics = view.graphics;
       this.scenes++;
@@ -169,8 +172,9 @@ export class DrawnMap {
 
     let taken = this.#taken;
     if (!taken || !this.#isTaken(wanted)) {
+      view.prepare(mode);
       const scene = await messages.scene({ mode });
-      if (!(await show(scene, messages.things({ mode })))) return;
+      if (!(await show(scene))) return;
       const files = wanted.files.length;
       taken = { info, mode, number: scene.number, ...versions(state), hour, pathing: false, files };
       this.#taken = taken;
@@ -182,7 +186,7 @@ export class DrawnMap {
     if (taken.terrain !== now.terrain) {
       const changes = await messages.changes({ since: taken.number, mode });
       if (changes.scene) {
-        if (!(await show(changes.scene, changes.things))) return;
+        if (!(await show(changes.scene))) return;
         Object.assign(taken, { light: now.light, hour, pathing: false });
       } else if (late()) return;
       else if (changes.number !== taken.number) {
@@ -196,7 +200,7 @@ export class DrawnMap {
     if (taken.objects !== now.objects) {
       const things = await messages.things({ mode });
       if (late()) return;
-      view.setThings(keepSame([...view.things.values()], things));
+      view.setThings(keepSame([...view.things.values()], thingsOf(things)));
       taken.objects = now.objects;
       this.#changes++;
       this.#cast++;
@@ -220,9 +224,9 @@ export class DrawnMap {
 /** Whether things come, go or turn into another type with some changes. */
 function isAnotherCast(
   before: ReadonlyMap<number, PlacedThing>,
-  { allThings, gone, things }: TerrainChanges,
+  { gone, things }: TerrainChanges,
 ): boolean {
-  if (allThings || gone.length > 0) return true;
+  if (gone.length > 0) return true;
   return things.some(({ number, typeId, name }) => {
     const was = before.get(number);
     return was?.typeId !== typeId || was.name !== name;

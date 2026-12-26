@@ -18,6 +18,7 @@ Each folder in `src/` is a module. What another module may use of it is what its
 | `fields`       | An object's fields: what each is, and the boxes that edit them              | Controls, bridge, settings, lists, model preview                   |
 | `tooltips`     | An object's tooltip as the game shows it, and the editor of its texts       | Controls, bridge, settings, lists, fields                          |
 | `objects`      | The object page: the tree, one object, and what is done with whole ones     | Controls, bridge, settings, lists, fields, model preview, tooltips |
+| `sounds`       | The sound page: the map's sounds, the files that can become one, playing    | Controls, bridge                                                   |
 | `terrain`      | The terrain page: the map in its view, and the tools that change it         | Controls, bridge, settings, lists, map view                        |
 | `files`        | The files' page: the map's imported files in a table, and what names them   | Controls, bridge, settings, lists, model preview                   |
 | `scripts`      | The script editor: the scripts that are open, in Monaco                     | Controls, bridge, settings                                         |
@@ -45,12 +46,15 @@ what of it is changed and not saved (`controls/subject.ts`). `editor.ts` calls e
 - **What there is to say of the map** as a whole, such as its size, is in `Shell.facts`: what its files say, and what the subjects
   know (`Subject.facts`). The terrain page shows it while nothing is chosen.
 - **What one subject needs of another** it asks the shell for. `Shell.pick` has the user point at something on the map, and
-  `Shell.showObject` goes to an object. A subject that can do it says so in its `Subject`; the types stand with the controls, so
-  neither imports the other.
+  `Shell.showObject` goes to an object. `Shell.usedBy` finds the triggers that use something on the map by its name in the script,
+  and goes to one (`UsedByTriggers.svelte` shows them). A subject that can do it says so in its `Subject`; the types stand with the
+  controls, so neither imports the other.
 - **A place** is something the user looks at, such as an object. The subject hands it to `Shell.visit`, and back and forward go
   there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`). A kind of
   object with none picked in it is a place too.
 - **A page that has nothing to show** says why (`Page.empty`), and its button in the top bar is off.
+- **A page's icon in the top bar is World Editor's for that editor, drawn anew** (`editorIcons`), in the colour of the button's
+  text. The editors that are not there yet have theirs too.
 - **A page keeps the props it is made with** (`shell/SubjectView.svelte`): the subject's own state, which tells it of every change.
   Read from the shell, they would all be new after each edit of the map, and the next page's while this one still closes.
 - **What a save warns of stays** (`Session.warnings`), such as that the map's script is not up to date: whole in the console, and
@@ -145,6 +149,10 @@ message is there as soon as the core has written it. Only the `bridge` module im
   showing the picture that it has of an address, and what else is made of a map's own file is made again when it changes. The map
   view is loaded anew only when it has asked for one of the files that changed (`MapView.shows`).
 
+- **A file is read with `read`,** which hands its bytes to a function; they are gone once that returns. In the app they are in
+  memory that it shares with the page (`sharedFiles.ts`), many files at a time, and those that show first come first.
+  `readGameFile` is for the files of the map and the game. What the browser shows by itself, such as an icon, has an `address`.
+
 The connection is handed to the page: WebView2 in the app, a WebSocket to the core's development host in a browser
 (`VITE_CORE=localhost:6000` for another address than `localhost:5174`).
 
@@ -229,6 +237,23 @@ it is told:
 - **Draw nothing twice.** Only the shadows need another view, and their shaders work out nothing but how far away things are.
 - **`flat` between the shaders** is as fast as the rest only because of `takeFirstCorner` (`gl/host.ts`).
 
+### How a map shows soon
+
+All that a map needs is asked for at once, what is nearest to the camera first, and shows as it arrives. A map in Definitive
+Edition has thousands of files, so what each costs the page counts.
+
+- **A large texture shows with its small images first** (`gl/textureFile.ts`). The same texture gets the others once nothing else
+  is waited for.
+- **Workers read the models** (`model/modelReader.ts`), so the page goes on meanwhile.
+- **The shader programs are started ahead** (`MapView.prepare`), while the core has yet to say what is on the map. A context has
+  each once, whatever is drawn with it, and nothing deletes it. `shaders` names the sources of one, so that it is among them.
+- **While a map loads it is drawn every 150 ms at most,** but at once when the camera moves. To draw as often as the screen shows
+  it made it load for a third longer.
+- **To ask the card something can take long then:** `getParameter` and `readPixels` wait until it has done all that it was given.
+  So what it says of itself is asked once, and a picture is read back through a buffer (`Target.pixels`).
+
+The browser's performance timeline has how long it took: `map ground` until the ground shows, `map models` until all does.
+
 ## The terrain page
 
 `TerrainEditor` (`terrain/terrain.svelte.ts`) is the page without its markup. It is put together from parts that each do one
@@ -285,6 +310,19 @@ thing (`Kit` is what they share):
 - **A dialog keeps what the user changed and nothing else**, and shows the map's own values for the rest. It sends all of it in
   one message, so it is one undo, and stays open with what is wrong when the core refuses it.
 
+## The sound page
+
+`SoundEditor` (`sounds/editor.svelte.ts`) is what the page shows and does. The contents have the map's sounds and its music, and the
+stage the files that can become one, by their folders: the game's sounds, its music, or the map's own files.
+
+- **There is one selection**: some of the map's sounds, or some files. A sound that is chosen has its file shown on the stage, and
+  the inspector then has the sound's values. "Use as sound" takes the files chosen, or those of the sounds chosen.
+- **Several sounds take a value at once**, as one edit. Where they differ the box is empty.
+- **`Player` plays one sound at a time** with the browser's own `<audio>`, which plays all four kinds of file (tried in WebView2,
+  2026-12-26). One of the map's sounds plays with its volume, pitch and looping, also while they change. Where it stands, its
+  channel and its effect are the game's alone. It stops with the page.
+- **A delete asks only when a trigger uses the sound**, as an undo brings it back.
+
 ## The trigger page
 
 `TriggerEditor` (`triggers/editor.svelte.ts`) is what the page shows and does. The core sends each card with its sentences
@@ -306,12 +344,11 @@ written and its names looked up, and what a parameter can be set to, so the page
 - **The shelf has the game's functions** (`TriggersShelf.svelte`), and `TriggerEditor.goal` is where the one picked goes: last in
   the trigger selected, or where the user asked for it. That names a function by its id, as its path changes when another comes
   before it.
-- **The icon of a category of functions is World Editor's picture drawn anew** (`CategoryIcon.svelte`). `icons/` has an SVG with
-  the name of each of the game's files, in the theme's colours. It is 16 units wide, as it shows in 16 pixels: what it is of is
-  solid, and a thin line goes along the middle of a pixel. A picture that is not drawn there shows as the game has it.
+- **The icon of a category of functions is World Editor's picture drawn anew** (`CategoryIcon.svelte`), or the picture itself for
+  one that is not drawn.
 - **The inspector has one parameter**, or the variable selected (`TriggersInspector.svelte`). `TriggerEditor.parameter` is the one
   that is open with those around it. When an undo takes the function away that it was one of, it is the one around it.
-- **A change that would hold the map's script back is asked about** first (`Emptied.svelte`): a delete, and a variable's other type.
+- **A change that would hold the map's script back is asked about** first (`controls/Emptied.svelte`): a delete, and a variable's other type.
   The core says which triggers it would leave without a value (`emptiedByDelete`, `emptiedBySetVariable`).
 - **A function that is dragged**, from a card or from the shelf, goes to the innermost place that takes its kind
   (`drag.svelte.ts`).
@@ -371,6 +408,17 @@ the save is sent right after.
 
 A page with thousands of boxes stops, so of an object's levels only those in sight are drawn (`fields/LevelGrid.svelte`), as of
 the rows of a tree (`LongList`). The one selected is drawn wherever it is: with its box, what is typed in it would be gone.
+
+## Icons
+
+The page's icons are Lucide's, but for the pictures that those who come from World Editor know: its editors, its kinds of object
+and its categories of functions. Those are drawn anew. `controls/drawings/` has each as an SVG with the name of the game's file,
+and `Drawing.svelte` shows one. A buff has a drawing of its own, as World Editor has the ability's for it.
+
+- **A drawing is 16 units wide, as it shows in 16 pixels.** What it is of is solid, and a thin line is as thick as Lucide's and
+  goes along the middle of a pixel.
+- **It is in the theme's colours only**, and a test fails on any other. Where the place has a colour of its own, such as a card's
+  title bar or a button, all of it has the colour of the text (`plain`).
 
 ## Texts
 

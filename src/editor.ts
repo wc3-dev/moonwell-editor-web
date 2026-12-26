@@ -8,6 +8,7 @@ import { objects } from "./objects/index.ts";
 import { ScriptEditor, scripts } from "./scripts/index.ts";
 import { startSettings } from "./settings/index.ts";
 import { EditorShell, Window } from "./shell/index.ts";
+import { sounds } from "./sounds/index.ts";
 import { terrain } from "./terrain/index.ts";
 import { triggers } from "./triggers/index.ts";
 
@@ -19,6 +20,7 @@ export function subjects(shell: Shell): Subject[] {
     terrain(shell, lists),
     triggers(shell, lists, scriptEditor),
     objects(shell, lists),
+    sounds(shell),
     scripts(scriptEditor),
     files(shell),
   ];

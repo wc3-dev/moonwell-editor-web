@@ -1,5 +1,12 @@
-import Files from "@lucide/svelte/icons/files";
-import { type Command, type Shell, type Subject, t, tCount, view } from "../controls/index.ts";
+import {
+  type Command,
+  editorIcons,
+  type Shell,
+  type Subject,
+  t,
+  tCount,
+  view,
+} from "../controls/index.ts";
 import { FilesEditor } from "./editor.svelte.ts";
 import FilesContents from "./FilesContents.svelte";
 import FilesInspector from "./FilesInspector.svelte";
@@ -15,7 +22,7 @@ export function files(shell: Shell): Subject {
       keys: ["F12"],
       name: t("imports.page"),
       short: t("imports.pageShort"),
-      icon: Files,
+      icon: editorIcons.assets,
       toolbar: view(FilesToolbar, { editor, shell }),
       contents: view(FilesContents, { editor }),
       stage: view(FilesStage, { editor }),
