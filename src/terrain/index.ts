@@ -1,6 +1,13 @@
-import MountainSnow from "@lucide/svelte/icons/mountain-snow";
 import { tick } from "svelte";
-import { type Command, type Fact, type Shell, type Subject, t, view } from "../controls/index.ts";
+import {
+  type Command,
+  editorIcons,
+  type Fact,
+  type Shell,
+  type Subject,
+  t,
+  view,
+} from "../controls/index.ts";
 import type { ObjectLists } from "../lists/index.ts";
 import type { Layers } from "../mapView/index.ts";
 import TerrainContents from "./contents/TerrainContents.svelte";
@@ -32,7 +39,7 @@ export function terrain(shell: Shell, lists: ObjectLists): Subject {
       keys: ["F3"],
       name: t("terrain.page"),
       short: t("terrain.pageShort"),
-      icon: MountainSnow,
+      icon: editorIcons.terrain,
       toolbar: view(TerrainToolbar, { editor, shell }),
       contents: view(TerrainContents, { editor, lists, shell }),
       stage: view(TerrainStage, { editor, lists, shell }),

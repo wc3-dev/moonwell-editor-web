@@ -50,6 +50,8 @@ what of it is changed and not saved (`controls/subject.ts`). `editor.ts` calls e
   there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`). A kind of
   object with none picked in it is a place too.
 - **A page that has nothing to show** says why (`Page.empty`), and its button in the top bar is off.
+- **A page's icon in the top bar is World Editor's for that editor, drawn anew** (`editorIcons`), in the colour of the button's
+  text. The editors that are not there yet have theirs too.
 - **A page keeps the props it is made with** (`shell/SubjectView.svelte`): the subject's own state, which tells it of every change.
   Read from the shell, they would all be new after each edit of the map, and the next page's while this one still closes.
 - **What a save warns of stays** (`Session.warnings`), such as that the map's script is not up to date: whole in the console, and
@@ -304,9 +306,8 @@ written and its names looked up, and what a parameter can be set to, so the page
 - **The shelf has the game's functions** (`TriggersShelf.svelte`), and `TriggerEditor.goal` is where the one picked goes: last in
   the trigger selected, or where the user asked for it. That names a function by its id, as its path changes when another comes
   before it.
-- **The icon of a category of functions is World Editor's picture drawn anew** (`CategoryIcon.svelte`). `icons/` has an SVG with
-  the name of each of the game's files, in the theme's colours. It is 16 units wide, as it shows in 16 pixels: what it is of is
-  solid, and a thin line goes along the middle of a pixel. A picture that is not drawn there shows as the game has it.
+- **The icon of a category of functions is World Editor's picture drawn anew** (`CategoryIcon.svelte`), or the picture itself for
+  one that is not drawn.
 - **The inspector has one parameter**, or the variable selected (`TriggersInspector.svelte`). `TriggerEditor.parameter` is the one
   that is open with those around it. When an undo takes the function away that it was one of, it is the one around it.
 - **A change that would hold the map's script back is asked about** first (`Emptied.svelte`): a delete, and a variable's other type.
@@ -353,6 +354,17 @@ the save is sent right after.
 
 A page with thousands of boxes stops, so of an object's levels only those in sight are drawn (`fields/LevelGrid.svelte`), as of
 the rows of a tree (`LongList`). The one selected is drawn wherever it is: with its box, what is typed in it would be gone.
+
+## Icons
+
+The page's icons are Lucide's, but for the pictures that those who come from World Editor know: its editors and its categories of
+functions. Those are drawn anew. `controls/drawings/` has each as an SVG with the name of the game's file, and `Drawing.svelte`
+shows one.
+
+- **A drawing is 16 units wide, as it shows in 16 pixels.** What it is of is solid, and a thin line is as thick as Lucide's and
+  goes along the middle of a pixel.
+- **It is in the theme's colours only**, and a test fails on any other. Where the place has a colour of its own, such as a card's
+  title bar or a button, all of it has the colour of the text (`plain`).
 
 ## Texts
 

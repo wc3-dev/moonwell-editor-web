@@ -2,7 +2,7 @@ import type { Component } from "svelte";
 import type { Kind, MapInfo, MapPick, MapState } from "../bridge/index.ts";
 import { t } from "./text.ts";
 
-/** An icon of the page (Lucide's). */
+/** An icon of the page: Lucide's, or a drawing of ours (`drawings.ts`). */
 export type Icon = Component<{ size?: number }>;
 
 /**
