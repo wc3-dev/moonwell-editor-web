@@ -2,6 +2,7 @@ import { tick } from "svelte";
 import { errorText, on, part, tell } from "../bridge/index.ts";
 import { type Shell, t } from "../controls/index.ts";
 import { settings } from "../settings/index.ts";
+import { Play } from "./play.svelte.ts";
 import type { Screen, Size } from "./xterm.ts";
 
 const core = part("terminal");
@@ -42,8 +43,11 @@ export class Tab {
   }
 }
 
+/** What shows: a shell, what is wrong with the map, or what came of playing it. */
+export type Shown = Tab | "problems" | "game";
+
 /**
- * The console: a tab with what is wrong with the map, and the terminal (mdlsvensson, 2026-11-01), whose shells have a tab each
+ * The console: a tab with what is wrong with the map, one with what came of playing it, and the terminal (mdlsvensson, 2026-11-01), whose shells have a tab each
  * and run on while the console is hidden. A tab's shell starts once its screen is there, so that it starts at the size it shows
  * at.
  */
@@ -51,8 +55,10 @@ export class Terminals {
   /** Those with a shell. */
   tabs = $state.raw<Tab[]>([]);
   /** The tab that shows. */
-  shown = $state.raw<Tab | "problems">("problems");
+  shown = $state.raw<Shown>("problems");
   open = $state(false);
+  /** Playing the map. */
+  readonly play: Play;
   readonly #shell: Shell;
   /** The shell that showed last, which the terminal's key goes back to. */
   #last: Tab | null = null;
@@ -64,6 +70,7 @@ export class Terminals {
 
   constructor(shell: Shell) {
     this.#shell = shell;
+    this.play = new Play(shell);
     on("terminal", "output", ({ id, text }) => {
       const tab = this.#running(id);
       if (tab) tab.screen?.write(text);
@@ -88,7 +95,7 @@ export class Terminals {
   }
 
   get #showsShell(): boolean {
-    return this.open && this.shown !== "problems";
+    return this.open && this.shown instanceof Tab;
   }
 
   /**
@@ -112,14 +119,14 @@ export class Terminals {
 
   /** Shows the console as it was left, or hides it. */
   toggleOpen = (): void => {
-    if (this.open || this.shown === "problems") this.open = !this.open;
+    if (this.open || !(this.shown instanceof Tab)) this.open = !this.open;
     else this.toggle();
   };
 
   /** Shows a tab, with the cursor in its shell when it has one. */
-  show = (tab: Tab | "problems"): void => {
+  show = (tab: Shown): void => {
     this.shown = tab;
-    if (tab !== "problems") this.#last = tab;
+    if (tab instanceof Tab) this.#last = tab;
     this.open = true;
     void this.focus();
   };
@@ -135,7 +142,7 @@ export class Terminals {
   /** Puts the cursor in the shell that shows. */
   async focus(): Promise<void> {
     await tick();
-    if (this.open && this.shown !== "problems") this.shown.screen?.focus();
+    if (this.open && this.shown instanceof Tab) this.shown.screen?.focus();
   }
 
   /** Closes a tab and ends its shell. */

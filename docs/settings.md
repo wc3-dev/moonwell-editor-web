@@ -196,6 +196,8 @@ of two different pages can share a key, as one page shows at a time.
 | `itemTables`       | The map's item tables                                                            | none                     |
 | `randomGroups`     | The map's random groups                                                          | none                     |
 | `makeMinimap`      | Make the minimap picture anew                                                    | none                     |
+| `play`             | Play the map as it is now in Warcraft III                                        | `Ctrl+F9`                |
+| `stopGame`         | Close the game that Play started                                                 | none                     |
 | `gizmo`            | Show or hide the gizmo on what is chosen on the map                              | `Shift+G`                |
 | `nextChosen`       | Look at the next of the things chosen on the map                                 | `` ` ``, `Ö`             |
 | `previousChosen`   | Look at the one before of the things chosen on the map                           | `Shift+~`, `Shift+Ö`     |

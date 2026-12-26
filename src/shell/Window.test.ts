@@ -478,12 +478,16 @@ describe("the areas", () => {
   });
 });
 
+/** The console's commands that play the map. */
+const plays = () => [command("play", "Ctrl+F9"), command("stopGame")];
+
 describe("the console", () => {
   async function withConsole(open = false) {
     const terminal = { ...command("terminal", "Ctrl+`"), menu: "view.8" as const };
     const console = {
       open,
-      commands: [terminal, command("console")],
+      commands: [terminal, command("console"), ...plays()],
+      playing: false,
       close: vi.fn(),
       showProblems: vi.fn(),
       view: view(Heading, { text: "A shell" }),
@@ -509,7 +513,8 @@ describe("the console", () => {
       get open() {
         return state.get("open") === true;
       },
-      commands: [command("console")],
+      commands: [command("console"), ...plays()],
+      playing: false,
       close: () => {},
       showProblems: () => {},
       view: view(Heading, { text: "A shell" }),
@@ -546,6 +551,37 @@ describe("the console", () => {
 });
 
 describe("the top bar", () => {
+  it("plays the map, and closes the game once one runs", async () => {
+    const [play = command("play"), stop = command("stopGame")] = plays();
+    const now = new SvelteMap([
+      ["playing", false],
+      ["ready", false],
+    ]);
+    const { shell } = await showWindow({}, undefined, undefined, {
+      open: false,
+      get playing() {
+        return now.get("playing") === true;
+      },
+      commands: [command("console"), { ...play, ready: () => now.get("ready") === true }, stop],
+      close: () => {},
+      showProblems: () => {},
+      view: view(Heading, { text: "A shell" }),
+      setting: view(Heading, { text: "Its setting" }),
+    });
+    await shell.session.open("A");
+    flushSync();
+    expect(button("Does play").hasAttribute("disabled")).toBe(true);
+    now.set("ready", true);
+    flushSync();
+    await fireEvent.click(button("Does play"));
+    expect(play.run).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Does stopGame" })).toBeNull();
+    now.set("playing", true);
+    flushSync();
+    await fireEvent.click(button("Does stopGame"));
+    expect(stop.run).toHaveBeenCalledTimes(1);
+  });
+
   it("says which map is open, and where in its tooltip", async () => {
     const info = mapAt("C:\\Maps\\Arena", { title: "|cffff0000Troll|r Arena", expansion: true });
     await showWindow({ "map.current": () => answered({ map: info, state: stateOf(1) }) });
@@ -680,7 +716,8 @@ describe("the status bar", () => {
     const showProblems = vi.fn();
     const console = {
       open: false,
-      commands: [command("console")],
+      commands: [command("console"), ...plays()],
+      playing: false,
       close: vi.fn(),
       showProblems,
       view: view(Heading, { text: "A shell" }),

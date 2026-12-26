@@ -481,6 +481,22 @@
       "default": [],
       "description": "Make the minimap picture anew"
     },
+    "play": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Ctrl+F9"],
+      "description": "Play the map as it is now in Warcraft III"
+    },
+    "stopGame": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Close the game that Play started"
+    },
     "gizmo": {
       "type": "array",
       "items": {

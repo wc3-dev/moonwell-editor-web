@@ -67,10 +67,15 @@ export type Page = {
   hint?: () => string;
 };
 
-/** What lies over the shelf in every editor, also while no map is open: the shells, and what is wrong with the map. */
+/**
+ * What lies over the shelf in every editor, also while no map is open: the shells, what is wrong with the map, and what came of
+ * playing it.
+ */
 export type Console = {
   /** Whether it shows. */
   readonly open: boolean;
+  /** Whether a game runs that the map is played in. */
+  readonly playing: boolean;
   /** They count on every page. */
   commands: Command[];
   /** Hides it, as the user asks for the shelf. */

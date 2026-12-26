@@ -1,7 +1,7 @@
 <script lang="ts">
 /**
- * The console, which has the shelf's place while it is open: a tab with what is wrong with the map, one for each shell
- * (mdlsvensson, 2026-11-01), a button for a new one and a list of the shells on the computer.
+ * The console, which has the shelf's place while it is open: a tab with what is wrong with the map, one with what came of playing
+ * it once it was played, one for each shell (mdlsvensson, 2026-11-01), a button for a new one and a list of the shells on the computer.
  */
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Plus from "@lucide/svelte/icons/plus";
@@ -15,6 +15,7 @@ import type { Tab, Terminals } from "./terminals.svelte.ts";
 
 let { terminals }: { terminals: Terminals } = $props();
 
+const { play } = $derived(terminals);
 const label = t("terminal.label");
 const small = { size: 13, class: "rounded-ui p-1" };
 
@@ -49,7 +50,8 @@ function onkeydown(event: KeyboardEvent, tab: Tab): void {
 
 /** The arrow keys go to a tab and leave the focus on it. */
 function goTo(key: string): void {
-  terminals.shown = terminals.tabs.find((tab) => tab.key === key) ?? "problems";
+  terminals.shown =
+    terminals.tabs.find((tab) => tab.key === key) ?? (key === "game" ? "game" : "problems");
 }
 
 const look = (shows: boolean) =>
@@ -63,7 +65,7 @@ const look = (shows: boolean) =>
   <div class="flex shrink-0 items-center gap-0.5 bg-raised px-1">
     <Tabs.Root
       class="min-w-0"
-      value={terminals.shown === "problems" ? "problems" : terminals.shown.key}
+      value={typeof terminals.shown === "string" ? terminals.shown : terminals.shown.key}
       onValueChange={goTo}
     >
       <Tabs.List class="flex gap-0.5" aria-label={t("console.label")}>
@@ -73,6 +75,14 @@ const look = (shows: boolean) =>
         >
           {count > 0 ? t("console.problemsCount", { count }) : t("console.problems")}
         </Tabs.Trigger>
+        {#if play.lines.length > 0}
+          <Tabs.Trigger
+            value="game"
+            class="{look(terminals.shown === 'game')} {play.lines.at(-1)?.warn ? 'text-warning' : ''}"
+          >
+            {t("play.tab")}
+          </Tabs.Trigger>
+        {/if}
         {#each terminals.tabs as tab (tab.key)}
           {@const name = tab.name || label}
           <Tabs.Trigger
@@ -127,6 +137,17 @@ const look = (shows: boolean) =>
         {:else}
           <p class="m-0 text-faint">{t("console.noProblems")}</p>
         {/each}
+      </div>
+    {/if}
+    {#if terminals.shown === "game"}
+      <div class="h-full overflow-auto px-2 py-1" role="tabpanel" aria-label={t("play.tab")}>
+        <ul class="m-0 flex list-none flex-col gap-0.5 p-0 select-text">
+          {#each play.lines as { key, time, text, warn } (key)}
+            <li class="flex gap-3 {warn ? 'text-warning' : ''}">
+              <span class="shrink-0 font-mono text-mono text-faint">{time}</span>{text}
+            </li>
+          {/each}
+        </ul>
       </div>
     {/if}
     {#each terminals.tabs as tab (tab.key)}

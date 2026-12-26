@@ -1,16 +1,17 @@
 <script lang="ts">
 /**
- * The top of the window, in one row: back and forward, the menus, the switch between the editors, the open map's name, and the
- * window's buttons. The window treats a drag region as its caption: dragging and snapping it, a double click to maximize, its
+ * The top of the window, in one row: back and forward, the menus, the switch between the editors, the open map's name, Play, and
+ * the window's buttons. The window treats a drag region as its caption: dragging and snapping it, a double click to maximize, its
  * menu on a right click. In a browser there is no window, and no buttons for it.
  */
 import ArrowLeft from "@lucide/svelte/icons/arrow-left";
 import ArrowRight from "@lucide/svelte/icons/arrow-right";
 import Copy from "@lucide/svelte/icons/copy";
 import Minus from "@lucide/svelte/icons/minus";
+import Play from "@lucide/svelte/icons/play";
 import Square from "@lucide/svelte/icons/square";
 import X from "@lucide/svelte/icons/x";
-import { Menu, type MenuName, menuNames, nameWithKey, t } from "../controls/index.ts";
+import { IconButton, Menu, type MenuName, menuNames, nameWithKey, t } from "../controls/index.ts";
 import type { Step } from "./history.svelte.ts";
 import { titleOf } from "./names.ts";
 import type { EditorShell } from "./shell.svelte.ts";
@@ -156,6 +157,33 @@ const button =
         <span class="text-muted">{t("window.app")}</span>
       {/if}
     </span>
+    {#if shell.console}
+      {@const { playing } = shell.console}
+      {@const play = shell.command("play")}
+      <div class="flex shrink-0 items-center gap-0.5 px-1 [app-region:no-drag]" role="group">
+        {#if playing}
+          <IconButton
+            name={shell.command("stopGame").name}
+            title={shell.nameWithKey("stopGame")}
+            icon={Square}
+            size={12}
+            class="rounded-ui p-1.5"
+            onclick={() => shell.command("stopGame").run()}
+          />
+        {/if}
+        <button
+          type="button"
+          class="tool-button flex items-center gap-1.5 px-2 text-muted hover:text-normal disabled:opacity-50 disabled:hover:text-muted"
+          title={playing ? t("play.again") : shell.nameWithKey("play")}
+          aria-label={play.name}
+          disabled={!play.ready?.()}
+          onclick={() => play.run()}
+        >
+          <Play size={14} />
+          <span class="max-[1040px]:hidden">{play.name}</span>
+        </button>
+      </div>
+    {/if}
     {#if window}
       {@const maximizing = window.maximized ? t("titleBar.restore") : t("titleBar.maximize")}
       <button

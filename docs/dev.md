@@ -300,8 +300,8 @@ first one opens, as Monaco is most of the page's size.
 
 ## The console
 
-A row of tabs: what is wrong with the map, and one for each shell of the terminal. A shell is run by the core, and has a screen,
-which is xterm.js's and is loaded with the first one.
+A row of tabs: what is wrong with the map, what came of playing it once it was played (`Play`), and one for each shell of the
+terminal. A shell is run by the core, and has a screen, which is xterm.js's and is loaded with the first one.
 
 - **A shell starts once its screen is there** (`Terminals.start`), as it has to know how wide that is. What it prints before the
   core has answered is kept until then.
