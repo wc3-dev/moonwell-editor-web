@@ -60,7 +60,7 @@ const isShore = (batch: Batch): boolean => !isCliff(batch);
  * How strong what is not on the map is drawn over it: things as they would stand there, World Editor's box over one that
  * shows nothing itself (the alpha of its ClickHelperColor), and the selection circles while they are faint.
  */
-const strengths = { ghosts: 0.5, helpers: 96 / 255, circles: 0.6 };
+const strengths = { ghosts: 0.5, helpers: 96 / 255, circles: 0.3 };
 
 /** The colour around the map. */
 const around = [0.05, 0.05, 0.07] as const;
