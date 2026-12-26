@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import {
   connect,
   type GameSound,
+  type ImportedFile,
   type SetSoundsArgs,
   type SoundView,
   type TriggerUses,
@@ -11,6 +12,7 @@ import {
 import { answered, FakeCore, mapAt, refused } from "../bridge/testing.ts";
 import type { Command, OpenMap, Place, Shell } from "../controls/index.ts";
 import { showPage } from "../controls/testing.ts";
+import { plainOf } from "./files.ts";
 import { sounds } from "./index.ts";
 
 export function soundOf(number: number, name: string, more: Partial<SoundView> = {}): SoundView {
@@ -38,6 +40,16 @@ export function soundOf(number: number, name: string, more: Partial<SoundView> =
     ...more,
   };
 }
+
+const importedAt = (path: string): ImportedFile => ({
+  path,
+  name: path,
+  mode: "any",
+  teen: false,
+  locale: "",
+  kind: path.endsWith(".txt") ? "text" : "sound",
+  size: 1,
+});
 
 const game: GameSound[] = [
   { path: "Sound/Horn.flac", label: "HornRow", music: false },
@@ -77,9 +89,11 @@ export class FakeAudio {
 export function showSounds(all: SoundView[], uses: Record<string, TriggerUses> = {}) {
   let list = all;
   let version = 1;
+  const imported = ["war3mapImported\\tone.wav", "war3mapImported\\note.txt"];
   const map = new SvelteMap<"open", OpenMap>();
   const open = (path = "A") => {
-    const parts = { sounds: { version, changes: 0 }, triggers: { version, changes: 0 } };
+    const part = { version, changes: 0 };
+    const parts = { sounds: part, triggers: part, imports: part };
     const state = { dirty: false, canUndo: false, canRedo: false, parts };
     const info = map.get("open")?.info;
     map.set("open", { info: info?.path === path ? info : mapAt(path), state });
@@ -98,10 +112,14 @@ export function showSounds(all: SoundView[], uses: Record<string, TriggerUses> =
         return answered({ sounds: list, problem: null });
       case "sounds.game":
         return answered(game);
-      case "sounds.imported":
-        return answered(["war3mapImported\\tone.wav"]);
-      case "sounds.file":
-        return answered({ format: "flac", milliseconds: 64_830, imported: false });
+      case "imports.list":
+        return answered({ files: imported.map(importedAt), problem: null });
+      case "sounds.file": {
+        const { path } = args as { path: string };
+        const own = imported.find((file) => plainOf(file) === plainOf(path));
+        const known = { format: "flac", milliseconds: 64_830 };
+        return answered({ ...known, imported: own !== undefined, path: own ?? path });
+      }
       case "sounds.add": {
         const { paths, music } = args as { paths: string[]; music: boolean };
         const added = paths.map((path, at) =>
@@ -146,6 +164,9 @@ export function showSounds(all: SoundView[], uses: Record<string, TriggerUses> =
   const said: string[] = [];
   const shownTriggers: number[] = [];
   const visited: Place[] = [];
+  const chosen: string[] = [];
+  const brought: (readonly string[])[] = [];
+  const replaced: string[] = [];
   open();
   const shell: Shell = {
     get map() {
@@ -171,6 +192,20 @@ export function showSounds(all: SoundView[], uses: Record<string, TriggerUses> =
       },
       show: (trigger) => shownTriggers.push(trigger),
     },
+    importer: {
+      bring: async (extensions) => {
+        brought.push(extensions);
+        imported.push(...chosen);
+        change(list);
+        return chosen;
+      },
+      replace: async (path) => {
+        replaced.push(path);
+        if (!imported.includes(path)) imported.push(path);
+        change(list);
+        return true;
+      },
+    },
   };
   const subject = sounds(shell);
   showPage(subject.page);
@@ -179,6 +214,12 @@ export function showSounds(all: SoundView[], uses: Record<string, TriggerUses> =
     said,
     visited,
     shownTriggers,
+    /** The files that the user chooses when some are imported. */
+    chosen,
+    /** The kinds of files that were asked for, once for each import. */
+    brought,
+    /** The files that another was put in the place of. */
+    replaced,
     open,
     command: (id: string) => subject.commands.find((each) => each.id === id) as Command,
     asked: (message: string) =>

@@ -44,6 +44,7 @@ export type {
   ImportedFile,
   ImportKind,
   ImportMode,
+  ImportsView,
   ImportUses,
   ItemTable,
   Kind,

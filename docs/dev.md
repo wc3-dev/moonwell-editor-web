@@ -46,9 +46,10 @@ what of it is changed and not saved (`controls/subject.ts`). `editor.ts` calls e
 - **What there is to say of the map** as a whole, such as its size, is in `Shell.facts`: what its files say, and what the subjects
   know (`Subject.facts`). The terrain page shows it while nothing is chosen.
 - **What one subject needs of another** it asks the shell for. `Shell.pick` has the user point at something on the map, and
-  `Shell.showObject` goes to an object. `Shell.usedBy` finds the triggers that use something on the map by its name in the script,
-  and goes to one (`UsedByTriggers.svelte` shows them). A subject that can do it says so in its `Subject`; the types stand with the
-  controls, so neither imports the other.
+  `Shell.showObject` goes to an object. `Shell.usedBy` finds the triggers that use something on the map by its name in the
+  script, and goes to one (`UsedByTriggers.svelte` shows them). `Shell.importer` brings the user's files into the map, or puts
+  one in the place of another, while the page stays: what there is to ask shows over it (`Subject.dialogs`). A subject that can
+  do it says so in its `Subject`; the types stand with the controls, so neither imports the other.
 - **A place** is something the user looks at, such as an object. The subject hands it to `Shell.visit`, and back and forward go
   there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`). A kind of
   object with none picked in it is a place too.
@@ -317,6 +318,8 @@ stage the files that can become one, by their folders: the game's sounds, its mu
 
 - **There is one selection**: some of the map's sounds, or some files. A sound that is chosen has its file shown on the stage, and
   the inspector then has the sound's values. "Use as sound" takes the files chosen, or those of the sounds chosen.
+- **The user's own files come in by the files' page** (`Shell.importer`), and are then chosen on the stage, to make sounds or music
+  of. Another file can take the place of the one chosen. One of the game's is replaced for this map alone, for all that plays it.
 - **Several sounds take a value at once**, as one edit. Where they differ the box is empty.
 - **`Player` plays one sound at a time** with the browser's own `<audio>`, which plays all four kinds of file (tried in WebView2,
   2026-12-26). One of the map's sounds plays with its volume, pitch and looping, also while they change. Where it stands, its

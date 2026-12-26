@@ -259,6 +259,14 @@ describe("a page", () => {
     expect(usedBy.show).toHaveBeenCalledWith(7);
   });
 
+  it("has files brought in without leaving it, if a page can", async () => {
+    expect((await on(terrain)).importer).toBeNull();
+    const importer = { bring: vi.fn(async () => ["a.wav"]), replace: vi.fn(async () => true) };
+    const shell = await on(terrain, { ...objects, importer });
+    expect(await shell.importer?.bring([".wav"])).toEqual(["a.wav"]);
+    expect(shell.page?.name).toBe("Terrain Editor");
+  });
+
   it("has the user point at the map, and shows again once they did", async () => {
     expect((await on(objects)).pick).toBeNull();
     let point = (_: Picked | null) => {};

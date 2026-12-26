@@ -87,6 +87,7 @@ export class FakeTriggers {
       unfold: () => {},
       showObject: null,
       usedBy: null,
+      importer: null,
     };
     this.open("A");
   }

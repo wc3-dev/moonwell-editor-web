@@ -2,6 +2,7 @@ import {
   errorText,
   FromMap,
   type GameSound,
+  type ImportsView,
   part,
   type SetSoundsArgs,
   type SoundFileView,
@@ -16,6 +17,7 @@ import { foldersOf, isFound, plainOf, type Row, rowsOf } from "./files.ts";
 import { Player, type Tuning } from "./player.svelte.ts";
 
 const messages = part("sounds");
+const imports = part("imports");
 
 /** Which files the stage shows. */
 export type Source = "sounds" | "music" | "imported";
@@ -25,6 +27,9 @@ export type NewValues = Omit<SetSoundsArgs, "numbers">;
 
 /** What is asked before sounds are deleted that triggers use. */
 export type Deleting = { sounds: SoundView[]; uses: TriggerUses };
+
+/** A path as the sounds have it, where the map's files have backslashes. */
+const slashed = (path: string): string => path.replaceAll("\\", "/");
 
 // With no more files than this every folder is open at first.
 const few = 200;
@@ -58,7 +63,7 @@ export class SoundEditor {
   readonly #shell: Shell;
   readonly #list: FromMap<object, SoundsView>;
   readonly #game: FromMap<object, GameSound[]>;
-  readonly #imported: FromMap<object, string[]>;
+  readonly #imported: FromMap<object, ImportsView>;
   readonly #files: FromMap<{ path: string }, SoundFileView>;
   readonly #uses: FromMap<{ names: string[] }, TriggerUses>;
   // The number of the map's sound that plays; null for a file by itself.
@@ -106,8 +111,12 @@ export class SoundEditor {
       const game = this.#game.get({});
       return game?.filter(({ music }) => music === (source === "music")) ?? null;
     }
-    const imported = this.#imported.get({});
-    return imported?.map((path) => ({ path, label: "", music: false })) ?? null;
+    const imported = this.#imported.get({})?.files;
+    return (
+      imported
+        ?.filter(({ kind, size }) => kind === "sound" && size !== null)
+        .map(({ path }) => ({ path: slashed(path), label: "", music: false })) ?? null
+    );
   });
 
   /** The rows of the stage; null until they are there. */
@@ -133,8 +142,8 @@ export class SoundEditor {
     this.#shell = shell;
     this.#list = new FromMap(shell, ["sounds"], () => messages.list());
     this.#game = new FromMap(shell, [], () => messages.game());
-    this.#imported = new FromMap(shell, ["sounds"], () => messages.imported());
-    this.#files = new FromMap(shell, ["sounds"], messages.file);
+    this.#imported = new FromMap(shell, ["imports"], () => imports.list());
+    this.#files = new FromMap(shell, ["imports"], messages.file);
     this.#uses = new FromMap(
       shell,
       ["sounds", "triggers"],
@@ -162,10 +171,10 @@ export class SoundEditor {
     return this.#files.get({ path });
   }
 
-  /** What the game plays a file by; "" for nothing. */
-  labelOf(path: string): string {
+  /** The game's own file of a path; undefined when it has none. */
+  gameFile(path: string): GameSound | undefined {
     const plain = plainOf(path);
-    return this.#game.get({})?.find((file) => plainOf(file.path) === plain)?.label ?? "";
+    return this.#game.get({})?.find((file) => plainOf(file.path) === plain);
   }
 
   /** The triggers that use some of the sounds: null until they are found, or with why they were not. */
@@ -221,14 +230,16 @@ export class SoundEditor {
   /** Has the stage show the file of a sound, when the game or the map has it. */
   #reveal({ path, imported }: SoundView): void {
     const { here } = this;
-    const plain = plainOf(path);
-    const file = imported
-      ? { path, music: false }
-      : this.#game.get({})?.find((each) => plainOf(each.path) === plain);
+    const file = imported ? { path, music: false } : this.gameFile(path);
     if (!file) return;
     here.source = imported ? "imported" : file.music ? "music" : "sounds";
-    for (const folder of foldersOf(file.path)) here.toggled[this.#key(folder)] = true;
-    here.shows = file.path;
+    this.#open(file.path);
+  }
+
+  /** Opens the folders around a file, and has the stage show it. */
+  #open(path: string): void {
+    for (const folder of foldersOf(path)) this.here.toggled[this.#key(folder)] = true;
+    this.here.shows = path;
   }
 
   /** Chooses a file on the stage, or with a key held several. */
@@ -301,7 +312,9 @@ export class SoundEditor {
     }
     this.#played = next.number;
     try {
-      await this.player.play(next.path, this.#tuning);
+      await this.#files.caughtUp({ path: next.path });
+      const file = this.fileOf(next.path)?.path;
+      await this.player.play(next.path, this.#tuning, file);
     } catch {
       this.#warn(t("sounds.cannotPlay", { path: next.path }));
     }
@@ -351,6 +364,49 @@ export class SoundEditor {
     this.#choose(numbers);
     this.here.last = numbers.at(-1) ?? null;
     if (numbers.length === 1) this.#visit(numbers[0] ?? 0);
+  };
+
+  // Files of the user's.
+
+  /** Whether files can be brought into the map. */
+  get canImport(): boolean {
+    return this.#shell.importer !== null && this.#imported.get({})?.problem === null;
+  }
+
+  /** Whether one file is chosen, which another can take the place of. */
+  get canReplace(): boolean {
+    return this.canImport && this.paths.length === 1;
+  }
+
+  /** Imports sounds that the user chooses, and chooses them on the stage, to make sounds or music of. */
+  readonly import = async (): Promise<void> => {
+    const { here } = this;
+    const added = (await this.#shell.importer?.bring(soundRules.extensions)) ?? [];
+    await this.#imported.caughtUp({});
+    const paths = added.map(slashed);
+    const [first] = paths;
+    // Another map may have been opened meanwhile.
+    if (first === undefined || here !== this.here) return;
+    sendTyped();
+    here.source = "imported";
+    here.fileFilter = "";
+    here.numbers = [];
+    here.paths = paths;
+    here.last = first;
+    for (const path of paths) this.#open(path);
+    here.shows = first;
+  };
+
+  /**
+   * Puts another file in the place of the one chosen. One of the game's is replaced in this map alone, for all that plays it. Any
+   * kind will do: the game goes by what is in a file.
+   */
+  readonly replace = async (): Promise<void> => {
+    const [path] = this.paths;
+    if (path === undefined || !this.canReplace) return;
+    await this.#files.caughtUp({ path });
+    const place = this.fileOf(path)?.path ?? path;
+    if (await this.#shell.importer?.replace(place, soundRules.extensions)) this.player.stop();
   };
 
   /** Sets values of the sounds chosen, as one edit. */
@@ -437,6 +493,12 @@ export class SoundEditor {
         run: () => copyText(one?.scriptName ?? ""),
       },
       {
+        name: t("command.replaceFile"),
+        note: this.keyOf("replaceFile"),
+        off: !this.canReplace,
+        run: this.replace,
+      },
+      {
         name: t("sounds.reset"),
         off: !editable || !sounds.some(({ changed }) => changed),
         run: this.reset,
@@ -473,6 +535,13 @@ export class SoundEditor {
         note: this.keyOf("useAsMusic"),
         off,
         run: () => this.use(true),
+      },
+      "line",
+      {
+        name: t("command.replaceFile"),
+        note: this.keyOf("replaceFile"),
+        off: !this.canReplace,
+        run: this.replace,
       },
     ];
   }

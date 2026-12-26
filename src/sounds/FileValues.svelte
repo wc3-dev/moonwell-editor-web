@@ -8,7 +8,7 @@ import type { SoundEditor } from "./editor.svelte.ts";
 let { editor, path }: { editor: SoundEditor; path: string } = $props();
 
 const file = $derived(editor.fileOf(path));
-const label = $derived(editor.labelOf(path));
+const ofGame = $derived(editor.gameFile(path));
 const { plays, player } = $derived(editor);
 
 /** Such as `0:04.830`. */
@@ -40,8 +40,8 @@ function lengthOf(milliseconds: number): string {
   {#if file?.format === "unknown"}
     <p class="m-0 mt-1 text-warning">{t("sounds.noFile")}</p>
   {:else if file?.imported}
-    <p class="m-0 mt-1 text-muted">{t("sounds.isImported")}</p>
-  {:else if label}
-    <p class="m-0 mt-1 text-muted">{t("sounds.label", { label })}</p>
+    <p class="m-0 mt-1 text-muted">{ofGame ? t("imports.ofGame") : t("sounds.isImported")}</p>
+  {:else if ofGame?.label}
+    <p class="m-0 mt-1 text-muted">{t("sounds.label", { label: ofGame.label })}</p>
   {/if}
 </Section>

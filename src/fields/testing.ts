@@ -135,6 +135,7 @@ export class FakePage implements FieldsHost {
       pick: null,
       showObject: null,
       usedBy: null,
+      importer: null,
     };
     const lists = {
       of: (kind: Kind) => objects[kind] ?? null,

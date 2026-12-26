@@ -19,14 +19,17 @@ export class Player {
   // Another one may be asked for before a file is there.
   #turn = 0;
 
-  /** Plays a file, in place of what plays now. It throws what is wrong with it. */
-  async play(path: string, tuning: Tuning): Promise<void> {
+  /**
+   * Plays a file, in place of what plays now. It throws what is wrong with it.
+   * @param from Where the file is, which can be under another name.
+   */
+  async play(path: string, tuning: Tuning, from = path): Promise<void> {
     this.stop();
     const turn = this.#turn;
     this.path = path;
     try {
       // The game itself plays Definitive Edition's.
-      const file = await bytes("assets", "file", { path, mode: "de" });
+      const file = await bytes("assets", "file", { path: from, mode: "de" });
       if (turn !== this.#turn) return;
       const audio = new Audio(URL.createObjectURL(new Blob([file])));
       this.#audio = audio;

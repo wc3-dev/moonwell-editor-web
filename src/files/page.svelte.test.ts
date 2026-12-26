@@ -46,7 +46,7 @@ async function open(core = new ImportsCore(hello, shield, sword, note)): Promise
     showObject,
   } as unknown as Shell;
   subject = files(shell);
-  showPage(subject.page);
+  showPage(subject.page, subject.dialogs);
   await waitFor(() => expect(rows().length + core.files.length).toBe(2 * core.files.length));
 }
 
@@ -170,12 +170,13 @@ describe("importing", () => {
 
   it("asks for a path where the core has no window", async () => {
     imports.chosen = undefined;
-    await run("importFolder");
+    const importing = run("importFolder");
     const asks = await dialog("Import a folder");
     await fireEvent.input(within(asks).getByLabelText("Path on this computer"), {
       target: { value: " C:\\Icons " },
     });
     await press(asks, "Import");
+    await importing;
     await waitFor(() => expect(names()).toContain("war3mapImported\\Icons"));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -213,6 +214,48 @@ describe("importing", () => {
     expect(imports.asked("imports.add")).toEqual([
       { files: [{ path: sword, source: "C:\\a.BLP" }], replace: true },
     ]);
+  });
+});
+
+describe("for another page", () => {
+  const kinds = [".wav", ".mp3"];
+
+  it("files come in to the usual folder, and nothing else shows here than before", async () => {
+    await fireEvent.click(folder(/Sound/));
+    const places = visited.length;
+    imports.chosen = [{ source: "C:\\Bye.mp3", path: "war3mapImported\\Bye.mp3" }];
+    expect(await subject.importer?.bring(kinds)).toEqual(["war3mapImported\\Bye.mp3"]);
+    expect(imports.asked("imports.choose")).toEqual([
+      { folder: false, into: "war3mapImported", paths: null, extensions: kinds },
+    ]);
+    expect(names()).toEqual([hello]);
+    expect(visited.length).toBe(places);
+  });
+
+  it("the user is asked, and may give up", async () => {
+    imports.chosen = undefined;
+    const first = subject.importer?.bring(kinds);
+    await press(await dialog("Import a file"), "Cancel");
+    expect(await first).toEqual([]);
+
+    imports.chosen = [{ source: "C:\\Hello.mp3", path: hello }];
+    const second = subject.importer?.bring(kinds);
+    await press(await dialog("Replace files in the map?"), "Leave them out");
+    expect(await second).toEqual([]);
+
+    imports.chosen = [];
+    expect(await subject.importer?.bring(kinds)).toEqual([]);
+    expect(said.at(-1)).toEqual(["The file has to be one of .wav, .mp3", { warn: true }]);
+  });
+
+  it("one of the game's gets another in its place, of any kind that the page takes", async () => {
+    imports.chosen = [{ source: "C:\\a.wav", path: "a.wav" }];
+    expect(await subject.importer?.replace("Sound/Horn.flac", kinds)).toBe(true);
+    expect(imports.asked("imports.add")).toEqual([
+      { files: [{ path: "Sound\\Horn.flac", source: "C:\\a.wav" }], replace: true },
+    ]);
+    imports.chosen = null;
+    expect(await subject.importer?.replace("Sound/Horn.flac", kinds)).toBe(false);
   });
 });
 

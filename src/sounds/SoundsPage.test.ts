@@ -142,6 +142,44 @@ describe("the files", () => {
     expect(chosen(files())).toEqual([]);
   });
 
+  it("come in from the user, chosen to make sounds of", async () => {
+    const page = showSounds([horn]);
+    await fireEvent.click(await sound("Horn"));
+    page.chosen.push("war3mapImported\\voice.mp3", "war3mapImported\\Orc\\yes.wav");
+    await fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    await fileRow("voice.mp3");
+    expect(page.brought).toEqual([[".wav", ".mp3", ".ogg", ".flac"]]);
+    await waitFor(() => expect(chosen(files())).toEqual(["yes.wav", "voice.mp3"]));
+    expect(chosen(contents())).toEqual([]);
+    await page.command("useAsMusic").run();
+    expect(page.asked("add")).toEqual([
+      { paths: ["war3mapImported/voice.mp3", "war3mapImported/Orc/yes.wav"], music: true },
+    ]);
+  });
+
+  it("stay as they were when the user brings none in", async () => {
+    const { command } = showSounds([]);
+    await fireEvent.click(await fileRow(/Hint\.flac/));
+    await command("importFiles").run();
+    expect(chosen(files())).toEqual(["Hint.flac"]);
+  });
+
+  it("are replaced where they are, one at a time, the game's for this map", async () => {
+    const { command, replaced } = showSounds([bell]);
+    expect(command("replaceFile").ready?.()).toBe(false);
+    await fireEvent.click(await fileRow(/Hint\.flac/));
+    await fireEvent.click(await fileRow(/GruntYes1/), { ctrlKey: true });
+    expect(command("replaceFile").ready?.()).toBe(false);
+    await fireEvent.click(await fileRow(/GruntYes1/));
+    await fireEvent.click(screen.getByRole("button", { name: "Replace" }));
+    await waitFor(() => values().getByText(/Takes the place of the game's file/));
+
+    // The map can have it under another name than the sound says.
+    await fireEvent.click(await sound("Bell"));
+    await command("replaceFile").run();
+    expect(replaced).toEqual(["Units/Orc/GruntYes1.ogg", "war3mapImported\\tone.wav"]);
+  });
+
   it("are found by what the game plays them by", async () => {
     showSounds([]);
     await fileRow(/Hint/);

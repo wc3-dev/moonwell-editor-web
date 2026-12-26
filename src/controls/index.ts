@@ -35,6 +35,7 @@ export {
   type Console,
   type Fact,
   type Icon,
+  type Importer,
   type MapPick,
   type MenuName,
   menuNames,

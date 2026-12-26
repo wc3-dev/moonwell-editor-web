@@ -16,7 +16,6 @@ import {
 import { carry, hasFiles } from "./dropped.ts";
 import type { FilesEditor } from "./editor.svelte.ts";
 import FileMark from "./FileMark.svelte";
-import FilesQuestions from "./FilesQuestions.svelte";
 import {
   type Column,
   fileOf,
@@ -255,7 +254,4 @@ const nameBox = () =>
   {#key menu}
     <Menu label={t("imports.table")} items={menu.items} at={menu.at} onclose={() => (menu = null)} />
   {/key}
-{/if}
-{#if editor.question}
-  <FilesQuestions {editor} question={editor.question} />
 {/if}

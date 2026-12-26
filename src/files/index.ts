@@ -9,6 +9,7 @@ import {
 } from "../controls/index.ts";
 import { FilesEditor } from "./editor.svelte.ts";
 import FilesContents from "./FilesContents.svelte";
+import FilesDialogs from "./FilesDialogs.svelte";
 import FilesInspector from "./FilesInspector.svelte";
 import FilesStage from "./FilesStage.svelte";
 import FilesToolbar from "./FilesToolbar.svelte";
@@ -28,6 +29,8 @@ export function files(shell: Shell): Subject {
       stage: view(FilesStage, { editor }),
       inspector: view(FilesInspector, { editor, shell }),
     },
+    dialogs: view(FilesDialogs, { editor }),
+    importer: { bring: editor.bringFor, replace: editor.replaceFor },
     commands: commandsOf(editor),
     facts: editor.facts,
     changed: ({ parts }) => {

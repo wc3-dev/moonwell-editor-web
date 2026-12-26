@@ -49,6 +49,22 @@ function commandsOf(editor: SoundEditor): Command[] {
       run: () => editor.use(true),
     },
     {
+      id: "importFiles",
+      menu: "edit.2",
+      name: t("command.importFiles"),
+      keys: ["Ctrl+I"],
+      ready: () => editor.canImport,
+      run: editor.import,
+    },
+    {
+      id: "replaceFile",
+      menu: "edit.2",
+      name: t("command.replaceFile"),
+      keys: [],
+      ready: () => editor.canReplace,
+      run: editor.replace,
+    },
+    {
       id: "rename",
       menu: "edit.3",
       name: t("command.rename"),

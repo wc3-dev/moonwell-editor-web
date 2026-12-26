@@ -287,6 +287,10 @@ export class EditorShell implements Shell {
     };
   }
 
+  get importer(): Shell["importer"] {
+    return this.subjects.find((subject) => subject.importer)?.importer ?? null;
+  }
+
   /** Goes a number of steps forward through the places the user has been to, or back when it is below 0. */
   walk = (by: number): void => {
     const visit = this.history.move(by);

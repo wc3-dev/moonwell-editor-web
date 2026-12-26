@@ -1,7 +1,12 @@
 <script lang="ts">
-/** The toolbar of the sound editor: what makes a sound of the files chosen, and which files the stage shows. */
+/**
+ * The toolbar of the sound editor: what makes a sound of the files chosen, what brings the user's own files in, and which files the
+ * stage shows.
+ */
 import AudioLines from "@lucide/svelte/icons/audio-lines";
+import FileInput from "@lucide/svelte/icons/file-input";
 import Music from "@lucide/svelte/icons/music";
+import Replace from "@lucide/svelte/icons/replace";
 import { boxLook, nameWithKey, t } from "../controls/index.ts";
 import type { SoundEditor, Source } from "./editor.svelte.ts";
 
@@ -12,10 +17,30 @@ const off = $derived(!editor.editable || editor.paths.length === 0);
 
 const button =
   "flex h-[22px] shrink-0 items-center gap-1 rounded-ui px-1.5 text-soft hover:bg-hover hover:text-normal disabled:opacity-45 disabled:hover:bg-transparent disabled:hover:text-soft";
-const uses = [
-  { music: false, name: t("sounds.useAsSound"), icon: AudioLines, command: "useAsSound" },
-  { music: true, name: t("sounds.useAsMusic"), icon: Music, command: "useAsMusic" },
-];
+const actions = $derived([
+  {
+    id: "useAsSound",
+    name: t("sounds.useAsSound"),
+    icon: AudioLines,
+    off,
+    run: () => editor.use(false),
+  },
+  { id: "useAsMusic", name: t("sounds.useAsMusic"), icon: Music, off, run: () => editor.use(true) },
+  {
+    id: "importFiles",
+    name: t("imports.import"),
+    icon: FileInput,
+    off: !editor.canImport,
+    run: editor.import,
+  },
+  {
+    id: "replaceFile",
+    name: t("imports.replace"),
+    icon: Replace,
+    off: !editor.canReplace,
+    run: editor.replace,
+  },
+]);
 const sources: { of: Source; name: string }[] = [
   { of: "sounds", name: t("sounds.sounds") },
   { of: "music", name: t("sounds.music") },
@@ -23,14 +48,16 @@ const sources: { of: Source; name: string }[] = [
 ];
 </script>
 
+<!-- A press leaves the focus where it is, so that Space plays what is chosen and does not press the button again. -->
 <div class="flex shrink-0 gap-0.5" role="group" aria-label={t("sounds.new")}>
-  {#each uses as { music, name, icon: Icon, command } (command)}
+  {#each actions as { id, name, icon: Icon, off, run } (id)}
     <button
       type="button"
       class={button}
-      title={nameWithKey(editor, name, command)}
+      title={nameWithKey(editor, name, id)}
       disabled={off}
-      onclick={() => void editor.use(music)}
+      onmousedown={(event) => event.preventDefault()}
+      onclick={() => void run()}
     >
       <Icon size={14} />
       {name}

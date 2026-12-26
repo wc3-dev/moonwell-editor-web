@@ -12,7 +12,7 @@ let path = $state("");
 
 function go(event?: SubmitEvent): void {
   event?.preventDefault();
-  if (question.about === "path" && path.trim()) void question.go(path.trim());
+  if (question.about === "path" && path.trim()) question.answer(path.trim());
 }
 </script>
 

@@ -1,4 +1,5 @@
 import {
+  type ChosenFile,
   errorText,
   type FileUse,
   FromMap,
@@ -41,7 +42,13 @@ const messages = part("imports");
 /** What the page asks the user, or has to say and leaves until it is read. */
 export type Question =
   /** For a path, where the core has no window to ask in. */
-  | { about: "path"; title: string; action: string; hint: string; go: (path: string) => unknown }
+  | {
+      about: "path";
+      title: string;
+      action: string;
+      hint: string;
+      answer: (path: string | null) => void;
+    }
   /** What to do with the files that the map has already. */
   | { about: "taken"; paths: string[]; answer: (replace: boolean | null) => void }
   /** Whether to take files out of the map, and what names them. */
@@ -140,7 +147,7 @@ export class FilesEditor {
   readonly closeQuestion = (): void => {
     const { question } = this;
     this.#question = null;
-    if (question?.about === "taken") question.answer(null);
+    if (question?.about === "taken" || question?.about === "path") question.answer(null);
   };
 
   #say(text: string, notice?: Notice): void {
@@ -272,48 +279,81 @@ export class FilesEditor {
     return this.folder || defaultFolder;
   }
 
-  readonly importFiles = (): Promise<void> => this.#choosing(false);
-  readonly importFolder = (): Promise<void> => this.#choosing(true);
+  readonly importFiles = async (): Promise<void> => this.#goTo(await this.#choosing(false));
+  readonly importFolder = async (): Promise<void> => this.#goTo(await this.#choosing(true));
 
-  #choosing(folder: boolean, paths: string[] | null = null): Promise<void> {
+  /** Imports files of some kinds for another page, which does not show the folder open here. */
+  readonly bringFor = async (extensions: readonly string[]): Promise<string[]> => [
+    ...(await this.#choosing(false, defaultFolder, extensions)),
+  ];
+
+  /** Has the user choose what comes in, and gives the paths that it got. */
+  #choosing(
+    folder: boolean,
+    into = this.into,
+    extensions?: readonly string[],
+  ): Promise<readonly string[]> {
     return this.#withPath(
       {
         title: folder ? t("imports.importFolder.title") : t("imports.importFiles.title"),
         action: t("imports.import"),
         hint: t("imports.pathHint"),
-        go: (path) => this.#choosing(folder, [path]),
       },
-      paths !== null,
-      async () => {
-        const chosen = await messages.choose({ folder, into: this.into, paths });
-        if (!chosen) return;
-        await this.#bring(
-          chosen.map(({ path, source }) => ({ path, read: async () => ({ source }) })),
+      async (path) => {
+        const found = await this.#look({ folder, into, extensions }, path);
+        return this.#bring(
+          found.map(({ path, source }) => ({ path, read: async () => ({ source }) })),
         );
       },
+      [],
     );
+  }
+
+  /** What the user chooses on the computer, or what is at the path they typed; none when they gave up. */
+  async #look(
+    what: { folder: boolean; into: string; extensions?: readonly string[] | undefined },
+    path: string | null,
+  ): Promise<ChosenFile[]> {
+    const { folder, into, extensions } = what;
+    const found = await messages.choose({
+      folder,
+      into,
+      paths: path === null ? null : [path],
+      ...(extensions ? { extensions: [...extensions] } : {}),
+    });
+    if (found?.length === 0) {
+      const kinds = extensions?.join(", ");
+      this.#say(kinds ? t("imports.onlyKinds", { kinds }) : t("imports.nothingFound"), {
+        warn: kinds !== undefined,
+      });
+    }
+    return found ?? [];
   }
 
   /** Takes what was dropped on the page into a folder. */
   async drop(data: DataTransfer, folder = this.into): Promise<void> {
     try {
-      await this.#bring(await dropped(data, folder));
+      const found = await dropped(data, folder);
+      if (found.length === 0) this.#say(t("imports.nothingFound"));
+      await this.#goTo(await this.#bring(found));
     } catch (error) {
       this.#say(errorText(error), { warn: true });
     }
   }
 
-  async #bring(found: readonly Found[]): Promise<void> {
-    if (found.length === 0) return this.#say(t("imports.nothingFound"));
+  /** Imports files, and gives the paths of those that the map has now. */
+  async #bring(found: readonly Found[]): Promise<readonly string[]> {
+    if (found.length === 0) return [];
     await this.#list.caughtUp({});
     const there = new Set(this.files?.map(({ path }) => path.toLowerCase()));
     const isThere = ({ path }: Found) => there.has(path.toLowerCase());
     const taken = found.filter(isThere).map(({ path }) => path);
     const replace = taken.length > 0 ? await this.#askTaken(taken) : false;
-    if (replace === null) return;
+    if (replace === null) return [];
     const wanted = replace ? found : found.filter((file) => !isThere(file));
-    if (wanted.length === 0) return;
+    if (wanted.length === 0) return [];
     const left: LeftImport[] = [];
+    let added: readonly string[] = [];
     try {
       const files = [];
       for (const [at, { path, read }] of wanted.entries()) {
@@ -328,25 +368,32 @@ export class FilesEditor {
       this.busy = tCount("imports.importing", files.length);
       const done = await messages.add({ files, replace });
       left.push(...done.left);
-      if (done.added.length > 0) {
-        this.#say(tCount("imports.imported", done.added.length));
-        await this.#goTo(done.added);
-      }
+      added = done.added;
+      if (added.length > 0) this.#say(tCount("imports.imported", added.length));
     } catch (error) {
       this.#say(errorText(error), { warn: true });
     } finally {
       this.busy = "";
     }
     if (left.length > 0) this.#ask({ about: "left", title: t("imports.left.notImported"), left });
+    return added;
   }
 
   #askTaken(paths: string[]): Promise<boolean | null> {
+    return this.#answered((answer) => ({ about: "taken", paths, answer }));
+  }
+
+  /** Asks something, and gives the answer; null when the user gave up. */
+  #answered<Answer>(
+    question: (answer: (answer: Answer | null) => void) => Question,
+  ): Promise<Answer | null> {
     return new Promise((resolve) => {
-      const answer = (replace: boolean | null) => {
-        this.#question = null;
-        resolve(replace);
-      };
-      this.#ask({ about: "taken", paths, answer });
+      this.#ask(
+        question((answer) => {
+          this.#question = null;
+          resolve(answer);
+        }),
+      );
     });
   }
 
@@ -356,29 +403,33 @@ export class FilesEditor {
     if (file) await this.#replace(file.path);
   };
 
-  #replace(path: string, paths: string[] | null = null): Promise<void> {
+  /** Puts a file in the place of one for another page, which knows what kinds can stand there. */
+  readonly replaceFor = (path: string, extensions: readonly string[]): Promise<boolean> =>
+    this.#replace(path.replaceAll("/", "\\"), extensions);
+
+  #replace(path: string, extensions?: readonly string[]): Promise<boolean> {
     return this.#withPath(
       {
         title: t("imports.replace.title", { name: fileOf(path) }),
         action: t("imports.replace"),
         hint: "",
-        go: (typed) => this.#replace(path, [typed]),
       },
-      paths !== null,
-      async () => {
-        const [chosen] = (await messages.choose({ folder: false, into: "", paths })) ?? [];
-        if (!chosen) return;
+      async (typed) => {
+        const [chosen] = await this.#look({ folder: false, into: "", extensions }, typed);
+        if (!chosen) return false;
         const [now, other] = [path, chosen.path].map((each) => /\.[^.\\]*$/.exec(each)?.[0] ?? "");
-        if (now?.toLowerCase() !== other?.toLowerCase()) {
+        if (!extensions && now?.toLowerCase() !== other?.toLowerCase()) {
           this.#say(t("imports.otherType", { now: now ?? "", other: other ?? "" }), { warn: true });
-          return;
+          return false;
         }
         const { source } = chosen;
         const { left } = await messages.add({ files: [{ path, source }], replace: true });
         const [refused] = left;
         if (refused) this.#say(refused.reason, { warn: true });
         else this.#say(t("imports.replaced", { name: fileOf(path) }));
+        return !refused;
       },
+      false,
     );
   }
 
@@ -390,7 +441,7 @@ export class FilesEditor {
     return this.#export(this.#in(folder));
   }
 
-  #export(files: readonly ImportedFile[], to: string | null = null): Promise<void> {
+  #export(files: readonly ImportedFile[]): Promise<void> {
     const paths = files.map(({ path }) => path);
     const [first] = paths;
     if (first === undefined) return Promise.resolve();
@@ -402,10 +453,8 @@ export class FilesEditor {
           : t("imports.export.several"),
         action: t("imports.export"),
         hint: one ? t("imports.export.fileHint") : t("imports.export.folderHint"),
-        go: (path) => this.#export(files, path),
       },
-      to !== null,
-      async () => {
+      async (to) => {
         const target = one ? { file: to } : { folder: to };
         const done = await messages.export({ paths, ...target });
         if (!done) return;
@@ -414,6 +463,7 @@ export class FilesEditor {
         if (done.left.length === 0) return;
         this.#ask({ about: "left", title: t("imports.left.notExported"), left: done.left });
       },
+      undefined,
     );
   }
 
@@ -619,18 +669,30 @@ export class FilesEditor {
     return (this.files ?? []).filter(({ name }) => isIn(name, folder));
   }
 
-  /** Does something with a path that the core asks for, or the page where the core has no window. */
-  async #withPath(
-    question: Omit<Extract<Question, { about: "path" }>, "about">,
-    typed: boolean,
-    go: () => Promise<void>,
-  ): Promise<void> {
-    if (typed) this.#question = null;
+  /**
+   * Does something with a path that the core asks for (null), or the page where the core has no window. It gives `none` when that
+   * did not work, or the user gave up.
+   */
+  async #withPath<Result>(
+    question: Omit<Extract<Question, { about: "path" }>, "about" | "answer">,
+    go: (path: string | null) => Promise<Result>,
+    none: Result,
+  ): Promise<Result> {
     try {
-      await go();
+      try {
+        return await go(null);
+      } catch (error) {
+        if (!isRefusal(error, "noDialogs")) throw error;
+      }
+      const path = await this.#answered<string>((answer) => ({
+        about: "path",
+        ...question,
+        answer,
+      }));
+      return path === null ? none : await go(path);
     } catch (error) {
-      if (!typed && isRefusal(error, "noDialogs")) this.#ask({ about: "path", ...question });
-      else this.#say(errorText(error), { warn: true });
+      this.#say(errorText(error), { warn: true });
+      return none;
     }
   }
 }
