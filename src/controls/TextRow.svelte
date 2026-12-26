@@ -1,17 +1,20 @@
 <script lang="ts">
 /** A row with a text to type. */
-import { Draft } from "../../controls/index.ts";
+
 import { boxLook } from "./box.ts";
+import { Draft } from "./draft.svelte.ts";
 import Row from "./Row.svelte";
 
 type Props = {
   label: string;
   value: string;
+  /** What stands in the empty box. */
+  placeholder?: string;
   /** Takes another; gives false when it was refused. */
   onset: (value: string) => Promise<boolean>;
 };
 
-let { label, value, onset }: Props = $props();
+let { label, value, placeholder, onset }: Props = $props();
 
 let wrong = $state(false);
 const draft = new Draft({
@@ -30,6 +33,7 @@ const draft = new Draft({
   <input
     class="w-full min-w-0 px-1.5 {boxLook(wrong)}"
     aria-label={label}
+    {placeholder}
     aria-invalid={wrong}
     spellcheck="false"
     autocomplete="off"

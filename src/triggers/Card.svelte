@@ -188,7 +188,10 @@ function openListMenu(event: MouseEvent, kind: FunctionKind): void {
       type="button"
       class="block w-full px-2 py-1.5 text-left text-normal enabled:hover:bg-hover"
       disabled={readOnly}
-      onclick={() => (here.dialog = { variable: id })}
+      onclick={() => {
+        editor.select(id);
+        editor.askValue();
+      }}
     >
       {variableText}
     </button>

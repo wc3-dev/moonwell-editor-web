@@ -7,13 +7,10 @@ import {
   type ThingProperties,
   thingRules,
 } from "../../bridge/index.ts";
-import { t } from "../../controls/index.ts";
+import { Rows, Section, SelectRow, t } from "../../controls/index.ts";
 import type { ObjectLists } from "../../lists/index.ts";
 import { positionNames } from "../looks.ts";
 import Chances from "../parts/Chances.svelte";
-import Rows from "../parts/Rows.svelte";
-import Section from "../parts/Section.svelte";
-import SelectRow from "../parts/SelectRow.svelte";
 import { itemClasses, mostItemLevel } from "../types.ts";
 import type { ChosenValues } from "./chosenValues.svelte.ts";
 import Differ from "./Differ.svelte";

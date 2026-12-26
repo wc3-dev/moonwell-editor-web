@@ -6,8 +6,7 @@
 import Dices from "@lucide/svelte/icons/dices";
 import type { Snippet } from "svelte";
 import { LongList } from "../../controls/index.ts";
-import { Picture } from "../../lists/index.ts";
-import type { Listing } from "./PickList.svelte";
+import { type Listing, Picture } from "../../lists/index.ts";
 
 type Props = {
   label: string;

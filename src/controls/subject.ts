@@ -73,6 +73,8 @@ export type Console = {
   readonly open: boolean;
   /** They count on every page. */
   commands: Command[];
+  /** Hides it, as the user asks for the shelf. */
+  close(): void;
   /** Shows what is wrong with the map, and what the last save warned of. */
   showProblems(): void;
   /** It stays on the page while the console is hidden. */

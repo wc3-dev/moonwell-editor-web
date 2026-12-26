@@ -2,11 +2,10 @@
 /** The sets of items that something drops: the game drops one item of each. */
 import Plus from "@lucide/svelte/icons/plus";
 import type { DropSet } from "../../bridge/index.ts";
-import { t } from "../../controls/index.ts";
+import { TextButton, t } from "../../controls/index.ts";
 import type { ObjectLists } from "../../lists/index.ts";
 import { randomItems } from "../types.ts";
 import Chances from "./Chances.svelte";
-import TextButton from "./TextButton.svelte";
 
 type Props = {
   lists: ObjectLists;

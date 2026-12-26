@@ -1,8 +1,8 @@
 <script lang="ts" generics="Value extends string | number | null">
 /** A row with a list to pick one of. */
 import type { Snippet } from "svelte";
-import { Select } from "../../controls/index.ts";
 import Row from "./Row.svelte";
+import Select from "./Select.svelte";
 
 type Props = {
   label: string;

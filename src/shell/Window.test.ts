@@ -484,6 +484,7 @@ describe("the console", () => {
     const console = {
       open,
       commands: [terminal, command("console")],
+      close: vi.fn(),
       showProblems: vi.fn(),
       view: view(Heading, { text: "A shell" }),
       setting: view(Heading, { text: "Its setting" }),
@@ -509,6 +510,7 @@ describe("the console", () => {
         return state.get("open") === true;
       },
       commands: [command("console")],
+      close: () => {},
       showProblems: () => {},
       view: view(Heading, { text: "A shell" }),
       setting: view(Heading, { text: "Its setting" }),
@@ -679,6 +681,7 @@ describe("the status bar", () => {
     const console = {
       open: false,
       commands: [command("console")],
+      close: vi.fn(),
       showProblems,
       view: view(Heading, { text: "A shell" }),
       setting: view(Heading, { text: "Its setting" }),

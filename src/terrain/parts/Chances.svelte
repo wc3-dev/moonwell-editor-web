@@ -3,12 +3,10 @@
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import type { Chance, Kind } from "../../bridge/index.ts";
-import { IconButton, t } from "../../controls/index.ts";
+import { IconButton, NumberInput, TextButton, t } from "../../controls/index.ts";
 import type { Listed, ObjectLists } from "../../lists/index.ts";
 import { percentLeft, withAt } from "./chances.ts";
-import NumberInput from "./NumberInput.svelte";
 import PercentLeft from "./PercentLeft.svelte";
-import TextButton from "./TextButton.svelte";
 import TypePick from "./TypePick.svelte";
 
 type Props = {

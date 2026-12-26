@@ -1,14 +1,9 @@
 <script lang="ts">
 /** Whose the things chosen are, where they stand, how large they are, and how much life they have. */
 import { type PlacedThing, playerRules, thingRules } from "../../bridge/index.ts";
-import { t } from "../../controls/index.ts";
+import { CheckRow, NumberInput, Row, Rows, SelectRow, t } from "../../controls/index.ts";
 import type { ObjectLists } from "../../lists/index.ts";
-import CheckRow from "../parts/CheckRow.svelte";
-import NumberInput from "../parts/NumberInput.svelte";
 import PlayerRow from "../parts/PlayerRow.svelte";
-import Row from "../parts/Row.svelte";
-import Rows from "../parts/Rows.svelte";
-import SelectRow from "../parts/SelectRow.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import type { ChosenValues } from "./chosenValues.svelte.ts";
 import Refused from "./Refused.svelte";

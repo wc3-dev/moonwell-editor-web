@@ -4,11 +4,7 @@
  * another tileset for all of it.
  */
 import { part, type TilesetPlan, toolRules } from "../../bridge/index.ts";
-import { onlyIn, Select, t } from "../../controls/index.ts";
-import Rows from "../parts/Rows.svelte";
-import Section from "../parts/Section.svelte";
-import SelectRow from "../parts/SelectRow.svelte";
-import TextButton from "../parts/TextButton.svelte";
+import { onlyIn, Rows, Section, Select, SelectRow, TextButton, t } from "../../controls/index.ts";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import { Asking } from "./asking.svelte.ts";
 import EditDialog from "./EditDialog.svelte";

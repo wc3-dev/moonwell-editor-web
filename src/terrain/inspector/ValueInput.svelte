@@ -10,8 +10,7 @@ export type NumberName = {
 <script lang="ts">
 /** The box of a number that the things chosen have. It is empty when they do not all have the same. */
 import type { ComponentProps } from "svelte";
-import { t } from "../../controls/index.ts";
-import NumberInput from "../parts/NumberInput.svelte";
+import { t, NumberInput } from "../../controls/index.ts";
 import type { ChosenValues } from "./chosenValues.svelte.ts";
 
 type Props = {

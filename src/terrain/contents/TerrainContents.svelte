@@ -7,6 +7,7 @@ import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
 import Plus from "@lucide/svelte/icons/plus";
 import {
+  boxLook,
   IconButton,
   LongList,
   Menu,
@@ -20,7 +21,6 @@ import { toggled } from "../choosing.ts";
 import { describeThing } from "../found.ts";
 import { groupLooks, objectKindOf, thingLooks } from "../looks.ts";
 import { menuOfThings } from "../menu.ts";
-import { boxLook } from "../parts/box.ts";
 import type { TableKind } from "../tables.svelte.ts";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import type { Heading, Line } from "./contents.svelte.ts";

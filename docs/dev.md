@@ -254,7 +254,7 @@ thing (`Kit` is what they share):
   `MapView.move`: it looks no further than a bit outside the map's camera bounds, and has the game camera's distance and angles
   while it is locked to them (`MapView.ways`).
 - **The shelf** (`shelf/`) shows how the tools in hand are set and what they make, **the inspector** (`inspector/`) what is chosen,
-  and **the dialogs** (`dialogs/`) are for what changes the whole map. All are made of the rows in `parts/`.
+  and **the dialogs** (`dialogs/`) are for what changes the whole map. All are made of the rows in `controls/` and `parts/`.
 - **The values of the things chosen** (`ChosenValues`) are for all of them at once. The core says which values they have and in
   which they differ (`terrain.properties`), as it would take a message for each otherwise. A change is sent at once, is one undo,
   and shows before the core has answered, so that two quick ones do not undo each other. What is half made, such as an ability
@@ -275,7 +275,13 @@ written and its names looked up, and what a parameter can be set to, so the page
   other's.
 - **The grid is Svelte Flow**, which pans, zooms and drags. `layout.ts` says where the cards go: one that was never moved stands
   in a column. Moving one card keeps the places of all, so nothing else jumps.
-- **A function that is dragged** goes to the innermost place that takes its kind (`drag.svelte.ts`).
+- **The shelf has the game's functions** (`TriggersShelf.svelte`), and `TriggerEditor.goal` is where the one picked goes: last in
+  the trigger selected, or where the user asked for it. That names a function by its id, as its path changes when another comes
+  before it.
+- **The inspector has one parameter**, or the variable selected (`TriggersInspector.svelte`). `TriggerEditor.parameter` is the one
+  that is open with those around it. When an undo takes the function away that it was one of, it is the one around it.
+- **A function that is dragged**, from a card or from the shelf, goes to the innermost place that takes its kind
+  (`drag.svelte.ts`).
 - **A script on a card is in CodeMirror** (`ScriptBox.svelte`), not in Monaco, which puts a click in the wrong place when CSS
   scales it. JASS has a parser of the page's own there (`jass.ts`).
 

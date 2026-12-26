@@ -26,6 +26,9 @@ export function console(shell: Shell): Console {
         run: terminals.toggleOpen,
       },
     ],
+    close: () => {
+      terminals.open = false;
+    },
     showProblems: () => terminals.show("problems"),
     view: view(ConsolePanel, { terminals }),
     setting: view(ShellSetting, {}),

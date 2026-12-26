@@ -1,20 +1,21 @@
 <script lang="ts">
 /** The shelf of the Place tools: the kind of thing, whose it is and how it is to stand, and its type. */
 import { playerRules, type ThingKind, thingRules, toolRules } from "../../bridge/index.ts";
-import { t } from "../../controls/index.ts";
-import type { ObjectLists } from "../../lists/index.ts";
+import {
+  boxLook,
+  CheckRow,
+  NumberRow,
+  Row,
+  Rows,
+  Section,
+  SelectRow,
+  t,
+} from "../../controls/index.ts";
+import { type Listing, type ObjectLists } from "../../lists/index.ts";
 import { choicesOf, objectKindOf, shapeLooks, thingLooks } from "../looks.ts";
-import { boxLook } from "../parts/box.ts";
-import CheckRow from "../parts/CheckRow.svelte";
 import IconChoice from "../parts/IconChoice.svelte";
-import NumberRow from "../parts/NumberRow.svelte";
 import PickGrid from "../parts/PickGrid.svelte";
-import type { Listing } from "../parts/PickList.svelte";
 import PlayerRow from "../parts/PlayerRow.svelte";
-import Row from "../parts/Row.svelte";
-import Rows from "../parts/Rows.svelte";
-import Section from "../parts/Section.svelte";
-import SelectRow from "../parts/SelectRow.svelte";
 import SliderRow from "../parts/SliderRow.svelte";
 import type { Scaling, Standing } from "../placing.ts";
 import type { TerrainEditor } from "../terrain.svelte.ts";

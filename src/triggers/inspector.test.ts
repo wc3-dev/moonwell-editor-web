@@ -5,152 +5,24 @@ import type { Kind, ParameterChoices } from "../bridge/index.ts";
 import { answered, refused } from "../bridge/testing.ts";
 import { entryOf as objectOf } from "../lists/testing.ts";
 import { useFolder } from "../settings/testing.ts";
-import {
-  aMoment,
-  cardOf,
-  catalogOf,
-  entryOf,
-  functionOf,
-  parameterOf,
-  pickFromMenu,
-  showCards,
-} from "./testing.ts";
+import { aMoment, cardOf, functionOf, parameterOf, showCards } from "./testing.ts";
 
 afterEach(cleanup);
 
-const dialog = async () => within(await screen.findByRole("dialog"));
-const noDialog = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-const option = (name: string | RegExp) => screen.findByRole("option", { name });
-const chosen = () => screen.getByRole("option", { selected: true }).textContent?.trim();
+const inspector = () => within(screen.getByRole("complementary", { name: "Values" }));
+const option = (name: string | RegExp) => inspector().findByRole("option", { name });
+const chosen = () => inspector().getByRole("option", { selected: true }).textContent?.trim();
 const click = async (role: string, name: string | RegExp) =>
-  fireEvent.click(await screen.findByRole(role, { name }));
+  fireEvent.click(await inspector().findByRole(role, { name }));
+/** What it says is open: the function on the card, and each parameter inside the one before it. */
+const heading = () =>
+  inspector()
+    .queryByRole("heading")
+    ?.textContent?.replaceAll(/\s*›\s*/g, " › ")
+    .trim() ?? "";
+const open = (names: string) => waitFor(() => expect(heading()).toContain(names));
 
-describe("the dialog for a function", () => {
-  const catalog = catalogOf(
-    entryOf("KillUnit", {
-      title: "Unit - Kill",
-      sentence: [
-        { text: "Kill ", argument: null },
-        { text: "Unit", argument: 0 },
-      ],
-      hint: "It dies.",
-    }),
-    entryOf("CreateUnits", { title: "Unit - Create Units" }),
-    entryOf("DoNothing", { title: "Do Nothing", category: "TC_NOTHING" }),
-    entryOf("MapStart", { title: "Map - Start", kind: "event" }),
-  );
-  const answers = { catalog: () => answered(catalog) };
-  const listed = () =>
-    screen
-      .getAllByRole("option")
-      .filter((each) => each.closest('[role="listbox"]')?.closest('[role="dialog"]'))
-      .map((each) => each.textContent?.trim());
-  const add = () =>
-    fireEvent.click(screen.getAllByRole("button", { name: "New Action" })[0] as Element);
-
-  it("lists those of the kind by their titles, with the first chosen", async () => {
-    await showCards(answers);
-    await add();
-    await dialog();
-    expect(listed()).toEqual(["Do Nothing", "Unit - Create Units", "Unit - Kill"]);
-    expect(chosen()).toBe("Do Nothing");
-  });
-
-  it("finds by the words typed, and says the sentence and the hint of the one chosen", async () => {
-    await showCards(answers);
-    await add();
-    const text = (await dialog()).getByRole("textbox", { name: "Filter functions" });
-    expect(document.activeElement).toBe(text);
-    await fireEvent.input(text, { target: { value: "kill uni" } });
-    expect(listed()).toEqual(["Unit - Kill"]);
-    screen.getByText("Kill [Unit]");
-    screen.getByText("It dies.");
-    await fireEvent.input(text, { target: { value: "nobody" } });
-    screen.getByText("No function matches.");
-    await fireEvent.keyDown(text, { key: "Enter" });
-    await dialog();
-  });
-
-  it("adds the one chosen last in the list, by the arrow keys and Enter", async () => {
-    const { map } = await showCards(answers);
-    await add();
-    const text = (await dialog()).getByRole("textbox", { name: "Filter functions" });
-    for (const key of ["ArrowUp", "ArrowDown", "ArrowDown", "ArrowDown"]) {
-      await fireEvent.keyDown(text, { key });
-    }
-    expect(chosen()).toBe("Unit - Kill");
-    await fireEvent.keyDown(text, { key: "Enter" });
-    await noDialog();
-    await waitFor(() =>
-      expect(map.asked("addFunction")).toEqual([
-        { trigger: 2, kind: "action", place: {}, name: "KillUnit" },
-      ]),
-    );
-  });
-
-  it("adds one for an Enter that is held", async () => {
-    const { map } = await showCards(answers);
-    await add();
-    const text = (await dialog()).getByRole("textbox", { name: "Filter functions" });
-    await fireEvent.keyDown(text, { key: "Enter", repeat: true });
-    await dialog();
-    await fireEvent.keyDown(text, { key: "Enter" });
-    await noDialog();
-    // The focus is on the button again, which the key would press: jsdom does not.
-    const plus = screen.getAllByRole("button", { name: "New Action" })[0] as Element;
-    expect(await fireEvent.keyDown(plus, { key: "Enter", repeat: true })).toBe(false);
-    expect(await fireEvent.keyDown(plus, { key: "Enter" })).toBe(true);
-    expect(map.asked("addFunction")).toHaveLength(1);
-  });
-
-  it("leaves the cursor in the box when one is clicked, whose keys go on from it", async () => {
-    await showCards(answers);
-    await add();
-    await dialog();
-    // The browser moves the focus after the press, unless that is prevented.
-    expect(await fireEvent.pointerDown(await option("Unit - Kill"))).toBe(false);
-  });
-
-  it("adds one with the button, or with a double click, and none when it is cancelled", async () => {
-    const { map } = await showCards(answers);
-    await add();
-    await fireEvent.click(await option("Unit - Create Units"));
-    await click("button", "Add");
-    await noDialog();
-    await add();
-    await fireEvent.dblClick(await option("Do Nothing"));
-    await noDialog();
-    await add();
-    await click("button", "Cancel");
-    await noDialog();
-    const names = map.asked("addFunction").map((args) => (args as { name: string }).name);
-    expect(names).toEqual(["CreateUnits", "DoNothing"]);
-  });
-
-  it("starts on the one that is changed", async () => {
-    const card = cardOf(2, "Start", { actions: [functionOf("0", "Kill", { name: "KillUnit" })] });
-    const { map } = await showCards({ ...answers, cards: () => answered([card]) });
-    await fireEvent.contextMenu(screen.getByRole("group", { name: "Kill" }));
-    await pickFromMenu("Change function…");
-    await dialog();
-    expect(chosen()).toBe("Unit - Kill");
-    await fireEvent.click(await option("Unit - Create Units"));
-    await click("button", "Change");
-    await waitFor(() =>
-      expect(map.asked("changeFunction")).toEqual([{ trigger: 2, path: "0", name: "CreateUnits" }]),
-    );
-  });
-
-  it("is of the open map: another has none", async () => {
-    const { map } = await showCards(answers);
-    await add();
-    await dialog();
-    map.open("B");
-    await noDialog();
-  });
-});
-
-describe("the dialog for a parameter", () => {
+describe("a parameter", () => {
   const choices: ParameterChoices = {
     type: "Unit",
     presets: [],
@@ -164,8 +36,15 @@ describe("the dialog for a parameter", () => {
     pick: "unit",
   };
   const nothing = parameterOf("0/p0");
+  // The core keeps a function's id through edits.
   const kill = (parameter = nothing) =>
-    cardOf(2, "Start", { actions: [functionOf("0", "Kill", { parameters: [parameter] })] });
+    cardOf(2, "Start", {
+      actions: [functionOf("0", "Kill", { id: 900, parameters: [parameter] })],
+    });
+
+  /** A parameter in the sentence on the card. */
+  const word = (text: string) =>
+    within(screen.getByRole("group", { name: "Kill" })).getByRole("button", { name: text });
 
   async function showParameter(
     parameter = nothing,
@@ -181,8 +60,8 @@ describe("the dialog for a parameter", () => {
     const becomes = (next = nothing) => {
       card = kill(next);
     };
-    await fireEvent.click(screen.getByRole("button", { name: parameter.text }));
-    const shown = await dialog();
+    await fireEvent.click(word(parameter.text));
+    const shown = inspector();
     await waitFor(() => expect(page.map.asked("choices")).toHaveLength(1));
     await aMoment();
     return { ...page, shown, becomes };
@@ -194,9 +73,9 @@ describe("the dialog for a parameter", () => {
     const ways = within(shown.getByRole("group", { name: "Unit" })).getAllByRole("button");
     expect(ways.map((each) => each.textContent?.trim())).toEqual(["Variable", "Function"]);
     expect(ways[0]?.getAttribute("aria-pressed")).toBe("true");
-    shown.getByText("No value");
+    expect(heading()).toBe("Kill › Unit");
     await option("Footman 0001 <gen>");
-    // The dialog waits for what it can be set to, so the cursor is in its box.
+    expect(word("Unit").getAttribute("aria-pressed")).toBe("true");
     expect(document.activeElement).toBe(shown.getByRole("textbox", { name: "Filter" }));
   });
 
@@ -222,7 +101,6 @@ describe("the dialog for a parameter", () => {
       expect(map.asked("setParameter")).toEqual([{ trigger: 2, path: "0/p0", ...more }]),
     );
     await waitFor(() => expect(chosen()).toBe("Event Response - Triggering Unit"));
-    await dialog();
   });
 
   it("sends a typed value when the box is left, once, and says why one is refused", async () => {
@@ -298,7 +176,7 @@ describe("the dialog for a parameter", () => {
     await waitFor(() => expect(map.asked("setParameter")).toEqual([set]));
   });
 
-  it("opens the parameters of the function it holds on top, and Close goes back", async () => {
+  it("opens the parameters of the function it holds, and Esc goes back, at last to the card", async () => {
     const inside = parameterOf("0/p0/p0", {
       name: "Player",
       text: "Player 1 (Red)",
@@ -312,12 +190,63 @@ describe("the dialog for a parameter", () => {
     });
     const { map, shown } = await showParameter(outer);
     await fireEvent.click(shown.getByRole("button", { name: "Player 1 (Red)" }));
-    await screen.findByRole("dialog", { name: /^Player/ });
+    await open("Kill › Unit › Player");
     expect(map.asked("choices").at(-1)).toEqual({ trigger: 2, path: "0/p0/p0" });
-    await click("button", "Close");
-    await screen.findByRole("dialog", { name: /^Unit/ });
-    await click("button", "Close");
-    await noDialog();
+    // On the card it is the word that has it inside.
+    expect(word("Hero of (Player 1)").getAttribute("aria-pressed")).toBe("true");
+    const filter = await shown.findByRole("textbox", { name: "Filter" });
+    await fireEvent.input(filter, { target: { value: "foot" } });
+    await fireEvent.keyDown(filter, { key: "Escape" });
+    expect(heading()).toContain("Player");
+    await fireEvent.keyDown(filter, { key: "Escape" });
+    await waitFor(() => expect(heading()).toMatch(/^Kill › Unit$/));
+    await fireEvent.keyDown(await shown.findByRole("textbox", { name: "Filter" }), {
+      key: "Escape",
+    });
+    await waitFor(() => expect(heading()).toBe(""));
+    expect(document.activeElement).toBe(word("Hero of (Player 1)"));
+  });
+
+  it("has the others of its sentence a click away, and those around it", async () => {
+    const [unit, at] = [parameterOf("0/p0"), parameterOf("0/p1", { name: "Point", text: "Spot" })];
+    const card = cardOf(2, "Start", {
+      actions: [functionOf("0", "Kill", { parameters: [unit, at] })],
+    });
+    await showCards({ cards: () => answered([card]), choices: () => answered(choices) });
+    await fireEvent.click(word("Unit"));
+    await open("Kill › Unit");
+    await click("button", "Spot");
+    await open("Kill › Point");
+  });
+
+  it("closes when another card is selected, and stays with its function when others come before it", async () => {
+    let actions = [functionOf("0", "Kill", { parameters: [parameterOf("0/p0")] })];
+    const { map } = await showCards({
+      cards: () => answered([cardOf(2, "Start", { actions }), cardOf(3, "Other")]),
+      choices: () => answered(choices),
+    });
+    await fireEvent.click(word("Unit"));
+    await open("Kill › Unit");
+    const { id } = actions[0] as { id: number };
+    actions = [
+      functionOf("0", "Create"),
+      functionOf("1", "Kill", { id, parameters: [parameterOf("1/p0")] }),
+    ];
+    map.change();
+    await waitFor(() => expect(map.asked("choices").at(-1)).toEqual({ trigger: 2, path: "1/p0" }));
+    expect(heading()).toBe("Kill › Unit");
+    await fireEvent.pointerDown(screen.getByRole("group", { name: "Other" }));
+    await waitFor(() => expect(heading()).toBe(""));
+  });
+
+  it("goes along its list with the arrow keys from the box, and Enter sets it", async () => {
+    const { map, shown } = await showParameter(nothing, { variables: [] });
+    const filter = await shown.findByRole("textbox", { name: "Filter" });
+    await fireEvent.keyDown(filter, { key: "ArrowDown" });
+    expect(map.asked("setParameter")).toEqual([]);
+    await fireEvent.keyDown(filter, { key: "Enter" });
+    const set = { trigger: 2, path: "0/p0", kind: "function", value: "UnitOf" };
+    await waitFor(() => expect(map.asked("setParameter")).toEqual([set]));
   });
 
   it("goes back to the one around it when an undo takes the function away", async () => {
@@ -334,10 +263,10 @@ describe("the dialog for a parameter", () => {
     });
     const { map, shown, becomes } = await showParameter(outer);
     await fireEvent.click(shown.getByRole("button", { name: "Player 1 (Red)" }));
-    await screen.findByRole("dialog", { name: /^Player/ });
+    await open("Kill › Unit › Player");
     becomes();
     map.change();
-    await screen.findByRole("dialog", { name: /^Unit/ });
+    await waitFor(() => expect(heading()).toBe("Kill › Unit"));
   });
 
   it("has an array's index as a link", async () => {
@@ -345,8 +274,9 @@ describe("the dialog for a parameter", () => {
     const more = { text: "Heroes[3]", kind: "variable", value: "Heroes", index } as const;
     const { shown } = await showParameter(parameterOf("0/p0", more), { value: true });
     await fireEvent.click(shown.getByRole("button", { name: "3" }));
-    await screen.findByRole("dialog", { name: /^Index/ });
-    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Value" }).value).toBe("3");
+    await open("Kill › Unit › Index");
+    const box = await inspector().findByRole<HTMLInputElement>("textbox", { name: "Value" });
+    expect(box.value).toBe("3");
   });
 
   describe("with a click on the map", () => {
@@ -366,7 +296,7 @@ describe("the dialog for a parameter", () => {
         asked.push(what);
         return answer;
       };
-      await fireEvent.click(await screen.findByRole("button", { name: "Unit" }));
+      await fireEvent.click(word("Unit"));
       await click("button", "Pick on the map");
       await aMoment();
       return { ...page, asked };
@@ -378,7 +308,7 @@ describe("the dialog for a parameter", () => {
       expect(asked).toEqual(["unit"]);
       const set = { trigger: 2, path: "0/p0", kind: "variable", value: "gg_unit_hfoo_0001" };
       expect(map.asked("setParameter")).toEqual([set]);
-      await dialog();
+      expect(heading()).toBe("Kill › Unit");
     });
 
     it("holds the point that was clicked, as one edit", async () => {
@@ -394,7 +324,7 @@ describe("the dialog for a parameter", () => {
   });
 });
 
-describe("the dialog for a variable", () => {
+describe("a variable", () => {
   const count = {
     id: 5,
     name: "Count",
@@ -406,99 +336,101 @@ describe("the dialog for a variable", () => {
     initialText: "3",
   };
 
+  /** Shows its card and selects it. The core keeps what it is given. */
   async function showVariable(variable = count, more = {}) {
+    let kept = variable;
     const place = { x: 0, y: 0, folded: false };
     const card = { id: 5, kind: "variable", name: variable.name, place, trigger: null, count: 0 };
     const page = await showCards({
-      cards: () => answered([cardOf(2, "Start"), { ...card, variable }]),
+      cards: () => answered([cardOf(2, "Start"), { ...card, variable: kept }]),
+      setVariable: (given: { variable: Partial<typeof count> }) => {
+        kept = { ...kept, ...given.variable };
+        return answered();
+      },
       ...more,
     });
-    await click("button", new RegExp(`^${variable.typeTitle}`));
-    return { ...page, shown: await dialog() };
+    await fireEvent.click(
+      screen.getByRole("button", { name: new RegExp(`^${variable.typeTitle}`) }),
+    );
+    await inspector().findByRole("textbox", { name: "Name" });
+    const sent = () =>
+      page.map.asked("setVariable").map((each) => (each as { variable: unknown }).variable);
+    return { ...page, shown: inspector(), sent };
   }
-  const save = () => click("button", "Save");
-  const pickOption = async (list: string, name: string) => {
-    await fireEvent.keyDown(screen.getByRole("combobox", { name: list }), { key: "Enter" });
-    await fireEvent.pointerUp(await option(name));
+  const box = (name: string) => inspector().getByRole<HTMLInputElement>("textbox", { name });
+  const type = async (name: string, value: string) => {
+    await fireEvent.input(box(name), { target: { value } });
+    await fireEvent.blur(box(name));
   };
+  const pickOption = async (list: string, name: string) => {
+    await fireEvent.keyDown(inspector().getByRole("combobox", { name: list }), { key: "Enter" });
+    // The shelf has options of its own.
+    const option = await waitFor(() => {
+      const all = [...document.querySelectorAll("[data-popup] [role=option]")];
+      const found = all.find((each) => each.textContent?.trim() === name);
+      expect(found).toBeDefined();
+      return found as Element;
+    });
+    await fireEvent.pointerUp(option);
+  };
+  const { name, isArray, size, initial } = count;
+  const integer = { name, type: "integer", isArray, size, initial };
 
-  it("sends its fields when they are saved, and then closes", async () => {
-    const { map, shown } = await showVariable();
-    await fireEvent.input(shown.getByRole("textbox", { name: "Name" }), {
-      target: { value: "Score " },
-    });
-    await fireEvent.click(shown.getByRole("checkbox", { name: "Array" }));
-    await fireEvent.input(shown.getByRole("spinbutton", { name: "Size" }), {
-      target: { value: "12" },
-    });
-    await save();
-    await noDialog();
-    const variable = { name: "Score", type: "integer", isArray: true, size: 12, initial: "3" };
-    expect(map.asked("setVariable")).toEqual([{ id: 5, variable }]);
+  it("has its values, with the cursor in its name once the user asks for them on its card", async () => {
+    await showVariable();
+    await waitFor(() => expect(document.activeElement).toBe(box("Name")));
+    expect(box("Name").value).toBe("Count");
+    expect(box("Initial value").value).toBe("3");
   });
 
-  it("is saved by Enter in any of its boxes", async () => {
-    await showVariable();
-    // The browser presses the button of the form. jsdom does not.
-    const { type, form } = screen.getByRole<HTMLButtonElement>("button", { name: "Save" });
-    expect(type).toBe("submit");
-    expect(form?.contains(screen.getByRole("textbox", { name: "Name" }))).toBe(true);
+  it("sends each change at once, with those before it that the map does not have yet", async () => {
+    const { sent, shown } = await showVariable();
+    await fireEvent.input(box("Name"), { target: { value: "Score " } });
+    fireEvent.blur(box("Name"));
+    await fireEvent.click(shown.getByRole("checkbox", { name: "Array" }));
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(sent()).toEqual([
+      { ...integer, name: "Score" },
+      { ...integer, name: "Score", isArray: true },
+    ]);
+    await type("Size", "12");
+    await waitFor(() => expect(sent().at(-1)).toMatchObject({ isArray: true, size: 12 }));
+    await fireEvent.click(shown.getByRole("checkbox", { name: "Array" }));
+    await waitFor(() => expect(sent().at(-1)).toMatchObject({ isArray: false, size: 1 }));
   });
 
   it("takes no size that an array cannot have", async () => {
-    const { map, shown } = await showVariable({ ...count, isArray: true, size: 3 });
-    const size = shown.getByRole("spinbutton", { name: "Size" });
-    for (const value of ["2.5", "-5", "32768", "99999999999", ""]) {
-      await fireEvent.input(size, { target: { value } });
-      await save();
-      await aMoment();
-      await dialog();
+    const { sent } = await showVariable({ ...count, isArray: true, size: 3 });
+    await type("Size", "many");
+    await aMoment();
+    expect(sent()).toEqual([]);
+    for (const [typed, size] of [
+      ["2.4", 2],
+      ["-5", 1],
+      ["99999999999", 32767],
+    ] as const) {
+      await type("Size", typed);
+      await waitFor(() => expect(sent().at(-1)).toMatchObject({ size }));
     }
-    expect(map.asked("setVariable")).toEqual([]);
-    await fireEvent.input(size, { target: { value: "32767" } });
-    await save();
-    await noDialog();
-    expect(map.asked("setVariable")).toMatchObject([{ variable: { size: 32767 } }]);
   });
 
-  it("sends no size that was typed for one that is no array any more", async () => {
-    const { map, shown } = await showVariable({ ...count, isArray: true, size: 3 });
-    await fireEvent.input(shown.getByRole("spinbutton", { name: "Size" }), {
-      target: { value: "2.5" },
-    });
-    await fireEvent.click(shown.getByRole("checkbox", { name: "Array" }));
-    await save();
-    await noDialog();
-    expect(map.asked("setVariable")).toMatchObject([{ variable: { isArray: false, size: 1 } }]);
-  });
-
-  it("stays with what was typed when the core refuses it, and says why", async () => {
-    const { shown } = await showVariable(count, {
-      setVariable: () => refused("nameTaken", "Score is taken."),
-    });
-    await fireEvent.input(shown.getByRole("textbox", { name: "Name" }), {
-      target: { value: "Score" },
-    });
-    await save();
+  it("keeps what was typed when the core refuses it, and says why", async () => {
+    await showVariable(count, { setVariable: () => refused("nameTaken", "Score is taken.") });
+    await type("Name", "Score");
     await screen.findByText("Score is taken.");
-    expect(shown.getByRole<HTMLInputElement>("textbox", { name: "Name" }).value).toBe("Score");
+    expect(box("Name").value).toBe("Score");
   });
 
   it("starts with a value by its name for a type that has names, and with none for another type", async () => {
-    const { map } = await showVariable();
+    const { sent } = await showVariable();
     await pickOption("Type", "Player");
+    await waitFor(() => expect(sent()).toEqual([{ ...integer, type: "player", initial: "" }]));
     await pickOption("Initial value", "Player 2 (Blue)");
-    await save();
-    const variable = { ...{ name: "Count", isArray: false, size: 1 }, type: "player" };
-    await waitFor(() =>
-      expect(map.asked("setVariable")).toEqual([
-        { id: 5, variable: { ...variable, initial: "Player01" } },
-      ]),
-    );
+    await waitFor(() => expect(sent().at(-1)).toMatchObject({ initial: "Player01" }));
     cleanup();
     await showVariable();
     await pickOption("Type", "Unit");
-    expect(screen.queryByText("Initial value")).toBeNull();
+    await waitFor(() => expect(inspector().queryByText("Initial value")).toBeNull());
   });
 
   it("starts with an object that is found by its name", async () => {
@@ -509,19 +441,17 @@ describe("the dialog for a variable", () => {
       initial: "hpea",
       initialText: "Peasant",
     };
-    const { map } = await showVariable(
+    const { sent } = await showVariable(
       { ...count, ...kind },
       {
         "objects.tree": () => answered([objectOf("hfoo", "Footman"), objectOf("hpea", "Peasant")]),
       },
     );
-    await screen.findByText("Peasant");
+    await inspector().findByText("Peasant");
     await click("button", "Initial value");
     const search = await screen.findByPlaceholderText(/units/i);
     await fireEvent.input(search, { target: { value: "foot" } });
-    await fireEvent.click(await option(/Footman/));
-    await save();
-    await waitFor(() => expect(map.asked("setVariable")).toHaveLength(1));
-    expect(map.asked("setVariable")[0]).toMatchObject({ variable: { initial: "hfoo" } });
+    await fireEvent.click(await screen.findByRole("option", { name: /Footman/ }));
+    await waitFor(() => expect(sent()).toMatchObject([{ initial: "hfoo" }]));
   });
 });

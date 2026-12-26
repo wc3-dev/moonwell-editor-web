@@ -1,23 +1,15 @@
 <script lang="ts">
 /** The toolbar of the trigger editor: what makes a new item of the map's, and a new function of the trigger selected. */
-import CirclePlay from "@lucide/svelte/icons/circle-play";
-import CircleQuestionMark from "@lucide/svelte/icons/circle-question-mark";
-import Flag from "@lucide/svelte/icons/flag";
 import type { FunctionKind } from "../bridge/index.ts";
-import { type Icon, IconButton, nameWithKey, t } from "../controls/index.ts";
+import { IconButton, nameWithKey, t } from "../controls/index.ts";
 import type { TriggerEditor } from "./editor.svelte.ts";
+import { functionIcons } from "./looks.ts";
 import { addCommands, addsName, newItems } from "./menus.ts";
 
 let { editor }: { editor: TriggerEditor } = $props();
 
 const { functions, readOnly, trigger } = $derived(editor);
 
-/** World Editor has a flag, a question mark and an arrow for them too. */
-const functionIcons: [kind: "event" | "condition" | "action", icon: Icon][] = [
-  ["event", Flag],
-  ["condition", CircleQuestionMark],
-  ["action", CirclePlay],
-];
 const look = { size: 16, class: "rounded-ui p-1" };
 
 function add(kind: FunctionKind): void {

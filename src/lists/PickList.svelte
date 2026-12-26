@@ -12,8 +12,8 @@ export type Listing = {
 
 <script lang="ts">
 /** A list of things by their names, one of which is picked: with a click, or the arrow keys once the list has the focus. */
-import { LongList } from "../../controls/index.ts";
-import { Picture } from "../../lists/index.ts";
+import { LongList } from "../controls/index.ts";
+import Picture from "./Picture.svelte";
 
 type Props = {
   label: string;

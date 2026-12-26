@@ -3,14 +3,11 @@
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import type { GroupPosition, RandomGroup } from "../../bridge/index.ts";
-import { IconButton, Select, t } from "../../controls/index.ts";
+import { IconButton, NumberInput, Section, Select, TextButton, t } from "../../controls/index.ts";
 import type { Listed, ObjectLists } from "../../lists/index.ts";
 import { positionNames } from "../looks.ts";
 import { holding, newLine, withAt, withoutPosition, withPosition } from "../parts/chances.ts";
-import NumberInput from "../parts/NumberInput.svelte";
 import PercentLeft from "../parts/PercentLeft.svelte";
-import Section from "../parts/Section.svelte";
-import TextButton from "../parts/TextButton.svelte";
 import TypePick from "../parts/TypePick.svelte";
 import { randomCreeps, randomItems } from "../types.ts";
 

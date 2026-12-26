@@ -1,14 +1,18 @@
 <script lang="ts">
 /** The values of a region chosen on the map. */
 import { type RegionMark, toolRules } from "../../bridge/index.ts";
-import { ColorPicker, Popover, t } from "../../controls/index.ts";
-import NumberRow from "../parts/NumberRow.svelte";
-import Row from "../parts/Row.svelte";
-import Rows from "../parts/Rows.svelte";
-import Section from "../parts/Section.svelte";
-import SelectRow from "../parts/SelectRow.svelte";
-import TextButton from "../parts/TextButton.svelte";
-import TextRow from "../parts/TextRow.svelte";
+import {
+  ColorPicker,
+  NumberRow,
+  Popover,
+  Row,
+  Rows,
+  Section,
+  SelectRow,
+  TextButton,
+  TextRow,
+  t,
+} from "../../controls/index.ts";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import { firstValue } from "./firstValue.ts";
 

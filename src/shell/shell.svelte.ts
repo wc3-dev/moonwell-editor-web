@@ -245,7 +245,10 @@ export class EditorShell implements Shell {
     this.#go(this.subjects.find((subject) => subject.page.id === page) ?? this.current);
   };
 
-  readonly unfold = (area: AreaName): void => this.areas.unfold(area);
+  readonly unfold = (area: AreaName): void => {
+    if (area === "shelf") this.console?.close();
+    this.areas.unfold(area);
+  };
 
   get pick(): Shell["pick"] {
     const asked = this.subjects.find((subject) => subject.pick);

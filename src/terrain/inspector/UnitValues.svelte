@@ -3,14 +3,17 @@
 import Plus from "@lucide/svelte/icons/plus";
 import X from "@lucide/svelte/icons/x";
 import { type ThingProperties, thingRules } from "../../bridge/index.ts";
-import { IconButton, t } from "../../controls/index.ts";
+import {
+  CheckRow,
+  IconButton,
+  NumberInput,
+  Row,
+  Rows,
+  Section,
+  TextButton,
+  t,
+} from "../../controls/index.ts";
 import type { ObjectLists } from "../../lists/index.ts";
-import CheckRow from "../parts/CheckRow.svelte";
-import NumberInput from "../parts/NumberInput.svelte";
-import Row from "../parts/Row.svelte";
-import Rows from "../parts/Rows.svelte";
-import Section from "../parts/Section.svelte";
-import TextButton from "../parts/TextButton.svelte";
 import TypePick from "../parts/TypePick.svelte";
 import type { ChosenValues } from "./chosenValues.svelte.ts";
 import Differ from "./Differ.svelte";

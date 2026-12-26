@@ -1,12 +1,7 @@
 <script lang="ts">
 /** The values of a camera chosen on the map. */
 import type { CameraMark } from "../../bridge/index.ts";
-import { t } from "../../controls/index.ts";
-import NumberRow from "../parts/NumberRow.svelte";
-import Rows from "../parts/Rows.svelte";
-import Section from "../parts/Section.svelte";
-import TextButton from "../parts/TextButton.svelte";
-import TextRow from "../parts/TextRow.svelte";
+import { NumberRow, Rows, Section, TextButton, TextRow, t } from "../../controls/index.ts";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import { firstValue } from "./firstValue.ts";
 

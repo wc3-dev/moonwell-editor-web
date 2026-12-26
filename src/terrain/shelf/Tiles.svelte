@@ -1,9 +1,8 @@
 <script lang="ts">
 /** The tiles to paint with: the map's, then the others of its tileset, which the map gets once one is painted. */
 import { type GroundTile, toolRules } from "../../bridge/index.ts";
-import { TilePicture, t } from "../../controls/index.ts";
+import { Section, TilePicture, t } from "../../controls/index.ts";
 import { iconAddress } from "../../lists/index.ts";
-import Section from "../parts/Section.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 
 let { editor }: { editor: TerrainEditor } = $props();

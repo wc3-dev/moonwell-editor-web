@@ -1,13 +1,9 @@
 <script lang="ts">
 /** The values of an item table or a random group chosen in the contents. */
 import type { ItemTable, RandomGroup } from "../../bridge/index.ts";
-import { t } from "../../controls/index.ts";
+import { Rows, Section, TextButton, TextRow, t } from "../../controls/index.ts";
 import type { ObjectLists } from "../../lists/index.ts";
 import DropSets from "../parts/DropSets.svelte";
-import Rows from "../parts/Rows.svelte";
-import Section from "../parts/Section.svelte";
-import TextButton from "../parts/TextButton.svelte";
-import TextRow from "../parts/TextRow.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import { firstValue } from "./firstValue.ts";
 import GroupLines from "./GroupLines.svelte";

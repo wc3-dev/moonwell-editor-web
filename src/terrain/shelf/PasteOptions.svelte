@@ -1,10 +1,8 @@
 <script lang="ts">
 /** What of a copy is put down, and turning or mirroring it while it follows the mouse. */
 import type { PasteParts } from "../../bridge/index.ts";
-import { Toolbar, t } from "../../controls/index.ts";
+import { CheckRow, Section, Toolbar, t } from "../../controls/index.ts";
 import { arrangementLooks, choicesOf } from "../looks.ts";
-import CheckRow from "../parts/CheckRow.svelte";
-import Section from "../parts/Section.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 
 let { editor }: { editor: TerrainEditor } = $props();

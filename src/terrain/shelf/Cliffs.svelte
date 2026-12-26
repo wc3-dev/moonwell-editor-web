@@ -1,8 +1,7 @@
 <script lang="ts">
 /** The map's cliff types, one of which the cliff tools make. */
-import { t } from "../../controls/index.ts";
+import { Section, t } from "../../controls/index.ts";
 import { Picture } from "../../lists/index.ts";
-import Section from "../parts/Section.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 
 let { editor }: { editor: TerrainEditor } = $props();

@@ -1,7 +1,6 @@
 <script lang="ts">
 /** The map itself, while nothing on it is chosen. */
-import { type Shell, t } from "../../controls/index.ts";
-import Section from "../parts/Section.svelte";
+import { Section, type Shell, t } from "../../controls/index.ts";
 
 let { shell }: { shell: Pick<Shell, "facts"> } = $props();
 </script>

@@ -1,9 +1,7 @@
 <script lang="ts">
 /** The piece of the ground chosen on the map. */
 import type { CornerArea } from "../../bridge/index.ts";
-import { t } from "../../controls/index.ts";
-import Section from "../parts/Section.svelte";
-import TextButton from "../parts/TextButton.svelte";
+import { Section, TextButton, t } from "../../controls/index.ts";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 
 let { editor, area }: { editor: TerrainEditor; area: CornerArea } = $props();

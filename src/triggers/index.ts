@@ -5,10 +5,12 @@ import type { ScriptEditor } from "../scripts/index.ts";
 import { TriggerEditor } from "./editor.svelte.ts";
 import { addCommands, addsName, newItems } from "./menus.ts";
 import TriggersContents from "./TriggersContents.svelte";
+import TriggersInspector from "./TriggersInspector.svelte";
+import TriggersShelf from "./TriggersShelf.svelte";
 import TriggersStage from "./TriggersStage.svelte";
 import TriggersToolbar from "./TriggersToolbar.svelte";
 
-/** The map's triggers as a subject: their tree, and the cards of a category on a grid. */
+/** The map's triggers as a subject: their tree, the cards of a category on a grid, and the game's functions. */
 export function triggers(shell: Shell, lists: ObjectLists, scripts: ScriptEditor): Subject {
   const editor = new TriggerEditor(shell, lists, scripts);
   const acts = () => editor.acted !== null;
@@ -66,6 +68,8 @@ export function triggers(shell: Shell, lists: ObjectLists, scripts: ScriptEditor
       toolbar: view(TriggersToolbar, { editor }),
       contents: view(TriggersContents, { editor }),
       stage: view(TriggersStage, { editor }),
+      shelf: view(TriggersShelf, { editor }),
+      inspector: view(TriggersInspector, { editor }),
     },
     commands: [
       {

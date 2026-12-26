@@ -4,9 +4,8 @@ import ArrowDown from "@lucide/svelte/icons/arrow-down";
 import ArrowUp from "@lucide/svelte/icons/arrow-up";
 import X from "@lucide/svelte/icons/x";
 import type { TilesetPlan, TilesetView } from "../../bridge/index.ts";
-import { IconButton, Select, TilePicture, t } from "../../controls/index.ts";
+import { IconButton, Section, Select, TilePicture, t } from "../../controls/index.ts";
 import { iconAddress } from "../../lists/index.ts";
-import Section from "../parts/Section.svelte";
 import { addable, added, moved, type TypeList, takenOff, typesOf } from "./tilesetPlan.ts";
 
 type Props = {

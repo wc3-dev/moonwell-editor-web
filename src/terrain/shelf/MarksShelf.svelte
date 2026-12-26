@@ -1,7 +1,6 @@
 <script lang="ts">
 /** The shelf of the Regions and Cameras tools: what makes a new one. */
-import { t } from "../../controls/index.ts";
-import TextButton from "../parts/TextButton.svelte";
+import { TextButton, t } from "../../controls/index.ts";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import ShelfParts from "./ShelfParts.svelte";
 

@@ -1,14 +1,10 @@
 <script lang="ts">
 /** The shelf of the tools that work with a brush: which one, the brush, and the cliff type and the tile that they give. */
 import { toolRules } from "../../bridge/index.ts";
-import { t } from "../../controls/index.ts";
+import { CheckRow, Row, Rows, Section, t } from "../../controls/index.ts";
 import { type BrushGroup, groundTools, groupTools } from "../groundTools.ts";
 import { choicesOf, shapeLooks, toolLooks } from "../looks.ts";
-import CheckRow from "../parts/CheckRow.svelte";
 import IconChoice from "../parts/IconChoice.svelte";
-import Row from "../parts/Row.svelte";
-import Rows from "../parts/Rows.svelte";
-import Section from "../parts/Section.svelte";
 import SliderRow from "../parts/SliderRow.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import Cliffs from "./Cliffs.svelte";

@@ -1,7 +1,8 @@
 <script lang="ts">
 /** A number to type, kept to its limits. What is no number is marked, and not sent. */
-import { NumberBox } from "../../controls/index.ts";
+
 import { boxLook } from "./box.ts";
+import NumberBox from "./NumberBox.svelte";
 
 type Props = {
   label: string;

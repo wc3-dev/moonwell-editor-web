@@ -36,7 +36,7 @@ describe("the tree", () => {
 
   it("shows the cards of the category that what is selected is in", async () => {
     const { map } = await showCards();
-    screen.getByTitle("Unit - Kill Unit");
+    within(screen.getByRole("group", { name: "Kill Unit" })).getByTitle("Unit - Kill Unit");
     expect(map.asked("cards")).toEqual([{ category: 1 }]);
     await fireEvent.click(await rowOf("Note"));
     await aMoment();
@@ -218,21 +218,22 @@ describe("renaming", () => {
 });
 
 describe("the keys that make things", () => {
-  it("make a trigger, and ask what to add to the one selected", async () => {
+  it("make a trigger, and ask on the shelf what to add to the one selected", async () => {
     const { map, command } = await showTriggers();
     expect(command("newEvent").ready?.()).toBe(false);
     await fireEvent.click(await rowOf("Start"));
     await screen.findByRole("group", { name: "Start" });
     for (const [id, title] of [
-      ["newEvent", "New Event"],
-      ["newCondition", "New Condition"],
-      ["newAction", "New Action"],
+      ["newEvent", "Events"],
+      ["newCondition", "Conditions"],
+      ["newAction", "Actions"],
     ] as const) {
       expect(command(id).ready?.()).toBe(true);
       command(id).run();
-      const dialog = await screen.findByRole("dialog", { name: title });
-      await fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await screen.findByRole("listbox", { name: title });
+      const box = screen.getByRole("textbox", { name: "Filter functions" });
+      await waitFor(() => expect(document.activeElement).toBe(box));
+      box.blur();
     }
     await command("newTrigger").run();
     await command("newComment").run();

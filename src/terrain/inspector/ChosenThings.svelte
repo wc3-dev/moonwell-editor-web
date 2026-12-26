@@ -5,11 +5,10 @@ import Copy from "@lucide/svelte/icons/copy";
 import Locate from "@lucide/svelte/icons/locate";
 import Scissors from "@lucide/svelte/icons/scissors";
 import Trash from "@lucide/svelte/icons/trash";
-import { IconButton, type Shell, type Tool, Toolbar, t } from "../../controls/index.ts";
+import { IconButton, Section, type Shell, type Tool, Toolbar, t } from "../../controls/index.ts";
 import { iconPath, type ObjectLists, Picture } from "../../lists/index.ts";
 import { arrangementLooks, choicesOf } from "../looks.ts";
 import { objectOf } from "../menu.ts";
-import Section from "../parts/Section.svelte";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import ThingsValues from "./ThingsValues.svelte";
 

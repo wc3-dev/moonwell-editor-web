@@ -1,12 +1,9 @@
 <script lang="ts">
 /** What units and destructables drop when they die: nothing, from a table of the map's, or from sets of their own. */
-import { t } from "../../controls/index.ts";
+import { Rows, Section, SelectRow, t } from "../../controls/index.ts";
 import type { ObjectLists } from "../../lists/index.ts";
 import type { Offers } from "../offers.svelte.ts";
 import DropSets from "../parts/DropSets.svelte";
-import Rows from "../parts/Rows.svelte";
-import Section from "../parts/Section.svelte";
-import SelectRow from "../parts/SelectRow.svelte";
 import type { ChosenValues, Dropping } from "./chosenValues.svelte.ts";
 import Differ from "./Differ.svelte";
 import Refused from "./Refused.svelte";
