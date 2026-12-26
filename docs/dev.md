@@ -368,6 +368,8 @@ World Editor's Asset Manager: the files that the map has besides its own. `Files
   imported as any other. The browser forgets a drop once its event is over, so its entries are taken at once.
 - **Pictures and models show by the file's whole path,** folder for its graphics mode and all: that is this very file whatever mode the
   user has chosen.
+- **A field of an object is offered them before the game's** (`fields/FilePicker.svelte`): the pictures and models that show in the
+  graphics mode the user has chosen, but for those that the game finds by another's name, such as a portrait.
 - **What an edit leaves behind it says in a dialog,** as the user has to act on it: files that were not imported or written, and
   places that still have a moved file's old path.
 
