@@ -19,5 +19,6 @@ export function hintOf({ clip, pointing, tools }: TerrainEditor): string {
   // The map itself says what to point at.
   if (pointing.what) return "";
   if (clip.pasting) return t("terrain.hint.paste");
+  if (tools.group === "place" && !tools.placing.typeId) return t("terrain.hint.placeNothing");
   return hints[tools.group];
 }

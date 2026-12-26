@@ -345,6 +345,29 @@ describe("the shelf", () => {
     await waitFor(() => expect(types()).toEqual(["Rock"]));
     expect(editor.tools.placing.typeId).toBe("");
   });
+
+  it("lets go with Esc of what a click places, also of a start location, before the Select tool comes", async () => {
+    const editor = await open({ objects: { unit: [entryOf("hfoo", "Footman")] } });
+    const esc = async () => {
+      await fireEvent.keyDown(document.body, { key: "Escape" });
+      flushSync();
+      return [editor.tools.group, editor.tools.placing.typeId];
+    };
+    const starts = () => shelf().getByRole("radio", { name: "Start locations" });
+    editor.use("place");
+    await fireEvent.click(await shelf().findByRole("option", { name: /Footman/ }));
+    expect(await esc()).toEqual(["place", ""]);
+    expect(shelf().queryByRole("option", { selected: true })).toBeNull();
+    await fireEvent.click(starts());
+    expect(starts().ariaChecked).toBe("true");
+    expect(await esc()).toEqual(["place", ""]);
+    // It is there to click again.
+    expect(starts().ariaChecked).toBe("false");
+    await fireEvent.click(starts());
+    expect(editor.tools.placing.typeId).toBe("sloc");
+    await esc();
+    expect(await esc()).toEqual(["select", ""]);
+  });
 });
 
 describe("the inspector", () => {

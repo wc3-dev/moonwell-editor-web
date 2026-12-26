@@ -216,12 +216,16 @@ export class TerrainEditor implements Kit {
     return free && (group === "place" || group === "select");
   }
 
-  /** Goes one step back: from what is asked for, pasted or dragged, then to the Select tool, then to nothing chosen. */
+  /**
+   * Goes one step back (mdlsvensson, 2026-12-26). What the mouse has goes first: what is asked for, pasted, dragged, and then the
+   * type a click places. The Select tool comes after that, and then nothing chosen.
+   */
   readonly letGo = (): void => {
     const { chosen, clip, mouse, pointing, tools } = this;
     if (pointing.what) pointing.giveUp();
     else if (clip.pasting) clip.stop();
     else if (mouse.drop()) return;
+    else if (tools.group === "place" && tools.placing.typeId) tools.placeType("");
     else if (tools.group !== "select") this.use("select");
     else {
       chosen.choose([]);

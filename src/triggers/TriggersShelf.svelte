@@ -6,7 +6,7 @@
  */
 import X from "@lucide/svelte/icons/x";
 import type { FunctionEntry } from "../bridge/index.ts";
-import { IconButton, TextButton, t } from "../controls/index.ts";
+import { dialogOpen, IconButton, TextButton, t } from "../controls/index.ts";
 import { type Listing, PickList } from "../lists/index.ts";
 import type { TriggerEditor } from "./editor.svelte.ts";
 import FoundList from "./FoundList.svelte";
@@ -53,6 +53,13 @@ const sentence = $derived(
   chosen?.sentence.map(({ text, argument }) => (argument === null ? text : `[${text}]`)).join(""),
 );
 
+/** Esc lets go of the place that a function was asked for, unless a box or a dialog has its own use for it. */
+function onkeydown(event: KeyboardEvent): void {
+  if (event.key !== "Escape" || event.defaultPrevented || !here.goal || dialogOpen()) return;
+  event.preventDefault();
+  here.goal = null;
+}
+
 let box: HTMLInputElement | undefined;
 
 async function put(name: string): Promise<void> {
@@ -71,6 +78,8 @@ function atBox(input: HTMLInputElement): void {
   });
 }
 </script>
+
+<svelte:window {onkeydown} />
 
 <section
   class="flex min-h-0 min-w-0 overflow-hidden rounded-ui bg-panel"

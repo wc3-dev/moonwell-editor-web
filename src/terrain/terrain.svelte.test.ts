@@ -127,12 +127,15 @@ describe("what is chosen", () => {
     expect(left()).toEqual([false, true, "place", 1]);
     editor.letGo();
     expect(left()).toEqual([false, false, "place", 1]);
+    expect(tools.placing.typeId).toBe("hfoo");
+    // What a click places goes before the tool does, and is not there again with it.
+    editor.letGo();
+    expect(left()).toEqual([false, false, "place", 1]);
+    expect(tools.placing).toEqual({ kind: "unit", typeId: "", owner: 0 });
     editor.letGo();
     expect(left()).toEqual([false, false, "select", 1]);
     editor.letGo();
     expect(left()).toEqual([false, false, "select", 0]);
-    // The type is there again with the tool.
-    expect(tools.placing.typeId).toBe("hfoo");
   });
 
   it("is what the line at the foot names, and what the view looks at", async () => {

@@ -100,7 +100,9 @@ its place:
   page in `state.json`.
 - **The shelf follows the tool in hand,** never the other way round.
 - **There is one selection.** Contents, stage and inspector show the same.
-- **Esc goes one step back:** it stops a paste, then takes the Select tool, then lets go of what is selected.
+- **Esc goes one step back,** and what the next click would make goes first (mdlsvensson, 2026-12-26): it stops a paste or a drag,
+  then lets go of the type to place, then takes the Select tool, then lets go of what is selected. On the Triggers page it first
+  lets go of the place that the shelf's next function was asked for.
 
 ## Settings
 

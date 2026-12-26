@@ -73,10 +73,11 @@ function useKind(kind: ThingKind): void {
 <ShelfParts>
   {#snippet settings()}
     <Section title={t("terrain.placeKind")} note={typeName || thingLooks[kind].name}>
+      <!-- A start location has no types to pick again: once Esc lets go of it, its button does that. -->
       <IconChoice
         label={t("terrain.placeKind")}
         options={choicesOf(thingLooks)}
-        value={kind}
+        value={kind === "startLocation" && !placing.typeId ? null : kind}
         onpick={useKind}
       />
     </Section>

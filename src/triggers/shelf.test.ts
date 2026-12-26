@@ -134,6 +134,9 @@ describe("the functions on the shelf", () => {
     await fireEvent.click(button("Put it at the end of the trigger instead"));
     shelf().getByText("Goes last in Start › Actions");
     await fireEvent.click(card.getByRole("button", { name: "New Action" }));
+    await fireEvent.keyDown(box(), { key: "Escape" });
+    shelf().getByText("Goes last in Start › Actions");
+    await fireEvent.click(card.getByRole("button", { name: "New Action" }));
     await fireEvent.pointerDown(screen.getByRole("group", { name: "Spell" }));
     shelf().getByText("Select a trigger to add to, or drag it onto one.");
     await fireEvent.pointerDown(screen.getByRole("group", { name: "Start" }));
