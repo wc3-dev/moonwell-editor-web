@@ -27,8 +27,8 @@ const { gizmo, mouse, named, pointing, sight } = $derived(editor);
 const box = $derived(mouse.drag?.box);
 const cursor = $derived.by(() => {
   const part = gizmo.held ?? gizmo.over;
-  if (part && isRing(part)) return gizmo.held ? "cursor-grabbing" : "cursor-grab";
-  return part ? "cursor-move" : "";
+  if (part && isRing(part)) return gizmo.held ? "grabbing" : "grab";
+  return part ? "move" : editor.cursor;
 });
 
 let menu = $state.raw<{ items: MenuItem[]; at: { x: number; y: number } } | null>(null);
@@ -91,7 +91,8 @@ const room = $state({ width: 0, height: 0 });
 >
   <!-- The view's canvas takes the focus and the keys. -->
   <div
-    class="h-full {cursor}"
+    class="h-full"
+    style:cursor
     role="application"
     aria-label={t("terrain.map")}
     {@attach editor.view.attach}

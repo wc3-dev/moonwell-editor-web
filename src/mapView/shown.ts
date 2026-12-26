@@ -35,8 +35,8 @@ export type Shown = {
   chosen: readonly number[];
   /** Whether those circles are faint. */
   faint: boolean;
-  /** The region or camera that is drawn white; null for none. */
-  marked: Mark | null;
+  /** The regions and cameras that stand out, as they are chosen. */
+  marked: readonly Mark[];
   /** Things that are not on the map, half see-through: what a click would put down. */
   ghosts: readonly PlacedThing[];
   /** White lines on the ground: what a brush covers. */

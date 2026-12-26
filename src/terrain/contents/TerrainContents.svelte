@@ -1,7 +1,8 @@
 <script lang="ts">
 /**
  * The contents of the terrain page: all that stands on the map by its kind and type, the regions and cameras, and the tables. A
- * click chooses it, on a type all of it, and a double click takes the view there.
+ * click chooses it, on a type all of it, with Ctrl beside what is chosen already and with Shift up to it, and a double click
+ * takes the view there.
  */
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import ChevronRight from "@lucide/svelte/icons/chevron-right";
@@ -51,6 +52,7 @@ const makes: Partial<Record<Heading, { kind: TableKind; name: string }>> = {
 };
 
 const numbers = $derived(new Set(chosen.numbers));
+const marks = $derived(new Set(chosen.marks.map(({ kind, number }) => `${kind} ${number}`)));
 /** How many things of each type are chosen. */
 const byType = $derived.by(() => {
   const counts = new Map<string, number>();
@@ -69,8 +71,7 @@ function isChosen(line: Line): boolean {
     const { table } = chosen;
     return table?.kind === line.table.kind && table.number === line.table.number;
   }
-  const { mark } = chosen;
-  return mark?.kind === line.mark.kind && mark.number === line.mark.number;
+  return marks.has(line.key);
 }
 
 let list: LongList<Line> | undefined = $state();
@@ -104,16 +105,50 @@ $effect(() => {
   contents.asked = null;
 });
 
-/** Chooses what a line stands for. With Ctrl it comes to what is chosen already, or goes from it. */
-function pick(line: Line, more = false): void {
+/** The keys held in a click. */
+type Held = { ctrlKey?: boolean; shiftKey?: boolean };
+
+/** The things or regions from the line picked last to this one; null when there is no such line of the same sort. */
+function numbersTo(line: Line): number[] | null {
+  const [from, to] = [last, line.key].map((of) => lines.findIndex(({ key }) => key === of));
+  if (from === undefined || to === undefined || from < 0) return null;
+  const between = lines.slice(Math.min(from, to), Math.max(from, to) + 1);
+  const all = between.flatMap((each) => {
+    if (each.what === "mark" && each.mark.kind === "region") return [each.mark.number];
+    return each.what === "thing" ? [each.number] : [];
+  });
+  const same = between.every(({ what }) => what === line.what);
+  return same && all.length === between.length ? all : null;
+}
+
+/**
+ * Chooses what a line stands for. With Ctrl it comes to what is chosen already, or goes from it. With Shift all come from the
+ * line picked last to this one.
+ */
+function pick(line: Line, { ctrlKey, shiftKey }: Held = {}): void {
   list?.focus();
+  const through = shiftKey ? numbersTo(line) : null;
+  if (through) {
+    if (line.what === "mark") editor.pickRegions(through);
+    else editor.pickThings(through);
+    return;
+  }
   last = line.key;
   if (line.what === "heading") contents.toggle(line);
-  else if (line.what === "mark") editor.pickMark(line.mark);
-  else if (line.what === "table") editor.pickTable(line.table);
+  else if (line.what === "mark") {
+    const { kind, number } = line.mark;
+    if (!ctrlKey || kind !== "region") editor.pickMark(line.mark);
+    else
+      editor.pickRegions(
+        toggled(
+          chosen.regions.map((region) => region.number),
+          [number],
+        ),
+      );
+  } else if (line.what === "table") editor.pickTable(line.table);
   else {
     const all = line.what === "type" ? line.numbers : [line.number];
-    editor.pickThings(more ? toggled(chosen.numbers, all) : all);
+    editor.pickThings(ctrlKey ? toggled(chosen.numbers, all) : all);
   }
 }
 
@@ -206,7 +241,7 @@ const place = (x: number, y: number) => `${Math.round(x)}, ${Math.round(y)}`;
         aria-selected={on}
         aria-expanded={"open" in line ? line.open : undefined}
         tabindex="-1"
-        onclick={(event) => pick(line, event.ctrlKey)}
+        onclick={(event) => pick(line, event)}
         ondblclick={() => (line.what === "table" ? editor.editValues() : line.what !== "heading" && editor.look())}
         oncontextmenu={(event) => {
           event.preventDefault();

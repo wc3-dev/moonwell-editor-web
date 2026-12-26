@@ -175,7 +175,11 @@ of it, with `modelStore.ts` for what is on the card, `modelPass.ts` for the geos
 What has no model of its own has World Editor's, and the core says which: a start location its ring, a random type its question
 mark, and a type that is not there a checkered box. A thing that shows nothing here (most fires and smokes are only particles)
 has that box over it, see-through, to be seen and picked by (`helperOf` in `gl/batches.ts`). Around what is chosen lies the
-game's selection circle (`gl/circles.ts`), as large as the thing's type says, or as its model is where the type says nothing.
+game's selection circle (`gl/circles.ts`), as large as the thing's type says, or as its model is where the type says nothing. HD's
+and Definitive Edition's are at least as large as Classic's then (`gl/classicReach.ts`): many of their trees are narrower.
+
+A region is painted on the ground, the cliffs and the water (`gl/regions.ts`): see-through in its colour, with a border one cell wide
+and a stronger cell at each corner. The surfaces' shaders read the paint from a texture with a texel a cell, as they do the pathing.
 
 `ModelView` (`mapView/modelView.ts`) shows one model by itself on a small canvas, for the pages that let the user pick or look at
 one. It draws with the same `ModelLayer`, so a model looks as it does on the map. A page may have only so many WebGL contexts:
@@ -241,9 +245,13 @@ thing (`Kit` is what they share):
 - **Things do not stand in each other** (`room.ts`, the core's rule once more). What is dragged stays where it last had room, and
   what is about to be placed or pasted is red where it has none. With Shift they may. A drag with a type in hand places another as
   soon as there is room (`hands/place.svelte.ts`), and sends each at once; the core makes one edit of them.
+- **A region is dragged by what is painted of it** (`hands/marks.svelte.ts`): its border or a corner gives it another size, the rest
+  moves it, and the pointer says which. Edges go to the grid of the core's as they are dragged. With Shift or Ctrl a drag draws a
+  box, which chooses the regions whose edges it touches. Several move, change and go as one edit (`setRegions`, `removeMarks`).
 - **The selection circles** show what is chosen. The gizmo is off until the user shows it (`Sight.gizmo`, which is remembered), and
   the circles are faint under it.
-- **How the user looks at the map** is in `Sight`, whatever map is open: the camera's limits, the cinematic bars, the gizmo.
+- **How the user looks at the map** is in `Sight`, whatever map is open: the camera's limits, the cinematic bars, the gizmo, the colour of the
+  grid.
 - **The contents** (`contents/`) list everything on the map by kind and type. A map can have 45,000 things, so the groups are made
   anew only when things came, went or changed type (`DrawnMap.roster`), and only while something shows them.
 - **The map's item tables and random groups** (`Tables`) are in the contents too, where new ones are made, and their values in the

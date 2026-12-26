@@ -542,7 +542,7 @@ describe("the Regions tools", () => {
   const answers = { "terrain.setRegion": () => answered(4) };
   const region = regionMark({ left: 0, bottom: 0, right: 512, top: 256 });
 
-  it("draw a new one on the ground, and choose it", async () => {
+  it("draw a new one on the grid of the ground, and choose it", async () => {
     const { changed, editor, move, press, release } = await open({ answers });
     editor.use("regions");
     const shown = outlines();
@@ -553,7 +553,7 @@ describe("the Regions tools", () => {
     await vi.waitFor(() => expect(desk.sent).toHaveLength(1));
     expect(desk.sent[0]).toEqual([
       "setRegion",
-      { number: null, left: -600, bottom: -600, right: -300, top: -500 },
+      { number: null, left: -608, bottom: -608, right: -288, top: -512 },
     ]);
     await quiet();
     await changed({ regions: [region, regionMark({ number: 4 })] });
@@ -573,8 +573,89 @@ describe("the Regions tools", () => {
     await vi.waitFor(() => expect(desk.sent).toHaveLength(2));
     expect(args()).toEqual([
       { number: 1, left: 64, bottom: 0, right: 576, top: 256 },
-      { number: 1, left: 0, bottom: 0, right: 600, top: 400 },
+      { number: 1, left: 0, bottom: 0, right: 608, top: 416 },
     ]);
+  });
+
+  it("give one another size by its border, a cell wide, and say so with the pointer", async () => {
+    const { editor, move, press, release } = await open({ answers, regions: [region] });
+    editor.use("regions");
+    const drag = (from: readonly [number, number], to: readonly [number, number]) => {
+      move(...from);
+      const pointer = editor.cursor;
+      press(...from);
+      move(...to);
+      release(...to);
+      return pointer;
+    };
+    expect(drag([490, 128], [560, 300])).toBe("ew-resize");
+    expect(drag([256, 10], [300, -60])).toBe("ns-resize");
+    expect(drag([10, 10], [-60, -60])).toBe("nesw-resize");
+    expect(drag([10, 250], [-60, 330])).toBe("nwse-resize");
+    // Not past the side across from it.
+    expect(drag([500, 128], [-20, 128])).toBe("ew-resize");
+    expect(drag([256, 128], [256, 130])).toBe("move");
+    move(-600, -600);
+    expect(editor.cursor).toBe("");
+    // Looking east, what goes to the right of the map goes up on the view.
+    editor.view.move({ ...editor.view.camera, yaw: Math.PI / 2 });
+    move(400, 100);
+    move(490, 128);
+    expect(editor.cursor).toBe("ns-resize");
+    await quiet();
+    const all = { number: 1, left: 0, bottom: 0, right: 512, top: 256 };
+    expect(args()).toEqual([
+      { ...all, right: 576 },
+      { ...all, bottom: -64 },
+      { ...all, left: -64, bottom: -64 },
+      { ...all, left: -64, top: 352 },
+      { ...all, right: 32 },
+    ]);
+  });
+
+  it("choose several with a box drawn with Shift, or a click, and move and remove them together", async () => {
+    const regions = [
+      region,
+      regionMark({ number: 2, left: 64, bottom: 64, right: 128, top: 128 }),
+      regionMark({ number: 3, left: 600, bottom: 0, right: 700, top: 64 }),
+    ];
+    const { editor, move, press, release } = await open({ answers, regions });
+    editor.view.onCanvas = () => (x, y) => [x, y];
+    editor.use("regions");
+    const chosen = () => editor.chosen.regions.map(({ number }) => number);
+    const draw = (from: readonly [number, number], to: readonly [number, number]) => {
+      press(...from, { shiftKey: true });
+      move(...to);
+      expect(editor.mouse.drag?.box).toBeTruthy();
+      release(...to);
+    };
+    // The large one is not chosen by a box inside it.
+    draw([40, 40], [200, 200]);
+    expect(chosen()).toEqual([2]);
+    draw([400, 20], [650, 40]);
+    expect([chosen(), editor.chosen.region]).toEqual([[2, 1, 3], null]);
+    press(300, 200, { ctrlKey: true });
+    release(300, 200);
+    expect([chosen(), desk.sent]).toEqual([[2, 3], []]);
+
+    const shown = outlines();
+    press(96, 96);
+    move(160, 60);
+    expect(editor.cursor).toBe("move");
+    expect(shown.mock.calls.at(-1)?.[0].map(([corner]) => corner)).toEqual([
+      [128, 32],
+      [664, -32],
+    ]);
+    release(160, 60);
+    await vi.waitFor(() => expect(desk.sent).toHaveLength(1));
+    expect(desk.sent[0]).toEqual(["setRegions", { numbers: [2, 3], x: 64, y: -32 }]);
+    editor.remove();
+    await vi.waitFor(() => expect(desk.sent).toHaveLength(2));
+    expect(desk.sent[1]).toEqual(["removeMarks", { regions: [2, 3], cameras: [] }]);
+    // A click on one of several.
+    press(610, 30);
+    release(610, 30);
+    expect(chosen()).toEqual([3]);
   });
 
   it("move a small one that is chosen, and resize it by a corner from outside", async () => {
@@ -591,8 +672,8 @@ describe("the Regions tools", () => {
     drag([68, 68], [128, 96]);
     await quiet();
     expect(args()).toEqual([
-      { number: 1, left: 100, bottom: 0, right: 164, top: 64 },
-      { number: 1, left: 100, bottom: 0, right: 164, top: 64 },
+      { number: 1, left: 96, bottom: 0, right: 160, top: 64 },
+      { number: 1, left: 96, bottom: 0, right: 160, top: 64 },
       { number: 1, left: 0, bottom: 0, right: 128, top: 96 },
     ]);
   });
@@ -607,7 +688,7 @@ describe("the Regions tools", () => {
     move(100, 100);
     release(100, 100);
     await quiet();
-    expect(args()).toEqual([{ number: 1, left: 0, bottom: 0, right: 100, top: 100 }]);
+    expect(args()).toEqual([{ number: 1, left: 0, bottom: 0, right: 96, top: 96 }]);
   });
 
   it("leave one where it is when the mouse slips in a click, however far away it is seen from", async () => {
@@ -625,7 +706,7 @@ describe("the Regions tools", () => {
     expect([editor.chosen.region?.number, desk.sent]).toEqual([1, []]);
     slip(5);
     await quiet();
-    expect(args()).toEqual([{ number: 1, left: 50, bottom: 0, right: 562, top: 256 }]);
+    expect(args()).toEqual([{ number: 1, left: 64, bottom: 0, right: 576, top: 256 }]);
   });
 
   it("only choose one with a click", async () => {
@@ -657,7 +738,7 @@ describe("the Regions and Cameras tools", () => {
     move(600, 400);
     release(600, 400);
     await vi.waitFor(() => expect(desk.sent).toHaveLength(1));
-    expect(args()).toEqual([{ number: null, left: 510, bottom: 250, right: 600, top: 400 }]);
+    expect(args()).toEqual([{ number: null, left: 512, bottom: 256, right: 608, top: 416 }]);
   });
 });
 

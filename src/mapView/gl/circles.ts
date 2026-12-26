@@ -20,8 +20,11 @@ const pictures = [
 
 /** How far above the ground it lies. */
 const lift = 5;
-/** How far across it is around a thing whose model has not loaded, and at least and at most where the model says so. */
-const sizes = { unknown: 80, least: 56, most: 1280 };
+/**
+ * How far across it is around a thing whose model has not loaded, and at least and at most where the model says so. Up to
+ * `whole` it goes round all of the model, whose own body would hide it else.
+ */
+const sizes = { unknown: 80, least: 56, whole: 112, most: 1280 };
 /** How much of its middle, from there out, is empty in all three pictures. */
 const empty = 0.42;
 
@@ -43,7 +46,8 @@ export function acrossOf(
   if (circle > 0) return circle;
   if (reach === null) return sizes.unknown;
   // A little inside the model's furthest corner, which is mostly a weapon or a branch.
-  const across = reach * Math.max(scaleX, scaleY) * 0.65 * 2;
+  const all = reach * Math.max(scaleX, scaleY) * 2;
+  const across = Math.max(all * 0.65, Math.min(all, sizes.whole));
   return Math.min(Math.max(across, sizes.least), sizes.most);
 }
 

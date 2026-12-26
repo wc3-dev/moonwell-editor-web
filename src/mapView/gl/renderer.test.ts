@@ -40,7 +40,7 @@ const dry = (mode: Scene["mode"]): Shown => ({
   pathing: null,
   chosen: [],
   faint: false,
-  marked: null,
+  marked: [],
   ghosts: [],
   outlines: [],
 });

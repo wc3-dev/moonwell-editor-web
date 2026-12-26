@@ -6,7 +6,7 @@
 import Eye from "@lucide/svelte/icons/eye";
 import { Popover } from "bits-ui";
 import type { ThingKind } from "../bridge/index.ts";
-import { t } from "../controls/index.ts";
+import { ColorPicker, hexText, numberOf, Popover as PopoverUnder, t } from "../controls/index.ts";
 import { graphicsModes, settings } from "../settings/index.ts";
 import { grids, kindsSwitched, pathings, type Switch, switched } from "./layers.ts";
 import type { TerrainEditor } from "./terrain.svelte.ts";
@@ -36,6 +36,9 @@ const others: { layer: Switch; name: string }[] = [
 
 const layers = $derived(editor.layers);
 const { sight } = $derived(editor);
+const gridColor = $derived(hexText(sight.gridColor));
+/** The button of the grid's colour, while its picker is open. */
+let coloring = $state.raw<HTMLElement | null>(null);
 </script>
 
 {#snippet check(name: string, on: boolean, onchange: () => void)}
@@ -102,7 +105,19 @@ const { sight } = $derived(editor);
       {@render check(t("terrain.sight.lock"), sight.ways.locked, sight.switchLock)}
       {@render check(t("terrain.sight.letterbox"), sight.letterbox, () => (sight.letterbox = !sight.letterbox))}
       <div class="my-1.5 border-t border-line-faint"></div>
-      {@render choice(t("terrain.grid"), grids, layers.grid, (grid) => (editor.layers = { ...layers, grid }))}
+      <div class="flex items-end justify-between gap-2">
+        {@render choice(t("terrain.grid"), grids, layers.grid, (grid) => (editor.layers = { ...layers, grid }))}
+        <button
+          type="button"
+          class="mr-1.5 h-[18px] w-7 rounded-ui border border-line hover:border-accent"
+          style:background={gridColor}
+          title={t("terrain.gridColor")}
+          aria-label={t("terrain.gridColor")}
+          aria-haspopup="dialog"
+          aria-expanded={coloring !== null}
+          onclick={({ currentTarget }) => (coloring = coloring ? null : currentTarget)}
+        ></button>
+      </div>
       {@render choice(
         t("terrain.pathing"),
         pathings,
@@ -119,6 +134,18 @@ const { sight } = $derived(editor);
         <p class="mt-1 mb-0 px-1.5 text-faint">
           {t("terrain.graphics.shown", { mode: t(`graphics.${editor.mode}`) })}
         </p>
+      {/if}
+      {#if coloring}
+        <PopoverUnder label={t("terrain.gridColor")} anchor={coloring} onclose={() => (coloring = null)}>
+          <ColorPicker
+            color={gridColor}
+            action={t("terrain.setColor")}
+            onpick={(picked) => {
+              coloring = null;
+              sight.gridColor = numberOf(picked);
+            }}
+          />
+        </PopoverUnder>
       {/if}
     </Popover.Content>
   </Popover.Portal>

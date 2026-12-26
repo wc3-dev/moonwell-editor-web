@@ -218,25 +218,25 @@ describe("what is drawn", () => {
 
   it("keeps what is loaded when the map has another size, but not in another mode or tileset", () => {
     view.show("A", flat(), ground, []);
-    view.mark({ kind: "region", number: 1 });
+    view.mark([{ kind: "region", number: 1 }]);
     const larger = terrainBytes(9, 9, () => 0);
     view.show("A", flat({ columns: 9, rows: 9 }), larger, []);
     expect(drawer().taken).toMatchObject([{ ground: "all", cliffs: true, things: true }]);
-    expect(drawer().shown).toMatchObject({ terrain: { columns: 9 }, marked: { number: 1 } });
+    expect(drawer().shown).toMatchObject({ terrain: { columns: 9 }, marked: [{ number: 1 }] });
     expect(drawers).toHaveLength(1);
     view.show("A", flat({ tileset: "I" }), ground, []);
     view.show("A", flat({ tileset: "I", mode: "sd" }), ground, []);
-    expect(drawer().shown.marked).toEqual({ kind: "region", number: 1 });
+    expect(drawer().shown.marked).toEqual([{ kind: "region", number: 1 }]);
     view.show("B", flat({ tileset: "I", mode: "sd" }), ground, []);
     expect(drawers).toHaveLength(4);
-    expect(drawer().shown.marked).toBeNull();
+    expect(drawer().shown.marked).toEqual([]);
   });
 
   it("is loaded anew when the map was read again, or has another water or light", () => {
     const water = { tint: -1 } as Scene["water"];
     const lights = { sky: "" } as Scene["lights"];
     view.show("A", flat({ water, lights }), ground, []);
-    view.mark({ kind: "region", number: 1 });
+    view.mark([{ kind: "region", number: 1 }]);
     view.move({ ...view.camera, x: 40 });
     view.show("A", flat({ water: { ...water }, lights: { ...lights } }), ground, []);
     expect(drawers).toHaveLength(1);
@@ -248,7 +248,7 @@ describe("what is drawn", () => {
     expect(drawers).toHaveLength(3);
     view.show("A", flat({ water: blue, lights: night }), ground, [], true);
     expect(drawers).toHaveLength(4);
-    expect(drawer().shown.marked).toEqual({ kind: "region", number: 1 });
+    expect(drawer().shown.marked).toEqual([{ kind: "region", number: 1 }]);
     expect(at()).toEqual([40, 256]);
   });
 
@@ -259,7 +259,7 @@ describe("what is drawn", () => {
     view.change(changed([footman({ x: 9 })]));
     view.layers = layers;
     view.choose([1]);
-    view.mark({ kind: "region", number: 3 });
+    view.mark([{ kind: "region", number: 3 }]);
     view.outline([[[0, 0]]]);
     view.showGhosts([footman({ x: 5 })]);
     view.move({ ...view.camera, x: 40 });
@@ -275,7 +275,7 @@ describe("what is drawn", () => {
       scene,
       layers,
       chosen: [1],
-      marked: { kind: "region", number: 3 },
+      marked: [{ kind: "region", number: 3 }],
       outlines: [[[0, 0]]],
       ghosts: [{ x: 5 }],
     });

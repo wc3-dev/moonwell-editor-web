@@ -209,6 +209,11 @@ export class TerrainEditor implements Kit {
     if (this.tools.placing.kind !== kind) this.tools.placeKind(kind);
   }
 
+  /** The mouse's pointer over the map, by what the tools in hand do there; "" for the usual one. */
+  get cursor(): string {
+    return (this.mouse.drag ?? this.#hand).cursor ?? "";
+  }
+
   /** Whether the tools in hand choose placed things, and nothing else has the mouse. */
   get choosesThings(): boolean {
     const { group } = this.tools;
@@ -255,6 +260,14 @@ export class TerrainEditor implements Kit {
       };
     }
     chosen.choose(numbers);
+  }
+
+  /** The same for regions. */
+  pickRegions(numbers: readonly number[]): void {
+    const [number] = numbers;
+    if (number === undefined) this.chosen.mark = null;
+    else this.pickMark({ kind: "region", number });
+    if (numbers.length > 1 && !this.pointing.what) this.chosen.chooseRegions(numbers);
   }
 
   /** The same for a region or a camera. */
@@ -318,11 +331,19 @@ export class TerrainEditor implements Kit {
 
   /** Moves the view over what is chosen, else under the mouse. */
   readonly look = (): void => {
-    const { region, camera, things } = this.chosen;
+    const { regions, camera, things } = this.chosen;
     const { over } = this.mouse;
     const under = over && describe(over, this.drawn);
-    if (region) this.view.frame(region);
-    else if (camera) this.view.frame(around([camera]));
+    if (regions.length > 0) {
+      this.view.frame(
+        around(
+          regions.flatMap(({ left, bottom, right, top }) => [
+            { x: left, y: bottom },
+            { x: right, y: top },
+          ]),
+        ),
+      );
+    } else if (camera) this.view.frame(around([camera]));
     else if (things.length > 0) this.view.frame(around(things));
     else if (under) this.view.frame(around([under]));
   };
@@ -352,13 +373,13 @@ export class TerrainEditor implements Kit {
       });
     });
     $effect(() => {
-      view.layers = this.layers;
+      view.layers = { ...this.layers, gridColor: this.sight.gridColor };
     });
     $effect(() => {
       view.ways = this.sight.ways;
     });
     $effect(() => view.choose(chosen.numbers, this.gizmo.isThere));
-    $effect(() => view.mark(chosen.mark));
+    $effect(() => view.mark(chosen.marks));
     $effect(() => view.showGhosts(mouse.shows?.ghosts ?? this.#hand.ghosts ?? none));
     $effect(() => view.outline(mouse.drag?.outlines ?? this.#hand.outlines ?? none));
     $effect(() => () => {

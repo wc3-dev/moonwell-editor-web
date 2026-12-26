@@ -76,6 +76,7 @@ export type {
   SetBoundsArgs,
   SetCameraArgs,
   SetRegionArgs,
+  SetRegionsArgs,
   SharedProperties,
   ShoreLook,
   TerminalShell,

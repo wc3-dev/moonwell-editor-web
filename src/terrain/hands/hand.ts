@@ -20,6 +20,8 @@ type Showing = {
   readonly outlines?: readonly Outline[];
   /** A box over the view. */
   readonly box?: Box | null;
+  /** The mouse's pointer, as CSS names it; the usual one without. */
+  readonly cursor?: string;
 };
 
 /** What the left button does on the map with a tool in hand. */

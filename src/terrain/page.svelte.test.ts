@@ -87,7 +87,7 @@ describe("the gizmo", () => {
     editor.use("select");
     flushSync();
     const parts = () => [...document.querySelectorAll("[data-part]")];
-    const cursor = () => map().className.replace("h-full", "").trim();
+    const cursor = () => map().style.cursor;
     expect(parts()).toEqual([]);
     editor.chosen.choose([1]);
     flushSync();
@@ -95,12 +95,12 @@ describe("the gizmo", () => {
     desk.move(200, 100);
     expect(cursor()).toBe("");
     desk.move(360, 300);
-    expect(cursor()).toBe("cursor-move");
+    expect(cursor()).toBe("move");
     desk.move(216, 300);
-    expect(cursor()).toBe("cursor-grab");
+    expect(cursor()).toBe("grab");
     desk.press(216, 300);
     flushSync();
-    expect(cursor()).toBe("cursor-grabbing");
+    expect(cursor()).toBe("grabbing");
     desk.release(216, 300);
   });
 });

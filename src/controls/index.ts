@@ -3,7 +3,7 @@ export { default as CheckRow } from "./CheckRow.svelte";
 export { default as Choice } from "./Choice.svelte";
 export { default as ColorPicker } from "./ColorPicker.svelte";
 export { copyText } from "./clipboard.ts";
-export { readColor } from "./color.ts";
+export { hexText, numberOf, readColor } from "./color.ts";
 export { default as Dialog } from "./Dialog.svelte";
 export { default as DialogButton } from "./DialogButton.svelte";
 export { dialogOpen, dialogOpens } from "./dialogs.ts";

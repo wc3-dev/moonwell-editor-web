@@ -21,8 +21,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function open() {
-  desk = await openTerrain({ things, regions: [regionMark()], cameras: [cameraMark()] });
+async function open(regions = [regionMark()]) {
+  desk = await openTerrain({ things, regions, cameras: [cameraMark()] });
   showAreas(desk);
   flushSync();
   return desk.editor;
@@ -83,6 +83,37 @@ describe("the contents", () => {
     expect(editor.chosen.numbers).toEqual([1]);
     await fireEvent.keyDown(contents().getByRole("tree"), { key: "ArrowDown" });
     expect(editor.chosen.numbers).toEqual([3]);
+  });
+
+  it("choose several regions with Ctrl, and those up to one with Shift, things too", async () => {
+    const editor = await open(
+      ["Gate", "Spawn", "Tower"].map((name, at) => regionMark({ number: at + 1, name })),
+    );
+    const numbers = () => editor.chosen.regions.map(({ number }) => number);
+    await fireEvent.click(row(/^Gate/));
+    await fireEvent.click(row(/^Tower/), { ctrlKey: true });
+    expect([numbers(), chosen()]).toEqual([
+      [1, 3],
+      ["Gate", "Tower"],
+    ]);
+    await fireEvent.click(row(/^Tower/), { ctrlKey: true });
+    expect(numbers()).toEqual([1]);
+    await fireEvent.click(row(/^Gate/));
+    await fireEvent.click(row(/^Tower/), { shiftKey: true });
+    expect([numbers(), editor.tools.group]).toEqual([[1, 2, 3], "regions"]);
+    // A camera goes with nothing else.
+    await fireEvent.click(row(/^Intro/), { ctrlKey: true });
+    expect([numbers(), editor.chosen.camera?.name]).toEqual([[], "Intro"]);
+
+    await fireEvent.click(row(/^Footman/));
+    await fireEvent.keyDown(contents().getByRole("tree"), { key: "ArrowRight" });
+    await fireEvent.keyDown(contents().getByRole("tree"), { key: "ArrowDown" });
+    expect(editor.chosen.numbers).toEqual([1]);
+    const second = contents()
+      .getAllByRole("treeitem")
+      .findLast((each) => each.getAttribute("aria-level") === "3");
+    if (second) await fireEvent.click(second, { shiftKey: true });
+    expect(editor.chosen.numbers).toEqual([1, 3]);
   });
 
   it("take the tools of a region, and the view there with a double click", async () => {

@@ -18,15 +18,15 @@ type Props = {
 
 let { editor, lists, shell }: Props = $props();
 
-const { area, camera, region, things } = $derived(editor.chosen);
+const { area, camera, regions, things } = $derived(editor.chosen);
 const { itemTable, randomGroup } = $derived(editor.tables);
 </script>
 
 <aside class="min-h-0 overflow-auto rounded-ui bg-panel px-2.5 py-2" aria-label={t("terrain.inspector")}>
   {#if things.length > 0}
     <ChosenThings {editor} {lists} {shell} />
-  {:else if region}
-    <RegionValues {editor} {region} />
+  {:else if regions.length > 0}
+    <RegionValues {editor} {regions} />
   {:else if camera}
     <CameraValues {editor} {camera} />
   {:else if area}

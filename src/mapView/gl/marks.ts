@@ -1,14 +1,14 @@
 /**
  * The lines the editor draws on the ground: a region's edges in its colour; a camera as a cross on the point it looks at and a
- * line toward where it stands (its rotation and angle of attack, in degrees, as the game keeps them); the one of them that is
+ * line toward where it stands (its rotation and angle of attack, in degrees, as the game keeps them); those of them that are
  * chosen in white; the edges of the playable area and of the camera's bounds; and in white what a brush covers.
  */
 import type { mat4 } from "gl-matrix";
 import type { CameraMark, MapRect } from "../../bridge/index.ts";
 import type { Mark, Outline, Shown } from "../shown.ts";
 import { groundAt, surfaceAt, type Terrain } from "../terrain.ts";
-import { rgb } from "./color.ts";
-import { Corners, FlatPass, type Rgb } from "./flat.ts";
+import { type Rgb, rgb } from "./color.ts";
+import { Corners, FlatPass } from "./flat.ts";
 
 /** How far apart a line follows the ground, and how high above it. */
 const step = 32;
@@ -34,7 +34,7 @@ export class MarksLayer {
   /** Draws a map's regions, cameras and bounds, in place of those it drew. */
   mark({ scene, terrain, marked }: Pick<Shown, "scene" | "terrain" | "marked">): void {
     const isMarked = (kind: Mark["kind"], number: number) =>
-      marked?.kind === kind && marked.number === number;
+      marked.some((mark) => mark.kind === kind && mark.number === number);
     const regions = new Corners();
     for (const region of scene.regions) {
       const own = isMarked("region", region.number) ? colors.chosen : rgb(region.color);

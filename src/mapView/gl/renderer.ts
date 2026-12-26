@@ -6,6 +6,7 @@
 import { mat3, mat4, vec3 } from "gl-matrix";
 import { type PlacedThing, thingRules } from "../../bridge/index.ts";
 import { eye, towardCamera, type View, viewProjection } from "../camera.ts";
+import { loadModel } from "../model/model.ts";
 import { shorePieces } from "../shore.ts";
 import { type Changed, heightAt, type Shown } from "../shown.ts";
 import { edgesOf, wholeOf } from "../terrain.ts";
@@ -20,6 +21,8 @@ import {
 } from "./batches.ts";
 import { setBlending } from "./canvas.ts";
 import { acrossOf, type Circle, CircleLayer } from "./circles.ts";
+import { ClassicReaches } from "./classicReach.ts";
+import { rgb } from "./color.ts";
 import { type DecalKind, DecalLayer, pavingOf, shadowStrength, shadowsOf } from "./decals.ts";
 import { fogAt, onBlended } from "./fog.ts";
 import { FogPass } from "./fogPass.ts";
@@ -34,6 +37,7 @@ import { Occlusion } from "./occlusion.ts";
 import { gridSpacing, type Overlay, PathingTexture, pathingMask } from "./overlay.ts";
 import { PickPass } from "./pickPass.ts";
 import { pictureOf, pictureView } from "./picture.ts";
+import { paintOf, RegionTexture } from "./regions.ts";
 import { ShadowMap, shadowReach, sunView } from "./shadows.ts";
 import { dropSky, makeSky, plainSky, skyTurn } from "./sky.ts";
 import { Target } from "./target.ts";
@@ -90,7 +94,10 @@ export class MapRenderer {
   /** The selection circles around the things chosen, and whether they lie as those stand now. */
   private readonly circles: CircleLayer;
   private circled = false;
+  /** How large the circles are in Classic, for HD and Definitive Edition; null in Classic itself. */
+  private readonly classic: ClassicReaches | null;
   private readonly pathing: PathingTexture;
+  private readonly regions: RegionTexture;
   private readonly pick: PickPass;
   /** The tileset's terrain light (ground and cliffs) and unit light (things) at noon. */
   private readonly terrainLight: Lighting;
@@ -153,7 +160,14 @@ export class MapRenderer {
     this.water = new WaterLayer(gl, land, scene.water);
     this.marks = new MarksLayer(gl);
     this.circles = new CircleLayer(gl);
+    this.classic = pbr
+      ? new ClassicReaches(
+          (path, pose) => loadModel(asks.file(path, true), pose, "sd"),
+          this.arrived,
+        )
+      : null;
     this.pathing = new PathingTexture(gl);
+    this.regions = new RegionTexture(gl);
     this.pick = new PickPass(gl);
     this.kit = new ModelKit(gl, asks, scene.mode);
     const redraw = () => asks.redraw();
@@ -199,7 +213,7 @@ export class MapRenderer {
       void Promise.all(this.loadDecals());
     }
     if (part === "pathing") this.pathing.set(shown.pathing);
-    if (part === "marked") this.marks.mark(shown);
+    if (part === "marked") this.takeMarks();
     if (part === "outlines") this.marks.outline(shown.outlines, shown.terrain);
     if (part === "ghosts") {
       const { ghosts } = shown;
@@ -234,7 +248,8 @@ export class MapRenderer {
     }
     if (things) this.takeThings();
     else if (tiles) this.layDecals();
-    if (marks || ground) this.marks.mark(shown);
+    if (marks) this.takeMarks();
+    else if (ground) this.marks.mark(shown);
     if (ground) this.marks.outline(shown.outlines, shown.terrain);
     if (things || ground) this.circled = false;
     if (pathing) this.pathing.set(shown.pathing);
@@ -432,6 +447,7 @@ export class MapRenderer {
       this.marks,
       this.circles,
       this.pathing,
+      this.regions,
       this.pick,
     ])
       each?.dispose();
@@ -462,19 +478,35 @@ export class MapRenderer {
     void helpers.load([0, 0]);
   }
 
+  // How far a thing's model reaches over the ground, or Classic's where that is larger; null while neither is known.
+  private reachOf(thing: PlacedThing): number | null {
+    const own =
+      this.things.groundReachOf(keyOf(thing)) ?? this.helpers.groundReachOf(keyOf(helperOf(thing)));
+    const classic = this.classic?.of(thing) ?? null;
+    return own === null || classic === null ? (own ?? classic) : Math.max(own, classic);
+  }
+
   // Lays the circles around the things chosen, of the kinds that show.
   private layCircles(): void {
     const { shown } = this;
     const circles = shown.chosen.flatMap((number): Circle[] => {
       const thing = shown.things.get(number);
       if (!thing || !shown.layers.kinds.has(thing.kind)) return [];
-      const reach =
-        this.things.groundReachOf(keyOf(thing)) ??
-        this.helpers.groundReachOf(keyOf(helperOf(thing)));
+      // A type's own size needs no model.
+      const reach = thing.circle > 0 ? null : this.reachOf(thing);
       return [{ x: thing.x, y: thing.y, across: acrossOf(thing, reach) }];
     });
+    void this.classic?.bring();
     this.circles.lay(circles, (x, y) => heightAt(shown, x, y));
     this.circled = true;
+  }
+
+  // The regions and cameras, and which of them are chosen.
+  private takeMarks(): void {
+    const { marked, scene, terrain } = this.shown;
+    this.marks.mark(this.shown);
+    const chosen = marked.filter(({ kind }) => kind === "region").map(({ number }) => number);
+    this.regions.set(paintOf(scene.regions, new Set(chosen), terrain));
   }
 
   private takeTerrainModels(): void {
@@ -516,8 +548,10 @@ export class MapRenderer {
     const { layers, terrain } = this.shown;
     return {
       grid: gridSpacing(layers.grid),
+      gridColor: rgb(layers.gridColor),
       mask: pathingMask(layers.pathing),
       cells: this.pathing.texture,
+      regions: layers.regions && this.regions.painted ? this.regions.texture : null,
       origin: [terrain.left, terrain.bottom],
     };
   }

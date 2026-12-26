@@ -159,6 +159,25 @@ describe("asking for the values", () => {
   });
 });
 
+describe("the values of several regions", () => {
+  it("are those that all can have, which one change gives to all of them", async () => {
+    const rain = { id: "RAhr", name: "Rain" };
+    await show({}, [], {
+      regions: [regionMark(), regionMark({ number: 2, color: 0x102030, weather: "RAhr" })],
+      answers: { "terrain.weathers": () => answered([rain]) },
+    });
+    desk.editor.pickRegions([1, 2]);
+    flushSync();
+    expect(inspector().getByText("2 regions")).toBeTruthy();
+    expect(inspector().queryByRole("textbox", { name: "Name" })).toBeNull();
+    expect(inspector().getByText("Different ones")).toBeTruthy();
+    await press("Colour");
+    await fireEvent.click(await screen.findByRole("button", { name: "Set" }));
+    await waitFor(() => expect(desk.sent).toHaveLength(1));
+    expect(desk.sent[0]).toEqual(["setRegions", { numbers: [1, 2], color: 0x8080ff }]);
+  });
+});
+
 it("goes to the type in the Object Editor", async () => {
   await show({}, [1], { objects: { unit: [entryOf("hfoo", "Footman")] } });
   await press("Show in the Object Editor");

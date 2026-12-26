@@ -170,7 +170,7 @@ describe("what is chosen", () => {
     expect(circles.mock.calls).toEqual([[[2], false]]);
     editor.pickMark({ kind: "region", number: 1 });
     flushSync();
-    expect(marks).toHaveBeenLastCalledWith({ kind: "region", number: 1 });
+    expect(marks).toHaveBeenLastCalledWith([{ kind: "region", number: 1 }]);
   });
 });
 

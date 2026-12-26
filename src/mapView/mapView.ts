@@ -85,7 +85,7 @@ export class MapView {
   readonly #empty = {
     chosen: [],
     faint: false,
-    marked: null,
+    marked: [],
     ghosts: [],
     outlines: [],
   } satisfies Partial<Shown>;
@@ -236,9 +236,9 @@ export class MapView {
     this.#change("chosen", numbers);
   }
 
-  /** Draws this region or camera white; null for none. */
-  mark(mark: Mark | null): void {
-    this.#change("marked", mark);
+  /** Has these regions and cameras stand out from the others. */
+  mark(marks: readonly Mark[]): void {
+    this.#change("marked", marks);
   }
 
   /** Draws things half see-through that are not on the map, as they would stand there. */

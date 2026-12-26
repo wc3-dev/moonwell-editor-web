@@ -30,7 +30,7 @@ const shownNow = (change: Partial<Shown> = {}): Shown => ({
   pathing: null,
   chosen: [],
   faint: false,
-  marked: null,
+  marked: [],
   ghosts: [],
   outlines: [],
   ...change,

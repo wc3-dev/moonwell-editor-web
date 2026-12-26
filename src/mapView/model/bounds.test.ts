@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bodyMiddle, framingOf } from "./bounds.ts";
+import { bodyMiddle, framingOf, groundReach } from "./bounds.ts";
 import { blends, teamGlowId } from "./layers.ts";
 import type { MapGeoset, MapModel } from "./model.ts";
 
@@ -69,6 +69,24 @@ describe("what a camera has in view of a model", () => {
       radius: 30,
     });
     expect(framingOf(model([]), [empty])).toEqual({ middle: [0, 0, 0], radius: 100 });
+  });
+});
+
+describe("how far a model reaches over the ground", () => {
+  it("is as its bones have it, which make many of Reforged's bodies larger than they are stored", () => {
+    const poses = new Float32Array([3, 0, 0, 0, 0, 3, 0, 0, 0, 0, 3, 0]);
+    const grown = {
+      geosets: [geoset(body), geoset(wide, { blend: blends.add })],
+      animation: { bones: 1, boneTexels: 3, poses },
+    } as unknown as MapModel;
+    expect(groundReach(grown)).toBeCloseTo(3 * Math.hypot(10, 10));
+  });
+
+  it("is that of its effects for one without a body", () => {
+    expect(groundReach(model([geoset(wide, { blend: blends.add })]))).toBeCloseTo(
+      Math.hypot(500, 500),
+    );
+    expect(groundReach(model([]))).toBe(0);
   });
 });
 

@@ -65,6 +65,29 @@ function middleOf({ min, max }: Box): Point {
   return [middle(0), middle(1), middle(2)];
 }
 
+/**
+ * How far a model reaches over the ground from its place, as its animation starts: Reforged's store many bodies much smaller than
+ * they stand, and their bones make them larger. Its effects count only where it has no body.
+ */
+export function groundReach(model: Body): number {
+  const reach = reaches.get(model) ?? reachOf(model);
+  reaches.set(model, reach);
+  return reach;
+}
+
+const reaches = new WeakMap<Body, number>();
+
+function reachOf({ geosets, animation }: Body): number {
+  const bodies = geosets.filter(isBody);
+  let reach = 0;
+  for (const geoset of bodies.length > 0 ? bodies : geosets) {
+    eachPlace(geoset, animation, (x, y) => {
+      reach = Math.max(reach, Math.hypot(x, y));
+    });
+  }
+  return reach;
+}
+
 const middles = new WeakMap<Body, Point | null>();
 
 /**
