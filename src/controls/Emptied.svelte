@@ -1,6 +1,6 @@
 <script lang="ts">
 /** The triggers that a change would take a value away from, and what comes of it. Nothing when there are none. */
-import { t, tCount } from "../controls/index.ts";
+import { t, tCount } from "./text.ts";
 
 let { names }: { names: string[] } = $props();
 </script>

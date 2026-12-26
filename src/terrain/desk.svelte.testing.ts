@@ -148,6 +148,7 @@ export async function openTerrain(given: Given = {}) {
     unfold: () => {},
     pick: null,
     showObject: (kind, id) => shown.push([kind, id]),
+    usedBy: null,
   };
   const editor = new TerrainEditor(shell);
   const { view } = editor;

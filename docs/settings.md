@@ -104,8 +104,8 @@ suggestions for every id below; keep it.
 {
   "$schema": "./schemas/hotkeys.schema.json",
 
-  // Save with F5 instead.
-  "save": ["F5"],
+  // Save with F8 instead.
+  "save": ["F8"],
   "kindUnit": ["Alt+1"],
 
   // No key for Undo.
@@ -219,6 +219,9 @@ of two different pages can share a key, as one page shows at a time.
 | `newAction`        | New action of the trigger selected                                               | `Ctrl+R`                 |
 | `enableTrigger`    | Enable or disable the trigger selected                                           | `Ctrl+I`                 |
 | `initiallyOn`      | Have the trigger selected be on when the game starts, or not                     | `Ctrl+Shift+I`           |
+| `useAsSound`       | Make a sound of the file selected                                                | `Ctrl+U`                 |
+| `useAsMusic`       | Make music of the file selected                                                  | `Ctrl+M`                 |
+| `playSound`        | Play the sound selected, or stop it                                              | `Space`                  |
 | `filterFields`     | Filter the fields                                                                | `Ctrl+F`                 |
 | `fieldIds`         | Show field ids                                                                   | `Ctrl+D`                 |
 | `resetField`       | Put the field selected back to the standard                                      | `Ctrl+R`                 |
@@ -236,6 +239,7 @@ of two different pages can share a key, as one page shows at a time.
 | `showTerrain`      | Show the Terrain Editor                                                          | `F3`                     |
 | `showTriggers`     | Show the Trigger Editor                                                          | `F4`                     |
 | `showObjects`      | Show the Object Editor                                                           | `F6`                     |
+| `showSounds`       | Show the Sound Editor                                                            | `F5`                     |
 | `showScripts`      | Show the Script Editor                                                           | none                     |
 | `showDetails`      | Show the details view                                                            | none                     |
 | `showTable`        | Show the table view                                                              | none                     |

@@ -665,6 +665,30 @@
       "default": ["Ctrl+Shift+I"],
       "description": "Have the trigger selected be on when the game starts, or not"
     },
+    "useAsSound": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Ctrl+U"],
+      "description": "Make a sound of the file selected"
+    },
+    "useAsMusic": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Ctrl+M"],
+      "description": "Make music of the file selected"
+    },
+    "playSound": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Space"],
+      "description": "Play the sound selected, or stop it"
+    },
     "filterFields": {
       "type": "array",
       "items": {
@@ -800,6 +824,14 @@
       },
       "default": ["F6"],
       "description": "Show the Object Editor"
+    },
+    "showSounds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["F5"],
+      "description": "Show the Sound Editor"
     },
     "showScripts": {
       "type": "array",

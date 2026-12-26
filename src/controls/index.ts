@@ -10,6 +10,7 @@ export { default as Drawing } from "./Drawing.svelte";
 export { dialogOpen, dialogOpens } from "./dialogs.ts";
 export { Draft } from "./draft.svelte.ts";
 export { drawingOf, editorIcons } from "./drawings.ts";
+export { default as Emptied } from "./Emptied.svelte";
 export { default as Heading } from "./Heading.svelte";
 export { default as IconButton } from "./IconButton.svelte";
 export { default as LongList } from "./LongList.svelte";
@@ -45,6 +46,7 @@ export {
   type Place,
   type Shell,
   type Subject,
+  type UsedBy,
   type View,
   view,
 } from "./subject.ts";
@@ -55,3 +57,4 @@ export { default as TilePicture } from "./TilePicture.svelte";
 export { default as Toolbar, type Tool } from "./Toolbar.svelte";
 export { type TextKey, t, tCount } from "./text.ts";
 export { sendTyped, typedText, typing } from "./typing.ts";
+export { default as UsedByTriggers } from "./UsedByTriggers.svelte";

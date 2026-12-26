@@ -274,6 +274,19 @@ export class EditorShell implements Shell {
     };
   }
 
+  get usedBy(): Shell["usedBy"] {
+    const has = this.subjects.find((subject) => subject.usedBy);
+    const { usedBy } = has ?? {};
+    if (!usedBy) return null;
+    return {
+      find: usedBy.find,
+      show: (trigger) => {
+        this.#go(has);
+        usedBy.show(trigger);
+      },
+    };
+  }
+
   /** Goes a number of steps forward through the places the user has been to, or back when it is below 0. */
   walk = (by: number): void => {
     const visit = this.history.move(by);

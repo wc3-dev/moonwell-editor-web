@@ -97,5 +97,6 @@ export function triggers(shell: Shell, lists: ObjectLists, scripts: ScriptEditor
       switches("initiallyOn", t("command.initiallyOn"), "Ctrl+Shift+I", "initiallyOn"),
     ],
     changed: ({ parts }) => (parts.triggers?.changes ? t("triggers.changed") : ""),
+    usedBy: { find: editor.usesOf, show: editor.go },
   };
 }

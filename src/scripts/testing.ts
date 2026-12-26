@@ -86,6 +86,7 @@ export class FakeTriggers {
       show: (page) => void this.shown.push(page),
       unfold: () => {},
       showObject: null,
+      usedBy: null,
     };
     this.open("A");
   }
@@ -112,7 +113,7 @@ export class FakeTriggers {
 
   get #state() {
     const part = { version: this.#version, changes: 0 };
-    const parts = { triggers: part, objects: part, terrain: part };
+    const parts = { triggers: part, objects: part, terrain: part, sounds: part };
     return { dirty: false, canUndo: false, canRedo: false, parts };
   }
 
