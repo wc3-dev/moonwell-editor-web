@@ -108,7 +108,7 @@ const button =
     <img src="./logo.svg" alt="" class="mx-2 size-4" draggable="false" />
     {@render arrow("back")}
     {@render arrow("forward")}
-    <div class="ml-1 flex items-center gap-px self-stretch" role="group" aria-label={t("header.menus")}>
+    <div class="ml-1 flex items-center gap-px self-stretch" role="group" aria-label={t("topBar.menus")}>
       {#each menuNames as name (name)}
         <button
           type="button"
@@ -127,7 +127,7 @@ const button =
   <div
     class="flex items-center gap-0.5 px-2 [app-region:no-drag]"
     role="group"
-    aria-label={t("header.pages")}
+    aria-label={t("topBar.pages")}
   >
     {#each shell.subjects as subject (subject.page.id)}
       {@const { id, name, icon: Icon } = subject.page}

@@ -196,5 +196,5 @@ export function nameWithKey(
   ...commands: string[]
 ): string {
   const keys = commands.map((command) => shell.keyOf(command)).filter(Boolean);
-  return keys.length > 0 ? t("header.withKey", { name, key: keys.join(", ") }) : name;
+  return keys.length > 0 ? t("topBar.withKey", { name, key: keys.join(", ") }) : name;
 }
