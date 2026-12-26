@@ -172,6 +172,11 @@ its bones are in each frame, how its layers look and what its emitters give off 
 of it, with `modelStore.ts` for what is on the card, `modelPass.ts` for the geosets, `castPass.ts` for their shadows and
 `particles.ts` for the particles. Nothing is kept of a particle between frames: the clock says where each one is.
 
+The light is that of an hour, which the page says (`MapView.light`), noon until then. Another one is only other numbers and, in
+Reforged and Definitive Edition, another environment map, so no model or ground is loaded again (`gl/lights.ts`). Before dawn and
+dusk the day's map and the night's go over into each other, as in the game: `MixedSky` draws one between the two. A picture of the
+map is always taken at noon: the minimap must not get dark with the hour.
+
 What has no model of its own has World Editor's, and the core says which: a start location its ring, a random type its question
 mark, and a type that is not there a checkered box. A thing that shows nothing here (most fires and smokes are only particles)
 has that box over it, see-through, to be seen and picked by (`helperOf` in `gl/batches.ts`). Around what is chosen lies the
@@ -252,11 +257,16 @@ thing (`Kit` is what they share):
 - **The selection circles** show what is chosen. The gizmo is off until the user shows it (`Sight.gizmo`, which is remembered), and
   the circles are faint under it.
 - **How the user looks at the map** is in `Sight`, whatever map is open: the camera's limits, the cinematic bars, the gizmo, the colour of the
-  grid.
+  grid, and the hour it is lit at, which is noon whenever the editor starts.
 - **The contents** (`contents/`) list everything on the map by kind and type. A map can have 45,000 things, so the groups are made
   anew only when things came, went or changed type (`DrawnMap.roster`), and only while something shows them.
 - **The map's item tables and random groups** (`Tables`) are in the contents too, where new ones are made, and their values in the
   inspector. They are on no place of the map, so they are only chosen while nothing on it is.
+- **The map's lights** are the Light tool's (`light/`). What it works on is no place of the map but an hour, so its lines are on the
+  shelf, and the mouse does nothing on the map. The point chosen is in the inspector, and the map shows at its hour
+  (`LightTool`). A drag of a point, and a colour while it is picked, show on the map at once and are one undo: the page sends the
+  latest of what came meanwhile, and shows the point where the mouse has it until the core's answer does. The tileset's light can
+  be looked at, but not changed until the map has its own.
 - **A tool is always in hand:** Select when no other is. It chooses things, and Select Area a piece of the map with its ground and
   all that stands on it.
 - **What is done with what is chosen** (`ThingActions`, `MarkActions`) is the same for a key, a button and the menu.
