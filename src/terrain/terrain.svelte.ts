@@ -36,6 +36,7 @@ import { Room } from "./room.ts";
 import { Sight } from "./sight.svelte.ts";
 import { ThingActions } from "./thingActions.ts";
 import { type ToolGroup, Tools } from "./tools.svelte.ts";
+import { TypePictures } from "./typePictures.svelte.ts";
 
 const messages = part("terrain");
 
@@ -72,6 +73,8 @@ export class TerrainEditor implements Kit {
   readonly sight = new Sight();
   /** What the map has to pick from. */
   readonly contents = new MapContents(this);
+  /** The pictures of the types that have no icon. */
+  readonly typePictures: TypePictures;
   /** What the view shows, whatever map is open. */
   layers = $state.raw<Layers>(allLayers);
   /** Whether the minimap shows. */
@@ -117,6 +120,7 @@ export class TerrainEditor implements Kit {
     // Not while a click places more, which the gizmo would take.
     const places = () => this.tools.group === "place" && this.offers.placeType !== null;
     this.gizmo = new Gizmo(this, () => this.sight.gizmo && this.choosesThings && !places());
+    this.typePictures = new TypePictures(shell);
     this.things = new ThingActions(this, shell.say);
     this.marks = new MarkActions(this);
     const things = new ThingsHand(this);

@@ -9,6 +9,7 @@ import CheckRow from "../parts/CheckRow.svelte";
 import IconChoice from "../parts/IconChoice.svelte";
 import NumberRow from "../parts/NumberRow.svelte";
 import PickGrid from "../parts/PickGrid.svelte";
+import type { Listing } from "../parts/PickList.svelte";
 import PlayerRow from "../parts/PlayerRow.svelte";
 import Row from "../parts/Row.svelte";
 import Rows from "../parts/Rows.svelte";
@@ -19,6 +20,7 @@ import type { Scaling, Standing } from "../placing.ts";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import { listingOf, matching, randomThings } from "../types.ts";
 import ShelfParts from "./ShelfParts.svelte";
+import TypePicture from "./TypePicture.svelte";
 
 let { editor, lists }: { editor: TerrainEditor; lists: ObjectLists } = $props();
 
@@ -62,6 +64,10 @@ function useKind(kind: ThingKind): void {
   tools.placeKind(kind);
 }
 </script>
+
+{#snippet model({ key, name }: Listing)}
+  <TypePicture pictures={editor.typePictures} {kind} typeId={key} {name} />
+{/snippet}
 
 <ShelfParts>
   {#snippet settings()}
@@ -166,8 +172,8 @@ function useKind(kind: ThingKind): void {
           items={types}
           picked={placing.typeId}
           onpick={(typeId) => tools.placeType(typeId)}
-          icons={!isDoodad}
-          color={thingLooks[kind].color}
+          size={isDoodad ? 60 : 42}
+          picture={isDoodad ? model : undefined}
         />
       </Section>
     {/if}

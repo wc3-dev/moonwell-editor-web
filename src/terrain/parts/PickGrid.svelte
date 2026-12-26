@@ -1,9 +1,10 @@
 <script lang="ts">
 /**
- * Many things to pick one of, side by side: a grid of their icons, or of their names in columns for those that have none.
- * Only the rows in view are drawn. The arrow keys pick the one beside once the grid has the focus.
+ * Many things to pick one of, side by side: a grid of their icons, or of what else shows them. Only the rows in view are drawn.
+ * The arrow keys pick the one beside once the grid has the focus.
  */
 import Dices from "@lucide/svelte/icons/dices";
+import type { Snippet } from "svelte";
 import { LongList } from "../../controls/index.ts";
 import { Picture } from "../../lists/index.ts";
 import type { Listing } from "./PickList.svelte";
@@ -14,18 +15,17 @@ type Props = {
   /** The key of the one picked; "" for none. */
   picked: string;
   onpick: (key: string) => void;
-  /** Whether they show as their icons. */
-  icons: boolean;
-  /** The class of the names' colour. */
-  color?: string;
+  /** How wide and high each is, in pixels. */
+  size?: number;
+  /** What shows one, in place of its icon. */
+  picture?: Snippet<[Listing]>;
 };
 
-let { label, items, picked, onpick, icons, color = "" }: Props = $props();
+let { label, items, picked, onpick, size = 42, picture }: Props = $props();
 
-const cell = $derived(icons ? { width: 42, height: 42 } : { width: 190, height: 22 });
 let width = $state(0);
 // The scroll bar takes some of it.
-const columns = $derived(Math.max(1, Math.floor((width - 8) / cell.width)));
+const columns = $derived(Math.max(1, Math.floor((width - 8) / size)));
 const rows = $derived(
   Array.from({ length: Math.ceil(items.length / columns) }, (_, row) =>
     items.slice(row * columns, (row + 1) * columns),
@@ -61,13 +61,14 @@ function onkeydown(event: KeyboardEvent): void {
     role="listbox"
     items={rows}
     keyOf={(row) => row[0]?.key ?? ""}
-    rowHeight={cell.height}
+    rowHeight={size}
     bind:this={list}
     {onkeydown}
   >
     {#snippet row(cells)}
-      <div class="flex" style:height="{cell.height}px" role="presentation">
-        {#each cells as { key, name, note, icon } (key)}
+      <div class="flex" style:height="{size}px" role="presentation">
+        {#each cells as item (item.key)}
+          {@const { key, name, note, icon } = item}
           {@const on = key === picked}
           <button
             type="button"
@@ -75,19 +76,17 @@ function onkeydown(event: KeyboardEvent): void {
             tabindex="-1"
             aria-selected={on}
             aria-label={name}
-            class="shrink-0 rounded-ui border {icons
-              ? 'grid place-items-center'
-              : 'truncate px-1.5 text-left'} {on
+            class="grid shrink-0 place-items-center overflow-hidden rounded-ui border {on
               ? 'border-accent bg-accent-background text-accent-text'
-              : `border-transparent hover:bg-hover ${color}`}"
-            style:width="{cell.width}px"
+              : 'border-transparent hover:bg-hover'}"
+            style:width="{size}px"
             title={note ? `${name} (${note})` : name}
             onclick={() => {
               list?.focus();
               onpick(key);
             }}
           >
-            {#if !icons}{name}{:else if icon}<Picture path={icon} class="size-9" />{:else}<Dices size={22} />{/if}
+            {#if picture}{@render picture(item)}{:else if icon}<Picture path={icon} class="size-9" />{:else}<Dices size={22} />{/if}
           </button>
         {/each}
       </div>

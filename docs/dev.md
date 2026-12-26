@@ -179,6 +179,10 @@ game's selection circle (`gl/circles.ts`), as large as the thing's type says, or
 one. It draws with the same `ModelLayer`, so a model looks as it does on the map. A page may have only so many WebGL contexts:
 `attach` gives a function that hands the context back, and it is to be called when the preview goes.
 
+`ModelPictures` (`mapView/modelPictures.ts`) draws small pictures of models the same way, one after another on one canvas, for
+the lists of doodads and destructables, which have no icons in the game's data. `TypePictures` (`terrain/typePictures.svelte.ts`)
+asks for those in view and keeps them.
+
 The effects of Reforged and Definitive Edition (fires, runes, glows) are files of another program, PopcornFX, whose format
 is closed. `model/effectParts.ts` describes those most used anew, as particles fitted to pictures of Definitive Edition, by the
 names of their files, and `model/effects.ts` puts them into the models. An effect without a description is not drawn. A model
