@@ -75,7 +75,7 @@ describe("the editor", () => {
       "#f0f0f0",
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
-    await screen.findByText("Edit Warcraft III: Reforged maps · 0.1.0");
+    await screen.findByText("Moonwell Editor 0.1.0");
     const recent = await screen.findByRole("list", { name: "Recent" });
     expect(within(recent).getByRole("button", { name: "Sample" }).title).toBe(map);
     expect(within(recent).getByRole("button", { name: "Gone.w3x" }).title).toBe(

@@ -16,7 +16,7 @@ describe("the start page", () => {
   it("names the editor and its version", async () => {
     await showWindow();
     expect(screen.getByRole("heading", { level: 1, name: "Moonwell Editor" })).toBeTruthy();
-    expect(screen.getByText("Edit Warcraft III: Reforged maps · 1.2.3")).toBeTruthy();
+    expect(screen.getByText("Moonwell Editor 1.2.3")).toBeTruthy();
   });
 
   it("opens a map folder or a map archive", async () => {
@@ -99,7 +99,7 @@ describe("the recent maps", () => {
       "listitem",
     );
     expect(
-      items.map((item) => within(item).getAllByRole("button")[0]?.textContent?.trim()),
+      items.map((item) => within(item).getAllByRole("button")[0]?.getAttribute("aria-label")),
     ).toEqual(["Arena", "Troll Valley.w3x"]);
     expect(items.every((item) => within(item).queryByText("D:\\Maps"))).toBe(true);
   });
