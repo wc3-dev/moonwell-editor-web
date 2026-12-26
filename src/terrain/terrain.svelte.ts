@@ -34,6 +34,7 @@ import { Offers } from "./offers.svelte.ts";
 import { Pointing } from "./pointing.svelte.ts";
 import { Room } from "./room.ts";
 import { Sight } from "./sight.svelte.ts";
+import { type TableKind, type TableMark, Tables } from "./tables.svelte.ts";
 import { ThingActions } from "./thingActions.ts";
 import { type ToolGroup, Tools } from "./tools.svelte.ts";
 import { TypePictures } from "./typePictures.svelte.ts";
@@ -44,14 +45,7 @@ const messages = part("terrain");
 export type Note = { text: string; warn: boolean };
 
 /** The dialogs of the page. */
-export type TerrainDialog =
-  | "bounds"
-  | "tileset"
-  | "replaceTiles"
-  | "replaceThings"
-  | "heights"
-  | "itemTables"
-  | "randomGroups";
+export type TerrainDialog = "bounds" | "tileset" | "replaceTiles" | "replaceThings" | "heights";
 
 const none: never[] = [];
 
@@ -73,6 +67,7 @@ export class TerrainEditor implements Kit {
   readonly sight = new Sight();
   /** What the map has to pick from. */
   readonly contents = new MapContents(this);
+  readonly tables = new Tables(this);
   /** The pictures of the types that have no icon. */
   readonly typePictures: TypePictures;
   /** What the view shows, whatever map is open. */
@@ -277,9 +272,31 @@ export class TerrainEditor implements Kit {
     this.#shell.unfold("inspector");
   };
 
+  /** Chooses an item table or a random group, whose values show then. */
+  pickTable(table: TableMark): void {
+    this.use("select");
+    this.chosen.choose([]);
+    this.chosen.table = table;
+  }
+
+  /** Makes an item table or a random group, and goes to its name. */
+  async addTable(kind: TableKind): Promise<void> {
+    const number = await this.tables.add(kind);
+    if (number === null) return;
+    this.pickTable({ kind, number });
+    this.editValues();
+  }
+
+  /** Shows where in the contents the item tables or random groups are. */
+  showTables(kind: TableKind): void {
+    this.#shell.unfold("contents");
+    this.contents.reveal(kind);
+  }
+
   /** Takes what is chosen off the map. */
   readonly remove = (): void => {
-    if (this.chosen.mark) this.marks.remove();
+    if (this.tables.areChosen) this.tables.remove();
+    else if (this.chosen.mark) this.marks.remove();
     else this.things.remove();
   };
 

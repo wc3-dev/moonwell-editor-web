@@ -8,9 +8,10 @@ import type {
 import { sendTyped } from "../controls/index.ts";
 import type { Mark } from "../mapView/index.ts";
 import type { DrawnMap } from "./drawnMap.svelte.ts";
+import type { TableMark } from "./tables.svelte.ts";
 
 /**
- * What the user has chosen on the map: placed things, a region or a camera, or a piece of the ground. The first three are kept
+ * What the user has chosen on the map: placed things, a region or a camera, a piece of the ground, or a table of the map's. The first three are kept
  * by their numbers, so they are as the map has them now, and what is gone from the map is not chosen. Nor are things of a kind
  * that does not show, until it does again.
  *
@@ -21,6 +22,8 @@ export class Chosen {
   readonly #kinds: () => ReadonlySet<ThingKind>;
   #numbers = $state.raw<readonly number[]>([]);
   #mark = $state.raw<Mark | null>(null);
+  /** The item table or random group, which is not on the map itself; null for none. */
+  table = $state.raw<TableMark | null>(null);
   /** The piece of the ground; null for none. */
   area = $state.raw<CornerArea | null>(null);
 
@@ -60,6 +63,7 @@ export class Chosen {
   choose(numbers: readonly number[]): void {
     sendTyped();
     this.#numbers = numbers;
+    this.table = null;
   }
 
   /** The region or camera chosen; null for none. */
@@ -70,12 +74,14 @@ export class Chosen {
   set mark(mark: Mark | null) {
     sendTyped();
     this.#mark = mark;
+    this.table = null;
   }
 
   /** Lets go of everything, once another map is open. What is typed still was for the one before. */
   clear(): void {
     this.#numbers = [];
     this.#mark = null;
+    this.table = null;
     this.area = null;
   }
 }

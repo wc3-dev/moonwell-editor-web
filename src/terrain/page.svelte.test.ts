@@ -167,7 +167,7 @@ describe("the keys on the map", () => {
     });
     editor.use("select");
     editor.chosen.choose([1]);
-    editor.dialog = "itemTables";
+    editor.dialog = "tileset";
     await screen.findByRole("dialog");
     await fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     await waitFor(() => expect(editor.dialog).toBeNull());

@@ -244,6 +244,8 @@ thing (`Kit` is what they share):
 - **How the user looks at the map** is in `Sight`, whatever map is open: the camera's limits, the cinematic bars, the gizmo.
 - **The contents** (`contents/`) list everything on the map by kind and type. A map can have 45,000 things, so the groups are made
   anew only when things came, went or changed type (`DrawnMap.roster`), and only while something shows them.
+- **The map's item tables and random groups** (`Tables`) are in the contents too, where new ones are made, and their values in the
+  inspector. They are on no place of the map, so they are only chosen while nothing on it is.
 - **A tool is always in hand:** Select when no other is. It chooses things, and Select Area a piece of the map with its ground and
   all that stands on it.
 - **What is done with what is chosen** (`ThingActions`, `MarkActions`) is the same for a key, a button and the menu.

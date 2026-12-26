@@ -1,11 +1,12 @@
 import type { ThingKind } from "../../bridge/index.ts";
 import type { Mark } from "../../mapView/index.ts";
 import { thingLooks } from "../looks.ts";
+import type { TableKind, TableMark } from "../tables.svelte.ts";
 import type { TerrainEditor } from "../terrain.svelte.ts";
 import { type Groups, groupsOf, type TypeGroup } from "./groups.ts";
 
 /** What the contents have a heading for. */
-export type Heading = ThingKind | Mark["kind"];
+export type Heading = ThingKind | Mark["kind"] | TableKind;
 
 /** A line of the contents. A heading and a type have others under them while they are open. */
 export type Line = { key: string; depth: number } & (
@@ -20,17 +21,21 @@ export type Line = { key: string; depth: number } & (
     }
   | { what: "thing"; number: number }
   | { what: "mark"; mark: Mark; name: string }
+  | { what: "table"; table: TableMark; name: string }
 );
 
 const kinds: readonly ThingKind[] = ["startLocation", "unit", "item", "destructable", "doodad"];
 
-/** All that the map has to pick from: the placed things by their kind and type, and the regions and cameras. */
+/** All that the map has to pick from: the placed things by their kind and type, the regions and cameras, and the tables. */
 export class MapContents {
   readonly #editor: TerrainEditor;
   filter = $state("");
   // The headings are open until they are closed, and the types the other way round: a type can have thousands.
   #closed = $state.raw<ReadonlySet<Heading>>(new Set());
   #open = $state.raw<ReadonlySet<string>>(new Set());
+
+  /** The heading that the user asks for, until it is in view. */
+  asked = $state.raw<Heading | null>(null);
 
   constructor(editor: TerrainEditor) {
     this.#editor = editor;
@@ -47,7 +52,9 @@ export class MapContents {
     const lines: Line[] = [];
 
     const add = (of: Heading, count: number, under: () => Line[]) => {
-      if (count === 0) return;
+      // One of a table is there to make the first with.
+      const always = sought === "" && (of === "itemTable" || of === "randomGroup");
+      if (count === 0 && !always) return;
       // What is sought for shows, whatever is closed.
       const open = sought !== "" || !this.#closed.has(of);
       lines.push({ key: of, depth: 0, what: "heading", of, count, open });
@@ -81,6 +88,22 @@ export class MapContents {
         })),
       );
     }
+    const { now } = this.#editor.tables;
+    for (const [kind, tables] of [
+      ["itemTable", now?.items ?? []],
+      ["randomGroup", now?.groups ?? []],
+    ] as const) {
+      const shown = tables.filter(({ name }) => found(name));
+      add(kind, shown.length, () =>
+        shown.map(({ number, name }) => ({
+          key: `${kind} ${number}`,
+          depth: 1,
+          what: "table",
+          table: { kind, number },
+          name: name || `${number + 1}`,
+        })),
+      );
+    }
     return lines;
   });
 
@@ -89,6 +112,13 @@ export class MapContents {
     const open = this.#open.has(key);
     const type: Line = { key, depth: 1, what: "type", kind, typeId, name, numbers, open };
     return open ? [type, ...numbers.map((number) => thingLine(number, 2))] : [type];
+  }
+
+  /** Has a heading come into view, with what is under it. */
+  reveal(of: Heading): void {
+    this.filter = "";
+    if (this.#closed.has(of)) this.#closed = switched(this.#closed, of);
+    this.asked = of;
   }
 
   /** Opens or closes a heading or a type. */

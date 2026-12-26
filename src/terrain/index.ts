@@ -19,6 +19,7 @@ import { objectOf } from "./menu.ts";
 import TerrainShelf from "./shelf/TerrainShelf.svelte";
 import TerrainStage from "./TerrainStage.svelte";
 import TerrainToolbar from "./TerrainToolbar.svelte";
+import type { TableKind } from "./tables.svelte.ts";
 import { type TerrainDialog, TerrainEditor } from "./terrain.svelte.ts";
 
 const pageId = "showTerrain";
@@ -69,11 +70,22 @@ function mapCommands(editor: TerrainEditor, shell: Shell): Command[] {
     shell.show(pageId);
     await tick();
   };
-  const opens = (group: 1 | 2, id: string, name: string, dialog: TerrainDialog): Command => ({
+  const lists = (id: string, name: string, kind: TableKind): Command => ({
     id,
     name,
     keys: [],
-    menu: `map.${group}`,
+    menu: "map.2",
+    ready,
+    run: async () => {
+      await showMap();
+      editor.showTables(kind);
+    },
+  });
+  const opens = (id: string, name: string, dialog: TerrainDialog): Command => ({
+    id,
+    name,
+    keys: [],
+    menu: "map.1",
     ready,
     run: async () => {
       await showMap();
@@ -81,13 +93,13 @@ function mapCommands(editor: TerrainEditor, shell: Shell): Command[] {
     },
   });
   return [
-    opens(1, "mapBounds", t("terrain.menu.bounds"), "bounds"),
-    opens(1, "mapTileset", t("terrain.menu.tileset"), "tileset"),
-    opens(1, "replaceTiles", t("terrain.menu.replaceTiles"), "replaceTiles"),
-    opens(1, "replaceThings", t("terrain.menu.replaceThings"), "replaceThings"),
-    opens(1, "mapHeights", t("terrain.menu.heights"), "heights"),
-    opens(2, "itemTables", t("terrain.menu.itemTables"), "itemTables"),
-    opens(2, "randomGroups", t("terrain.menu.randomGroups"), "randomGroups"),
+    opens("mapBounds", t("terrain.menu.bounds"), "bounds"),
+    opens("mapTileset", t("terrain.menu.tileset"), "tileset"),
+    opens("replaceTiles", t("terrain.menu.replaceTiles"), "replaceTiles"),
+    opens("replaceThings", t("terrain.menu.replaceThings"), "replaceThings"),
+    opens("mapHeights", t("terrain.menu.heights"), "heights"),
+    lists("itemTables", t("terrain.tables.items"), "itemTable"),
+    lists("randomGroups", t("terrain.tables.groups"), "randomGroup"),
     {
       id: "makeMinimap",
       name: t("terrain.menu.minimap"),
@@ -117,6 +129,8 @@ export function commandsOf(editor: TerrainEditor, shell: Shell, lists: ObjectLis
 function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists): Command[] {
   const { chosen, things } = editor;
   const hasThings = () => chosen.numbers.length > 0;
+  /** Whether something is chosen that has a place or a name: a thing, a region, a camera or a table. */
+  const hasValues = () => hasThings() || chosen.mark !== null || editor.tables.areChosen;
   const turns = () => hasThings() || editor.clip.pasting;
   const object = () => {
     const [thing] = chosen.things;
@@ -149,7 +163,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
       menu: "edit.3",
       name: t("command.delete"),
       keys: ["Delete"],
-      ready: () => hasThings() || chosen.mark !== null,
+      ready: hasValues,
       boxHasIt: true,
       panelHasIt: true,
       run: editor.remove,
@@ -292,7 +306,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
       menu: "edit.6",
       name: t("command.thingProperties"),
       keys: ["Enter"],
-      ready: () => hasThings() || chosen.mark !== null,
+      ready: hasValues,
       run: editor.editValues,
     },
     {

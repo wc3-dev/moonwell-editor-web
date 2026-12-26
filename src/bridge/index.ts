@@ -37,6 +37,7 @@ export type {
   HdWater,
   HeldAbility,
   HeldItem,
+  ItemTable,
   Kind,
   ListOf,
   MapBounds,

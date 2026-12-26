@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SharedProperties, ThingProperties } from "../../bridge/index.ts";
+import type { MapTables, SharedProperties, ThingProperties } from "../../bridge/index.ts";
 import { answered } from "../../bridge/testing.ts";
 import { entryOf } from "../../lists/testing.ts";
 import { footman, regionMark } from "../../mapView/testing.ts";
@@ -163,4 +163,89 @@ it("goes to the type in the Object Editor", async () => {
   await show({}, [1], { objects: { unit: [entryOf("hfoo", "Footman")] } });
   await press("Show in the Object Editor");
   expect(desk.shown).toEqual([["unit", "hfoo"]]);
+});
+
+describe("the map's tables", () => {
+  /** Shows the page over a core that keeps the tables it is given. */
+  async function open(tables: MapTables) {
+    let kept = tables;
+    desk = await openTerrain({
+      objects: { item: [entryOf("ratf", "Claws of Attack")] },
+      answers: {
+        "terrain.tables": () => answered(kept),
+        "terrain.setTables": (given: MapTables) => {
+          kept = given;
+          void desk.changed({});
+          return answered();
+        },
+      },
+    });
+    showAreas(desk);
+    await waitFor(() => expect(desk.editor.tables.now).not.toBeNull());
+    flushSync();
+  }
+  const sent = () => desk.sent.map(([, args]) => args as MapTables);
+  const contents = () => areas.contents();
+  const type = async (name: string, text: string) => {
+    await fireEvent.input(box(name), { target: { value: text } });
+    await fireEvent.blur(box(name));
+  };
+  const boss = { number: 4, name: "Boss", sets: [] };
+
+  it("get another one, with a number of its own, whose name is asked for", async () => {
+    await open({ items: [boss], groups: [] });
+    await fireEvent.click(contents().getByRole("button", { name: "New item table", hidden: true }));
+    await waitFor(() => expect(document.activeElement).toBe(box("Name")));
+    expect(box("Name").value).toBe("Item Table 6");
+    await type("Name", "Camp");
+    await waitFor(() => expect(sent()).toHaveLength(2));
+    expect(sent()[1]).toEqual({ items: [boss, { number: 5, name: "Camp", sets: [] }], groups: [] });
+    contents().getByRole("treeitem", { name: "Camp" });
+  });
+
+  it("have sets of items, which wait for the first", async () => {
+    await open({ items: [boss], groups: [] });
+    await fireEvent.click(contents().getByRole("treeitem", { name: "Boss" }));
+    await press("Add a set");
+    expect(sent()).toEqual([]);
+    await press("Type: Nothing");
+    const search = await screen.findByPlaceholderText(/^Search items/);
+    await fireEvent.input(search, { target: { value: "claws" } });
+    await waitFor(() => {
+      const row = document.querySelector("[role=option]");
+      expect(row?.getAttribute("aria-selected")).toBe("true");
+    });
+    await fireEvent.keyDown(search, { key: "Enter" });
+    const sets = [{ items: [{ id: "ratf", percent: 100 }] }];
+    await waitFor(() => expect(sent()).toEqual([{ items: [{ ...boss, sets }], groups: [] }]));
+  });
+
+  it("have random groups, with a line for each thing they can be", async () => {
+    await open({ items: [], groups: [] });
+    const add = contents().getByRole("button", { name: "New random group", hidden: true });
+    await fireEvent.click(add);
+    await waitFor(() => inspector().getByRole("textbox", { name: "Chance in percent" }));
+    await type("Chance in percent", "60");
+    await inspector().findByText("40% for nothing");
+    await press("Add a line");
+    await press("Add a position");
+    await waitFor(() => expect(sent()).toHaveLength(4));
+    const lines = [
+      { percent: 60, ids: ["", ""] },
+      { percent: 40, ids: ["", ""] },
+    ];
+    const group = { number: 0, name: "Random Group 1", positions: ["unit", "unit"], lines };
+    expect(sent().at(-1)).toEqual({ items: [], groups: [group] });
+  });
+
+  it("are taken away with Delete, and are no longer chosen", async () => {
+    await open({ items: [boss], groups: [] });
+    await fireEvent.click(contents().getByRole("treeitem", { name: "Boss" }));
+    inspector().getByRole("heading", { name: "Item table" });
+    desk.editor.remove();
+    await waitFor(() => expect(sent()).toEqual([{ items: [], groups: [] }]));
+    await waitFor(() =>
+      expect(inspector().queryByRole("heading", { name: "Item table" })).toBeNull(),
+    );
+  });
 });

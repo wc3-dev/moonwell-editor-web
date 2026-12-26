@@ -8,6 +8,7 @@ import ChosenThings from "./ChosenThings.svelte";
 import GroundValues from "./GroundValues.svelte";
 import MapValues from "./MapValues.svelte";
 import RegionValues from "./RegionValues.svelte";
+import TableValues from "./TableValues.svelte";
 
 type Props = {
   editor: TerrainEditor;
@@ -18,6 +19,7 @@ type Props = {
 let { editor, lists, shell }: Props = $props();
 
 const { area, camera, region, things } = $derived(editor.chosen);
+const { itemTable, randomGroup } = $derived(editor.tables);
 </script>
 
 <aside class="min-h-0 overflow-auto rounded-ui bg-panel px-2.5 py-2" aria-label={t("terrain.inspector")}>
@@ -29,6 +31,10 @@ const { area, camera, region, things } = $derived(editor.chosen);
     <CameraValues {editor} {camera} />
   {:else if area}
     <GroundValues {editor} {area} />
+  {:else if itemTable}
+    {#key itemTable.number}<TableValues {editor} {lists} table={itemTable} />{/key}
+  {:else if randomGroup}
+    {#key randomGroup.number}<TableValues {editor} {lists} group={randomGroup} />{/key}
   {:else}
     <MapValues {shell} />
   {/if}

@@ -105,6 +105,7 @@ export async function openTerrain(given: Given = {}) {
     "terrain.players": () => answered([{ number: 0, name: "Player 1" }]),
     "terrain.weathers": () => answered([]),
     "terrain.sounds": () => answered([]),
+    "terrain.tables": () => answered({ items: [], groups: [] }),
     "terrain.properties": ({ numbers }: { numbers: number[] }) =>
       answered(sharedBy(things.filter(({ number }) => numbers.includes(number)))),
     "objects.tree": ({ kind }: { kind: Kind }) => answered(given.objects?.[kind] ?? []),

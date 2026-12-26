@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { MapTables, Scene, TilesetView } from "../../bridge/index.ts";
+import type { Scene, TilesetView } from "../../bridge/index.ts";
 import { answered, refused } from "../../bridge/testing.ts";
 import { entryOf } from "../../lists/testing.ts";
 import { footman } from "../../mapView/testing.ts";
@@ -208,54 +208,5 @@ describe("the whole ground", () => {
     await waitFor(() => expect(desk.sent).toEqual([["settle", { numbers: [1] }]]));
     await check("Only in the terrain chosen");
     await waitFor(() => expect(move().disabled).toBe(false));
-  });
-});
-
-describe("the map's tables", () => {
-  const tables: MapTables = { items: [{ number: 4, name: "Boss", sets: [] }], groups: [] };
-  const answers = { "terrain.tables": () => answered(tables) };
-
-  it("get another one, with a number of its own", async () => {
-    await open("itemTables", { answers });
-    await screen.findByRole("option", { name: "Boss" });
-    await press("Add");
-    expect(box("Name").value).toBe("Item Table 6");
-    await type("Name", "Camp");
-    await fireEvent.blur(box("Name"));
-    await press("Add a set");
-    await press("Apply");
-    await closed();
-    const added = { number: 5, name: "Camp", sets: [{ items: [{ id: "", percent: 100 }] }] };
-    expect(desk.sent).toEqual([["setTables", { items: [...tables.items, added], groups: [] }]]);
-  });
-
-  it("have random groups, with a line for each thing they can be", async () => {
-    await open("randomGroups", { answers });
-    await screen.findByText("The map has no random groups.");
-    await press("Add");
-    await type("Chance in percent", "60");
-    await fireEvent.blur(box("Chance in percent"));
-    await screen.findByText("40% for nothing");
-    await press("Add a line");
-    await press("Add a position");
-    await press("Apply");
-    await closed();
-    const lines = [
-      { percent: 60, ids: ["", ""] },
-      { percent: 40, ids: ["", ""] },
-    ];
-    const group = { number: 0, name: "Random Group 1", positions: ["unit", "unit"], lines };
-    expect(desk.sent).toEqual([["setTables", { items: tables.items, groups: [group] }]]);
-  });
-
-  it("give a new one no number that is in use, though the one that has it was deleted", async () => {
-    await open("itemTables", { answers });
-    await screen.findByRole("option", { name: "Boss" });
-    await press("Delete");
-    await press("Add");
-    await press("Apply");
-    await closed();
-    const added = { number: 5, name: "Item Table 6", sets: [] };
-    expect(desk.sent).toEqual([["setTables", { items: [added], groups: [] }]]);
   });
 });

@@ -63,6 +63,9 @@ describe("the contents", () => {
       ["Spawn"],
       ["Cameras", "1"],
       ["Intro"],
+      // They are there to make the first with.
+      ["Item tables", "0"],
+      ["Random groups", "0"],
     ]);
   });
 
@@ -107,7 +110,7 @@ describe("the contents", () => {
     await fireEvent.input(box, { target: { value: "zz" } });
     contents().getByText(/zz/);
     await fireEvent.keyDown(box, { key: "Escape" });
-    expect(rows()).toHaveLength(7);
+    expect(rows()).toHaveLength(9);
   });
 
   it("are made anew when things come, go or turn into another type, and not when they move", async () => {
