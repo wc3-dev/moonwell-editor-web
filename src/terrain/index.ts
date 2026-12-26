@@ -1,7 +1,11 @@
 import MountainSnow from "@lucide/svelte/icons/mountain-snow";
-import { type Command, type Shell, type Subject, t, view } from "../controls/index.ts";
+import { tick } from "svelte";
+import { type Command, type Fact, type Shell, type Subject, t, view } from "../controls/index.ts";
 import type { ObjectLists } from "../lists/index.ts";
 import type { Layers } from "../mapView/index.ts";
+import TerrainContents from "./contents/TerrainContents.svelte";
+import { hintOf } from "./hint.ts";
+import TerrainInspector from "./inspector/TerrainInspector.svelte";
 import {
   kindsSwitched,
   navalSwitched,
@@ -12,26 +16,91 @@ import {
   switched,
 } from "./layers.ts";
 import { objectOf } from "./menu.ts";
-import TerrainPage from "./TerrainPage.svelte";
-import ToolsBar from "./ToolsBar.svelte";
-import { TerrainEditor } from "./terrain.svelte.ts";
+import TerrainShelf from "./shelf/TerrainShelf.svelte";
+import TerrainStage from "./TerrainStage.svelte";
+import TerrainToolbar from "./TerrainToolbar.svelte";
+import { type TerrainDialog, TerrainEditor } from "./terrain.svelte.ts";
+
+const pageId = "showTerrain";
 
 /** The map's terrain as a subject: the map drawn, with what stands on it, and the tools that change it. */
 export function terrain(shell: Shell, lists: ObjectLists): Subject {
   const editor = new TerrainEditor(shell);
   return {
     page: {
-      id: "showTerrain",
+      id: pageId,
       keys: ["F3"],
       name: t("terrain.page"),
+      short: t("terrain.pageShort"),
       icon: MountainSnow,
-      view: view(TerrainPage, { editor, lists, shell }),
-      tools: view(ToolsBar, { editor, shell }),
+      toolbar: view(TerrainToolbar, { editor, shell }),
+      contents: view(TerrainContents, { editor, lists, shell }),
+      stage: view(TerrainStage, { editor, lists, shell }),
+      shelf: view(TerrainShelf, { editor, lists }),
+      inspector: view(TerrainInspector, { editor, shell }),
+      hint: () => hintOf(editor),
     },
     changed: ({ parts }) => (parts.terrain?.changes ? t("terrain.changed") : ""),
     commands: commandsOf(editor, shell, lists),
+    everywhere: mapCommands(editor, shell),
+    facts: () => factsOf(editor),
     pick: editor.pointing.ask,
   };
+}
+
+/** What there is to say of the ground of the map that is drawn. */
+function factsOf({ drawn }: TerrainEditor): Fact[] {
+  const { scene } = drawn;
+  if (!scene) return [];
+  const { columns, rows } = scene;
+  return [
+    {
+      name: t("terrain.fact.size"),
+      value: t("terrain.fact.tiles", { across: columns - 1, up: rows - 1 }),
+    },
+    { name: t("terrain.fact.tileset"), value: scene.tilesetName },
+  ];
+}
+
+/** What changes the whole map: the Map menu, on every page. The dialogs are over the map. */
+function mapCommands(editor: TerrainEditor, shell: Shell): Command[] {
+  const ready = () => shell.map !== null;
+  const showMap = async () => {
+    shell.show(pageId);
+    await tick();
+  };
+  const opens = (group: 1 | 2, id: string, name: string, dialog: TerrainDialog): Command => ({
+    id,
+    name,
+    keys: [],
+    menu: `map.${group}`,
+    ready,
+    run: async () => {
+      await showMap();
+      editor.dialog = dialog;
+    },
+  });
+  return [
+    opens(1, "mapBounds", t("terrain.menu.bounds"), "bounds"),
+    opens(1, "mapTileset", t("terrain.menu.tileset"), "tileset"),
+    opens(1, "replaceTiles", t("terrain.menu.replaceTiles"), "replaceTiles"),
+    opens(1, "replaceThings", t("terrain.menu.replaceThings"), "replaceThings"),
+    opens(1, "mapHeights", t("terrain.menu.heights"), "heights"),
+    opens(2, "itemTables", t("terrain.menu.itemTables"), "itemTables"),
+    opens(2, "randomGroups", t("terrain.menu.randomGroups"), "randomGroups"),
+    {
+      id: "makeMinimap",
+      name: t("terrain.menu.minimap"),
+      keys: [],
+      menu: "map.3",
+      ready,
+      run: async () => {
+        await showMap();
+        await editor.drawn.caughtUp();
+        await editor.makeMinimap();
+      },
+    },
+  ];
 }
 
 /** The page's commands. */
@@ -58,6 +127,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
   return [
     {
       id: "copy",
+      menu: "edit.3",
       name: t("command.copy"),
       keys: ["Ctrl+C"],
       ready: () => things.canCopy,
@@ -67,6 +137,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "paste",
+      menu: "edit.3",
       name: t("command.paste"),
       keys: ["Ctrl+V"],
       boxHasIt: true,
@@ -75,6 +146,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "deleteObject",
+      menu: "edit.3",
       name: t("command.delete"),
       keys: ["Delete"],
       ready: () => hasThings() || chosen.mark !== null,
@@ -84,6 +156,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "cutThings",
+      menu: "edit.3",
       name: t("command.cutThings"),
       keys: ["Ctrl+X"],
       ready: hasThings,
@@ -93,6 +166,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "turnThing",
+      menu: "edit.4",
       name: t("command.turnThing"),
       // On some keyboards / is typed with Shift.
       keys: ["/", "Shift+/"],
@@ -102,6 +176,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     // The next five are on the number pad in World Editor.
     {
       id: "turnThingBack",
+      menu: "edit.4",
       name: t("command.turnThingBack"),
       keys: ["*", "Shift+*"],
       ready: turns,
@@ -109,6 +184,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "quarterLeft",
+      menu: "edit.4",
       name: t("command.quarterLeft"),
       keys: ["Ctrl+/"],
       ready: turns,
@@ -116,6 +192,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "quarterRight",
+      menu: "edit.4",
       name: t("command.quarterRight"),
       keys: ["Ctrl+*"],
       ready: turns,
@@ -123,6 +200,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "mirrorLeftRight",
+      menu: "edit.4",
       name: t("command.mirrorLeftRight"),
       keys: ["Ctrl+-"],
       ready: turns,
@@ -130,6 +208,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "mirrorUpDown",
+      menu: "edit.4",
       name: t("command.mirrorUpDown"),
       keys: ["Ctrl++"],
       ready: turns,
@@ -137,6 +216,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "placeMore",
+      menu: "edit.6",
       name: t("command.placeMore"),
       keys: ["Ctrl+P"],
       ready: hasThings,
@@ -144,6 +224,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "showThingObject",
+      menu: "edit.6",
       name: t("command.showThingObject"),
       keys: ["Ctrl+F1"],
       ready: () => object() !== null,
@@ -192,6 +273,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "selectAll",
+      menu: "edit.3",
       name: t("command.selectAll"),
       keys: ["Ctrl+A"],
       boxHasIt: true,
@@ -200,6 +282,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "thingProperties",
+      menu: "edit.6",
       name: t("command.thingProperties"),
       keys: ["Enter"],
       ready: hasThings,
@@ -209,6 +292,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "raiseThing",
+      menu: "edit.5",
       name: t("command.raiseThing"),
       keys: ["Ctrl+PageUp"],
       ready: hasDoodads,
@@ -216,6 +300,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "lowerThing",
+      menu: "edit.5",
       name: t("command.lowerThing"),
       keys: ["Ctrl+PageDown"],
       ready: hasDoodads,
@@ -223,6 +308,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "growThing",
+      menu: "edit.5",
       name: t("command.growThing"),
       keys: ["PageUp"],
       ready: hasDoodads,
@@ -230,6 +316,7 @@ function thingCommands(editor: TerrainEditor, shell: Shell, lists: ObjectLists):
     },
     {
       id: "shrinkThing",
+      menu: "edit.5",
       name: t("command.shrinkThing"),
       keys: ["PageDown"],
       ready: hasDoodads,
@@ -277,6 +364,7 @@ function sightCommands(editor: TerrainEditor): Command[] {
   return [
     {
       id: "gizmo",
+      menu: "view.7",
       name: t("command.gizmo"),
       keys: ["Shift+G"],
       run: () => {
@@ -285,6 +373,7 @@ function sightCommands(editor: TerrainEditor): Command[] {
     },
     {
       id: "nextChosen",
+      menu: "view.6",
       name: t("command.nextChosen"),
       // The key left of 1, or of Enter on a Swedish keyboard.
       keys: ["`", "Ö"],
@@ -293,6 +382,7 @@ function sightCommands(editor: TerrainEditor): Command[] {
     },
     {
       id: "previousChosen",
+      menu: "view.6",
       name: t("command.previousChosen"),
       keys: ["Shift+~", "Shift+Ö"],
       ready: hasThings,
@@ -300,14 +390,22 @@ function sightCommands(editor: TerrainEditor): Command[] {
     },
     {
       id: "snapCamera",
+      menu: "view.6",
       name: t("command.snapCamera"),
       keys: ["Ctrl+Shift+C"],
       boxHasIt: true,
       run: () => view.snap(),
     },
-    { id: "lockCamera", name: t("command.lockCamera"), keys: ["C"], run: sight.switchLock },
+    {
+      id: "lockCamera",
+      menu: "view.7",
+      name: t("command.lockCamera"),
+      keys: ["C"],
+      run: sight.switchLock,
+    },
     {
       id: "limitCamera",
+      menu: "view.7",
       name: t("command.limitCamera"),
       keys: ["Ctrl+Shift+B"],
       boxHasIt: true,
@@ -315,18 +413,11 @@ function sightCommands(editor: TerrainEditor): Command[] {
     },
     {
       id: "letterbox",
+      menu: "view.7",
       name: t("command.letterbox"),
       keys: ["X"],
       run: () => {
         sight.letterbox = !sight.letterbox;
-      },
-    },
-    {
-      id: "toolsPanel",
-      name: t("command.toolsPanel"),
-      keys: ["A"],
-      run: () => {
-        sight.panel = !sight.panel;
       },
     },
   ];
@@ -334,8 +425,14 @@ function sightCommands(editor: TerrainEditor): Command[] {
 
 /** What the map shows, with the keys of World Editor's View menu. */
 function layerCommands(editor: TerrainEditor): Command[] {
-  const layer = (id: string, key: string, name: string, next: (now: Layers) => Layers) => ({
+  const layer = (
+    id: string,
+    key: string,
+    name: string,
+    next: (now: Layers) => Layers,
+  ): Command => ({
     id,
+    menu: "view.5",
     name,
     keys: [key],
     boxHasIt: true,

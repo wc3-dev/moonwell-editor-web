@@ -40,7 +40,7 @@ describe("a group of tools", () => {
   it("lets go of what another works on", async () => {
     const { editor } = await open();
     const { chosen, clip, tools } = editor;
-    editor.toggle("select");
+    expect(tools.group).toBe("select");
     chosen.choose([1]);
     editor.toggle("place");
     expect(chosen.numbers).toEqual([1]);
@@ -51,7 +51,7 @@ describe("a group of tools", () => {
     editor.toggle("cameras");
     expect(chosen.mark).toBeNull();
     editor.toggle("cameras");
-    expect(tools.group).toBeNull();
+    expect(tools.group).toBe("select");
   });
 });
 
@@ -107,7 +107,7 @@ describe("what is chosen", () => {
     expect([tools.group, tools.placing.typeId, editor.dialog]).toEqual(["place", "", null]);
   });
 
-  it("goes one at a time with Esc", async () => {
+  it("goes last with Esc, after what is pasted or dragged and the tools in hand", async () => {
     const { editor, move, press } = await open();
     const { chosen, clip, tools } = editor;
     editor.use("place");
@@ -120,17 +120,19 @@ describe("what is chosen", () => {
     const left = () => [
       clip.pasting,
       editor.mouse.drag !== null,
+      tools.group,
       chosen.numbers.length,
-      tools.placing.typeId,
     ];
     editor.letGo();
-    expect(left()).toEqual([false, true, 1, "hfoo"]);
+    expect(left()).toEqual([false, true, "place", 1]);
     editor.letGo();
-    expect(left()).toEqual([false, false, 1, "hfoo"]);
+    expect(left()).toEqual([false, false, "place", 1]);
     editor.letGo();
-    expect(left()).toEqual([false, false, 0, "hfoo"]);
+    expect(left()).toEqual([false, false, "select", 1]);
     editor.letGo();
-    expect(left()).toEqual([false, false, 0, ""]);
+    expect(left()).toEqual([false, false, "select", 0]);
+    // The type is there again with the tool.
+    expect(tools.placing.typeId).toBe("hfoo");
   });
 
   it("is what the line at the foot names, and what the view looks at", async () => {
@@ -141,7 +143,7 @@ describe("what is chosen", () => {
     expect(editor.named?.text).toBe("Point 1, 2, 3");
     editor.look();
     expect([view.camera.x, view.camera.y]).toEqual([1, 2]);
-    editor.picked = { what: "mark", mark: { kind: "camera", number: 1 } };
+    editor.mouse.over = { what: "mark", mark: { kind: "camera", number: 1 } };
     expect(editor.named?.text).toBe("Intro · gg_cam_Intro");
     editor.look();
     expect(view.camera.x).toBe(64);
@@ -156,20 +158,49 @@ describe("what is chosen", () => {
     expect(view.camera.x).toBe(0);
   });
 
-  it("is circled, as is what a click picked, and not what is under the mouse", async () => {
+  it("is circled or marked, and not what is under the mouse", async () => {
     const { editor } = await open({ things: [footman(), footman({ number: 2 })] });
     const [circles, marks] = [vi.spyOn(editor.view, "choose"), vi.spyOn(editor.view, "mark")];
     editor.mouse.over = { what: "thing", number: 1 };
-    editor.picked = { what: "mark", mark: { kind: "region", number: 1 } };
-    flushSync();
-    expect(circles).not.toHaveBeenCalledWith([1], false);
-    expect(marks).toHaveBeenLastCalledWith({ kind: "region", number: 1 });
-    editor.picked = { what: "thing", number: 1 };
-    flushSync();
-    expect(circles).toHaveBeenLastCalledWith([1], false);
     editor.chosen.choose([2]);
     flushSync();
-    expect(circles).toHaveBeenLastCalledWith([2], false);
+    expect(circles.mock.calls).toEqual([[[2], false]]);
+    editor.pickMark({ kind: "region", number: 1 });
+    flushSync();
+    expect(marks).toHaveBeenLastCalledWith({ kind: "region", number: 1 });
+  });
+});
+
+describe("what is picked in a list", () => {
+  it("is chosen with the tools that can move it, and shows when its kind was hidden", async () => {
+    const { editor } = await open({ things: [footman(), footman({ number: 2, kind: "item" })] });
+    const { chosen, tools } = editor;
+    editor.layers = { ...kindsSwitched(editor.layers, "item"), cameras: false };
+    editor.use("cliffs");
+    editor.pickThings([2]);
+    expect([tools.group, chosen.numbers, editor.layers.kinds.has("item")]).toEqual([
+      "select",
+      [2],
+      true,
+    ]);
+    editor.pickMark({ kind: "camera", number: 1 });
+    expect([tools.group, chosen.numbers, chosen.camera?.number]).toEqual(["cameras", [], 1]);
+    expect(editor.layers.cameras).toBe(true);
+    // Things are placed and chosen with the same tools.
+    editor.use("place");
+    editor.pickThings([1]);
+    expect([tools.group, chosen.numbers]).toEqual(["place", [1]]);
+  });
+
+  it("is what another page asked for, when it is of that kind", async () => {
+    const { editor } = await open({ things: [footman(), footman({ number: 2, kind: "item" })] });
+    const asked = editor.pointing.ask("unit");
+    editor.pickThings([2]);
+    editor.pickMark({ kind: "region", number: 1 });
+    expect(editor.pointing.what).toBe("unit");
+    editor.pickThings([1]);
+    expect(await asked).toEqual({ script: "gg_unit_hfoo_0001" });
+    expect(editor.chosen.numbers).toEqual([]);
   });
 });
 

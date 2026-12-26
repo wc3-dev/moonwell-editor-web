@@ -11,7 +11,7 @@ import {
 import { type BrushGroup, groundTools, groupTools } from "./groundTools.ts";
 import type { Standing } from "./placing.ts";
 
-/** The groups of tools in the header. */
+/** The groups of tools in the toolbar. */
 export type ToolGroup = BrushGroup | "select" | "place" | "regions" | "cameras";
 
 /** What a click places: a type of a kind, and the player it belongs to. */
@@ -24,8 +24,8 @@ export type Placing = {
 
 /** The tool in hand, and how each one is set, which stays as it is while the editor runs. */
 export class Tools {
-  /** The group whose tools the user has out; null for none, and then a click on the map says what is there. */
-  group = $state.raw<ToolGroup | null>(null);
+  /** The group whose tools the user has in hand: the Select tools when no others are. */
+  group = $state.raw<ToolGroup>("select");
   /** The tool last used of each group that has brushes. */
   #used = $state.raw<Record<BrushGroup, GroundTool>>({
     ground: "paint",
@@ -76,7 +76,7 @@ export class Tools {
   /** The group in hand when it is one with brushes, else null. */
   readonly brushes: BrushGroup | null = $derived.by(() => {
     const { group } = this;
-    return group !== null && group in groupTools ? (group as BrushGroup) : null;
+    return group in groupTools ? (group as BrushGroup) : null;
   });
 
   /** The group with brushes that comes after the one in hand; the first of them when that has none. */

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Palette } from "../bridge/index.ts";
@@ -8,10 +8,8 @@ import { entryOf } from "../lists/testing.ts";
 import { fakeScreen, footman, regionMark } from "../mapView/testing.ts";
 import { remembered } from "../settings/index.ts";
 import { useFolder } from "../settings/testing.ts";
-import { type Desk, type Given, openTerrain } from "./desk.svelte.testing.ts";
+import { areas, type Desk, type Given, openTerrain, showAreas } from "./desk.svelte.testing.ts";
 import { commandsOf, terrain } from "./index.ts";
-import TerrainPage from "./TerrainPage.svelte";
-import ToolsBar from "./ToolsBar.svelte";
 
 let desk: Desk;
 afterEach(() => {
@@ -22,34 +20,41 @@ afterEach(() => {
 
 async function open(given: Given = {}) {
   desk = await openTerrain(given);
-  const { editor, lists, shell } = desk;
-  render(ToolsBar, { editor, shell });
-  render(TerrainPage, { editor, lists, shell });
-  return editor;
+  showAreas(desk);
+  return desk.editor;
 }
 /** The command of the page that has a key. */
 const commandWith = (key: string) =>
   commandsOf(desk.editor, desk.shell, desk.lists).find(({ keys }) => keys.includes(key));
 const map = () => screen.getByRole("application", { name: "Map" });
 const button = (name: string) => screen.getByRole("button", { name });
-const dock = () => within(screen.getByRole("complementary", { name: "Terrain tools" }));
+const { contents, inspector, shelf } = areas;
 
-describe("the header's tools", () => {
-  it("are put in the user's hand and away again, with a panel beside the map", async () => {
+describe("the toolbar's tools", () => {
+  it("are put in the user's hand, and the Select tools when they are put away", async () => {
     const editor = await open();
-    expect(screen.queryByRole("complementary")).toBeNull();
+    expect([editor.tools.group, button("Select").ariaPressed]).toEqual(["select", "true"]);
     await fireEvent.click(button("Cliffs"));
     expect([editor.tools.group, button("Cliffs").ariaPressed]).toEqual(["cliffs", "true"]);
-    dock().getByRole("radio", { name: "Ramp" });
+    shelf().getByRole("radio", { name: "Ramp" });
     await fireEvent.click(button("Cliffs"));
-    expect(screen.queryByRole("complementary")).toBeNull();
+    expect([editor.tools.group, button("Select").ariaPressed]).toEqual(["select", "true"]);
+    shelf().getByRole("radio", { name: "Things" });
   });
+});
 
-  it("have a menu for the whole map", async () => {
-    const editor = await open();
-    await fireEvent.click(button("Map size, tileset, replace, item tables…"));
-    await fireEvent.click(await screen.findByRole("menuitem", { name: "Tileset…" }));
-    expect(editor.dialog).toBe("tileset");
+describe("the Map menu", () => {
+  it("shows the map first, whatever page asks for one of its dialogs", async () => {
+    desk = await openTerrain();
+    const show = vi.fn();
+    const { everywhere = [], page } = terrain(
+      { ...desk.shell, map: desk.shell.map, show },
+      desk.lists,
+    );
+    const { editor } = page.stage.props as { editor: typeof desk.editor };
+    expect(everywhere.map(({ menu }) => menu?.split(".")[0])).toEqual(Array(8).fill("map"));
+    await everywhere.find(({ id }) => id === "mapTileset")?.run();
+    expect([show.mock.calls, editor.dialog]).toEqual([[["showTerrain"]], "tileset"]);
   });
 });
 
@@ -121,16 +126,6 @@ describe("how the user looks at the map", () => {
     expect(document.querySelector("[data-part]")).toBeNull();
   });
 
-  it("has whole circles while the tools in hand have no gizmo", async () => {
-    const editor = await open({ things: chosenThings() });
-    editor.sight.gizmo = true;
-    const circles = vi.spyOn(editor.view, "choose");
-    editor.picked = { what: "thing", number: 2 } as never;
-    flushSync();
-    expect(circles.mock.lastCall).toEqual([[2], false]);
-    editor.sight.gizmo = false;
-  });
-
   it("goes along what is chosen, one after the other and back", async () => {
     const editor = await open({ things: chosenThings() });
     const looks = vi.spyOn(editor.view, "frame");
@@ -142,18 +137,12 @@ describe("how the user looks at the map", () => {
     expect(middles).toEqual([100, 200, 300, 100, 300, 200]);
   });
 
-  it("switches the camera's bounds, the game's angles, the bars and the panel", async () => {
-    const editor = await open();
-    const { sight } = editor;
-    editor.use("cliffs");
-    flushSync();
+  it("switches the camera's bounds, the game's angles and the bars", async () => {
+    const { sight } = await open();
     const bars = () => document.querySelectorAll(".bg-black.inset-x-0").length;
-    const panel = () => screen.queryByRole("complementary", { name: "Terrain tools" }) !== null;
-    expect([sight.ways, bars(), panel()]).toEqual([{ limited: true, locked: false }, 0, true]);
-    for (const key of ["Ctrl+Shift+B", "C", "X", "A"]) run(key);
-    expect([sight.ways, bars(), panel()]).toEqual([{ limited: false, locked: true }, 2, false]);
-    // The tool is still in hand.
-    expect(editor.tools.group).toBe("cliffs");
+    expect([sight.ways, bars()]).toEqual([{ limited: true, locked: false }, 0]);
+    for (const key of ["Ctrl+Shift+B", "C", "X"]) run(key);
+    expect([sight.ways, bars()]).toEqual([{ limited: false, locked: true }, 2]);
   });
 });
 
@@ -191,11 +180,11 @@ describe("the keys on the map", () => {
     const { commands } = terrain(desk.shell, desk.lists);
     const ready = commands.filter(({ ready }) => ready?.() ?? true).map(({ id }) => id);
     expect(ready).toEqual([
-      ...["paste", "selectThings", "terrainTools", "placeDoodads", "placeUnits", "regionTools"],
+      ...["paste", "terrainTools", "placeDoodads", "placeUnits", "regionTools"],
       ...["cameraTools", "selectAll", "nextGrid", "nextPathing", "navalPathing", "nextTerrain"],
       ...["doodadLayer", "unitLayer", "regionLayer", "cameraLayer", "waterLayer", "shadowLayer"],
       ...["lightLayer", "fogLayer", "boundsLayer", "gizmo", "snapCamera", "lockCamera"],
-      ...["limitCamera", "letterbox", "toolsPanel"],
+      ...["limitCamera", "letterbox"],
     ]);
   });
 
@@ -306,7 +295,7 @@ describe("a double click", () => {
   });
 });
 
-describe("the panel beside the map", () => {
+describe("the shelf", () => {
   const tile = (id: string, name: string, inMap: boolean) => ({ id, name, texture: "", inMap });
 
   it("has the map's tiles to paint with, and the others of its tileset", async () => {
@@ -316,9 +305,9 @@ describe("the panel beside the map", () => {
     };
     const editor = await open({ answers: { "terrain.palette": () => answered(palette) } });
     editor.use("ground");
-    await waitFor(() => dock().getByRole("button", { name: "Dirt", pressed: true }));
-    dock().getByText("1 of 64");
-    await fireEvent.click(dock().getByRole("button", { name: "Grass" }));
+    await waitFor(() => shelf().getByRole("button", { name: "Dirt", pressed: true }));
+    shelf().getByText("1 of 64");
+    await fireEvent.click(shelf().getByRole("button", { name: "Grass" }));
     expect(editor.tools.tile).toBe("Lgrs");
   });
 
@@ -327,7 +316,7 @@ describe("the panel beside the map", () => {
       answers: { "terrain.palette": () => refused("failed", "Broken.") },
     });
     editor.use("ground");
-    await waitFor(() => expect(dock().getByRole("alert").textContent).toBe("Broken."));
+    await waitFor(() => expect(shelf().getByRole("alert").textContent).toBe("Broken."));
   });
 
   it("has the types to place, those picked by chance too, of one kind at a time", async () => {
@@ -338,19 +327,26 @@ describe("the panel beside the map", () => {
     const editor = await open({ objects });
     editor.use("place");
     const types = () =>
-      dock()
+      shelf()
         .getAllByRole("option")
-        .map((row) => row.title);
+        .map((option) => option.ariaLabel);
     await waitFor(() => expect(types()).toHaveLength(4));
     expect(types()).toEqual(["Footman", "Knight", "Random Building", "Random Unit"]);
-    await fireEvent.input(dock().getByRole("textbox", { name: "Name or id…" }), {
+    await fireEvent.input(shelf().getByRole("textbox", { name: "Name or id…" }), {
       target: { value: "kni" },
     });
-    await fireEvent.click(dock().getByRole("option", { name: /Knight/ }));
+    await fireEvent.click(shelf().getByRole("option", { name: /Knight/ }));
     expect(editor.tools.placing).toEqual({ kind: "unit", typeId: "hkni", owner: 0 });
-    await fireEvent.click(dock().getByRole("radio", { name: "Doodads" }));
+    await fireEvent.click(shelf().getByRole("radio", { name: "Doodads" }));
     await waitFor(() => expect(types()).toEqual(["Rock"]));
     expect(editor.tools.placing.typeId).toBe("");
+  });
+});
+
+describe("the inspector", () => {
+  it("has the map itself while nothing is chosen", async () => {
+    await open();
+    expect(inspector().getByText("Name").nextElementSibling?.textContent).toBe("Sample");
   });
 
   it("shows what the things chosen have in common, and changes all of them", async () => {
@@ -364,9 +360,11 @@ describe("the panel beside the map", () => {
     editor.use("select");
     editor.chosen.choose([1, 2, 3]);
     flushSync();
-    dock().getByRole("heading", { name: "3 things chosen" });
-    expect(dock().getByRole("combobox", { name: "Player" }).textContent?.trim()).toBe("Several");
-    const box = (name: string) => dock().getByRole<HTMLInputElement>("textbox", { name });
+    inspector().getByRole("heading", { name: "3 things chosen" });
+    expect(inspector().getByRole("combobox", { name: "Player" }).textContent?.trim()).toBe(
+      "Several",
+    );
+    const box = (name: string) => inspector().getByRole<HTMLInputElement>("textbox", { name });
     expect([box("Facing").value, box("Scale").value]).toEqual(["90", "2"]);
     await fireEvent.input(box("Scale"), { target: { value: "20" } });
     await fireEvent.blur(box("Scale"));
@@ -382,7 +380,7 @@ describe("the panel beside the map", () => {
     editor.use("select");
     editor.chosen.choose([1]);
     flushSync();
-    const box = dock().getByRole<HTMLInputElement>("textbox", { name: "Facing" });
+    const box = inspector().getByRole<HTMLInputElement>("textbox", { name: "Facing" });
     expect(box.value).toBe("45");
     await fireEvent.keyDown(box, { key: "ArrowUp" });
     await waitFor(() => expect(desk.sent).toHaveLength(1));
@@ -396,7 +394,7 @@ describe("the panel beside the map", () => {
       answers: { "terrain.setRegion": () => answered(1) },
     });
     const typeInto = async (name: string, text: string) => {
-      const box = dock().getByRole<HTMLInputElement>("textbox", { name });
+      const box = inspector().getByRole<HTMLInputElement>("textbox", { name });
       box.focus();
       await fireEvent.input(box, { target: { value: text } });
     };
@@ -430,7 +428,7 @@ describe("the panel beside the map", () => {
     editor.use("select");
     editor.chosen.choose([1]);
     flushSync();
-    const player = dock().getByRole("combobox", { name: "Player" });
+    const player = inspector().getByRole("combobox", { name: "Player" });
     expect(player.textContent?.trim()).toBe("Player 12");
   });
 
@@ -439,8 +437,8 @@ describe("the panel beside the map", () => {
     const editor = await open({ answers });
     editor.use("regions");
     flushSync();
-    await fireEvent.click(dock().getByRole("option", { name: "Spawn" }));
-    const name = () => dock().getByRole<HTMLInputElement>("textbox", { name: "Name" });
+    await fireEvent.click(contents().getByRole("treeitem", { name: "Spawn" }));
+    const name = () => inspector().getByRole<HTMLInputElement>("textbox", { name: "Name" });
     await fireEvent.input(name(), { target: { value: "Intro" } });
     await fireEvent.keyDown(name(), { key: "Enter" });
     await waitFor(() => expect(name().ariaInvalid).toBe("true"));

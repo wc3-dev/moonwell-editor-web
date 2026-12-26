@@ -89,7 +89,7 @@ describe("the tree", () => {
 
   it("is as the user left it when the page comes back, and anew for another map", async () => {
     const { map, subject } = await showCards();
-    const { editor } = subject.page.view.props as { editor: { item: { name: string } } };
+    const { editor } = subject.page.stage.props as { editor: { item: { name: string } } };
     map.open("A");
     await waitFor(() => expect(editor.item?.name).toBe("Start"));
     map.open("B");

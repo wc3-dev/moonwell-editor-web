@@ -1,14 +1,12 @@
 import type { CameraWays } from "../mapView/index.ts";
 import { remember, remembered } from "../settings/index.ts";
 
-/** How the user looks at the map, whatever map is open: how the camera may move, and what lies over the view and beside it. */
+/** How the user looks at the map, whatever map is open: how the camera may move, and what lies over the view. */
 export class Sight {
   /** How the camera may move. */
   ways = $state.raw<CameraWays>({ limited: true, locked: false });
   /** Whether the bars of the game's cinematics lie over the view. */
   letterbox = $state(false);
-  /** Whether the panel with the tools shows beside the map. */
-  panel = $state(true);
   #gizmo = $state(remembered("showsGizmo") === true);
 
   /**

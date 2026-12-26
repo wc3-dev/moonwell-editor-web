@@ -20,14 +20,16 @@ export { RightPress } from "./rightPress.ts";
 export { default as Select, type Option } from "./Select.svelte";
 export {
   type Command,
+  type Console,
   type Fact,
   type Icon,
   type MapPick,
+  type MenuName,
+  menuNames,
   type Notice,
   nameWithKey,
   type OpenMap,
   type Page,
-  type Panel,
   type Picked,
   type Place,
   type Shell,

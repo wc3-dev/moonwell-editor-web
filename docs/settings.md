@@ -187,6 +187,14 @@ of two different pages can share a key, as one page shows at a time.
 | `lightLayer`       | Show or hide the lighting                                       | `L`                      |
 | `fogLayer`         | Show or hide the fog                                            | `F`                      |
 | `boundsLayer`      | Show or hide the playable area and camera bounds                | `B`                      |
+| `mapBounds`        | Map size and playable area                                      | none                     |
+| `mapTileset`       | The map's tileset                                               | none                     |
+| `replaceTiles`     | Replace tiles or cliffs                                         | none                     |
+| `replaceThings`    | Replace things on the map                                       | none                     |
+| `mapHeights`       | Cliff levels and heights                                        | none                     |
+| `itemTables`       | The map's item tables                                           | none                     |
+| `randomGroups`     | The map's random groups                                         | none                     |
+| `makeMinimap`      | Make the minimap picture anew                                   | none                     |
 | `gizmo`            | Show or hide the gizmo on what is chosen on the map             | `Shift+G`                |
 | `nextChosen`       | Look at the next of the things chosen on the map                | `` ` ``, `Ö`             |
 | `previousChosen`   | Look at the one before of the things chosen on the map          | `Shift+~`, `Shift+Ö`     |
@@ -194,7 +202,9 @@ of two different pages can share a key, as one page shows at a time.
 | `lockCamera`       | Keep the view at the game camera's distance and angles, or not  | `C`                      |
 | `limitCamera`      | Keep the view in the map's camera bounds, or not                | `Ctrl+Shift+B`           |
 | `letterbox`        | Show or hide the bars of the game's cinematics over the map     | `X`                      |
-| `toolsPanel`       | Show or hide the panel beside the map                           | `A`                      |
+| `contentsPanel`    | Show or hide Contents                                           | none                     |
+| `toolsPanel`       | Show or hide the Shelf                                          | `A`                      |
+| `inspectorPanel`   | Show or hide the Inspector                                      | none                     |
 | `newTrigger`       | New trigger                                                     | `Ctrl+T`                 |
 | `newCategory`      | New category                                                    | `Ctrl+G`                 |
 | `newComment`       | New comment                                                     | `Ctrl+M`                 |
@@ -213,6 +223,7 @@ of two different pages can share a key, as one page shows at a time.
 | `settings`         | Open the settings                                               | `F10`                    |
 | `commandPalette`   | Open the command palette                                        | `Ctrl+Shift+P`           |
 | `terminal`         | Show or hide the terminal                                       | `` Ctrl+` ``, `Ctrl+Ö`   |
+| `console`          | Show or hide the Console                                        | none                     |
 | `newMap`           | New map                                                         | `Ctrl+N`                 |
 | `openFolder`       | Open a map folder                                               | none                     |
 | `openArchive`      | Open a map archive (.w3x, .w3m)                                 | `Ctrl+O`                 |

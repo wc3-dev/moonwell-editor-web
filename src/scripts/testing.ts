@@ -76,6 +76,9 @@ export class FakeTriggers {
       get pick() {
         return pick();
       },
+      problems: [],
+      warnings: [],
+      facts: [],
       say: (text, { warn = false } = {}) => void this.said.push({ text, warn }),
       keyOf: (command) => ({ rename: "F2", deleteObject: "Delete" })[command] ?? "",
       visit: (_place: Place) => {},

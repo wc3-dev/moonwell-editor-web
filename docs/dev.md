@@ -21,45 +21,86 @@ Each folder in `src/` is a module. What another module may use of it is what its
 | `terrain`      | The terrain page: the map in its view, and the tools that change it         | Controls, bridge, settings, lists, map view                        |
 | `scripts`      | The script editor: the scripts that are open, in Monaco                     | Controls, bridge, settings                                         |
 | `triggers`     | The trigger page: the tree, a category's cards on a grid, and dialogs       | Controls, bridge, settings, lists, scripts                         |
-| `terminal`     | The shells in a panel under the pages, in xterm.js                          | Controls, bridge, settings                                         |
+| `console`      | What is wrong with the map, and the shells, in xterm.js                     | Controls, bridge, settings                                         |
 | `shell`        | Everything around the pages (below)                                         | Controls, bridge, settings                                         |
 
 `src/modules.test.ts` has the same list, and fails on any other import. `src/editor.ts` is the one file that uses everything:
-it lists the subjects, and hands the shell its panel. `src/main.ts` picks the connection and starts it.
+it lists the subjects, and hands the shell its console. `src/main.ts` picks the connection and starts it.
 
 ## Subjects and the shell
 
-The shell is everything around the pages: the title bar with back and forward, the header and its menu, the status bar, the
-start page, the command palette, the settings, and opening, saving and closing. It knows no subject. A subject is a function
-that takes the `Shell` and gives a `Subject`: its page, with what it has in the header, its commands, and what of it is
-changed and not saved (`controls/subject.ts`). `editor.ts` calls each one.
+The shell is everything around the pages: the top bar with the menus and the switch between the pages, where the areas are and
+how large, the status bar, the start page, the command palette, the settings, and opening, saving and closing. It knows no
+subject. A subject is a function that takes the `Shell` and gives a `Subject`: its page, by the areas below, its commands, and
+what of it is changed and not saved (`controls/subject.ts`). `editor.ts` calls each one.
 
 - **A command** has an id, a name, its keys, and what it does. Once a subject has it, it is in the palette and in the list of
   hotkeys, and its key works while the subject's page shows. The id is its name in the user's `hotkeys.json`, so it never
   changes, and it has to be in that file's schema. Commands are listed in the order they have there, and the first of two that
   have the same key runs. Subjects may share one, such as `copy`: then it has the same name in each, and the one whose page
   shows runs. The keys out of the box are in the schema and in [settings.md](settings.md) too, and a test compares them.
-- **What a subject has to say of the map**, such as how many custom objects it has, is a row in the settings' map tab (`facts`).
+- **The menus are made of the commands** (`Command.menu`). A test fails on a command that is in none, but for those that only set
+  the tool in hand. What changes the whole map counts on every page (`Subject.everywhere`).
+- **What there is to say of the map** as a whole, such as its size, is in `Shell.facts`: what its files say, and what the subjects
+  know (`Subject.facts`). The terrain page shows it while nothing is chosen.
 - **What one subject needs of another** it asks the shell for. `Shell.pick` has the user point at something on the map, and
   `Shell.showObject` goes to an object. A subject that can do it says so in its `Subject`; the types stand with the controls, so
   neither imports the other.
 - **A place** is something the user looks at, such as an object. The subject hands it to `Shell.visit`, and back and forward go
   there again. What is to be as the user left it, such as how far it was scrolled, the place keeps itself (`leave`). A kind of
   object with none picked in it is a place too.
-- **A page that has nothing to show** says why (`Page.empty`), and its button in the header is off.
+- **A page that has nothing to show** says why (`Page.empty`), and its button in the top bar is off.
 - **A page keeps the props it is made with** (`shell/SubjectView.svelte`): the subject's own state, which tells it of every change.
   Read from the shell, they would all be new after each edit of the map, and the next page's while this one still closes.
-- **What a save warns of stays** (`Session.warnings`), such as that the map's script is not up to date: whole in a list over the
-  status bar, and in the bar itself until a save has nothing to warn of. A map that is saved to be left stays open then, or
+- **What a save warns of stays** (`Session.warnings`), such as that the map's script is not up to date: whole in the console, and
+  as a number in the status bar until a save has nothing to warn of. A map that is saved to be left stays open then, or
   nobody would read it. A message (`say`) is gone after a moment, so nothing that the user has to act on goes there.
 - **What takes every key it gets**, such as an editor of code, has `data-leaves-keys` around it. The window keeps the keys of the
   commands named there, or those that it keeps from any text box when none is.
 - **A dialog and a menu** give the focus back where it was when they close. A key that is held as one opens or closes is one press:
   it does nothing more in what has the focus then (`controls/dialogs.ts`).
-- **A panel** (`Panel`) shows under every page, also while no map is open. There is one. The key that shows and hides it works
-  everywhere, and it has an entry in the menu and its setting among the general ones.
+- **The console** (`Console`) has the shelf's place while it is open, on every page and while no map is open. It stays on the page
+  while it is hidden, as shells run in it, and has its setting among the general ones.
 - **The window** has no title bar of its own: the page draws it, and works the window through the core (`shell/frame.svelte.ts`).
   When the user closes it, the page has to answer at once, and says when it may close. In a browser there is no window.
+
+## The areas
+
+Every page has the same areas, each in one place and for one thing (mdlsvensson, 2026-12-26). `Page` names those it has, and
+`shell/Workspace.svelte` lays them out.
+
+| Area       | Where           | What is in it                                                             |
+| ---------- | --------------- | ------------------------------------------------------------------------- |
+| Top Bar    | The first row   | Back and forward, the menus, the pages, the map's name                    |
+| Contents   | Left            | What the map has, to pick from                                            |
+| Toolbar    | Over the stage  | Left: the tools, and what makes something new. Right: how the stage shows |
+| Stage      | Middle          | The work itself, and over it only what belongs to a place on it           |
+| Shelf      | Under the stage | How the tool in hand is set, and what the next click makes                |
+| Inspector  | Right           | The values of what is selected                                            |
+| Console    | Over the shelf  | Text that comes out of something: problems, warnings, shells              |
+| Status Bar | The last row    | One line of how things are now                                            |
+
+What the map has already is in the inspector, and what it does not have yet is on the shelf. For something new, the first yes is
+its place:
+
+1. A preference that is set once: the settings.
+2. It has to be finished or cancelled first: a dialog, opened from a menu.
+3. It acts on the whole map or the whole program: a menu.
+4. It changes only what the user sees: the toolbar, right.
+5. It chooses the tool, or makes something new: the toolbar, left.
+6. It says what the next click makes: the shelf.
+7. The map has it, and it can be picked: the contents.
+8. It is a value of what is selected, or is done to it: the inspector.
+9. It is text that came out of something: the console.
+10. One line says it: the status bar.
+
+- **A control is in one area.** Menus, keys, the palette and a right click are other ways to it, and a right click is never the
+  only one.
+- **No area opens, closes or changes size by itself.** The user folds them and drags their edges, and `Areas` keeps that for each
+  page in `state.json`.
+- **The shelf follows the tool in hand,** never the other way round.
+- **There is one selection.** Contents, stage and inspector show the same.
+- **Esc goes one step back:** it stops a paste, then takes the Select tools, then lets go of what is selected.
 
 ## Settings
 
@@ -196,14 +237,18 @@ thing (`Kit` is what they share):
   soon as there is room (`hands/place.svelte.ts`), and sends each at once; the core makes one edit of them.
 - **The selection circles** show what is chosen. The gizmo is off until the user shows it (`Sight.gizmo`, which is remembered), and
   the circles are faint under it.
-- **How the user looks at the map** is in `Sight`, whatever map is open: the camera's limits, the cinematic bars, the panel.
+- **How the user looks at the map** is in `Sight`, whatever map is open: the camera's limits, the cinematic bars, the gizmo.
+- **The contents** (`contents/`) list everything on the map by kind and type. A map can have 45,000 things, so the groups are made
+  anew only when things came, went or changed type (`DrawnMap.roster`), and only while something shows them.
+- **Some tools are always in hand:** the Select tools when no others are.
 - **What is done with what is chosen** (`ThingActions`, `MarkActions`) is the same for a key, a button and the menu.
 - **The camera is the view's own** (`mapView/steering.ts`). The middle button moves it, or with the setting for a touchpad the
   right one, whose drag then opens no menu (`controls/rightPress.ts`). Whatever moves it goes through
   `MapView.move`: it looks no further than a bit outside the map's camera bounds, and has the game camera's distance and angles
   while it is locked to them (`MapView.ways`).
-- **The panels beside the map** (`docks/`) show how the tools in hand are set, and **the dialogs** (`dialogs/`) are for what
-  changes the whole map and for the properties of things. Both are made of the rows in `parts/`.
+- **The shelf** (`shelf/`) shows how the tools in hand are set and what they make, **the inspector** (`inspector/`) what is chosen,
+  and **the dialogs** (`dialogs/`) are for what changes the whole map and for the properties of things. All are made of the rows
+  in `parts/`.
 - **A dialog keeps what the user changed and nothing else**, and shows the map's own values for the rest. It sends all of it in
   one message, so it is one undo, and stays open with what is wrong when the core refuses it.
 
@@ -237,15 +282,16 @@ first one opens, as Monaco is most of the page's size.
 - **What was sent shows until the map has it** (`ScriptEditor.text`). The map's own text is an older one until then, and to put
   that in the document would move the caret and take the letters typed since.
 
-## The terminal
+## The console
 
-A panel of tabs. Each has a shell, which the core runs, and a screen, which is xterm.js's and is loaded with the first one.
+A row of tabs: what is wrong with the map, and one for each shell of the terminal. A shell is run by the core, and has a screen,
+which is xterm.js's and is loaded with the first one.
 
 - **A shell starts once its screen is there** (`Terminals.start`), as it has to know how wide that is. What it prints before the
   core has answered is kept until then.
-- **It runs until its tab closes,** also while the panel is hidden or another map opens. That map gets a shell of its own, once
-  the panel shows. A page that is loaded again ends those of the page before, as it has no tabs for them.
-- **The screen knows that Windows' console prints to it** (`windowsPty` in `xterm.ts`). Both have to take a larger panel alike, or
+- **It runs until its tab closes,** also while the console is hidden or another map opens. That map gets a shell of its own, once
+  a shell shows. A page that is loaded again ends those of the page before, as it has no tabs for them.
+- **The screen knows that Windows' console prints to it** (`windowsPty` in `xterm.ts`). Both have to take a larger console alike, or
   lines that were printed are lost.
 - **Only the app's window has shells.** In a browser the core says so.
 
@@ -279,7 +325,7 @@ They run without a core. `bridge/testing.ts` has two stand-ins:
 
 `shell/testing.ts` starts the whole shell on a `FakeCore`, with the files of a `.moonwell` folder that the test writes
 (`showWindow`). `terrain/desk.svelte.testing.ts` opens the terrain page on a small flat map, with a mouse whose place on the page
-is its place on the map (`openTerrain`).
+is its place on the map (`openTerrain`). `controls/testing.ts` shows every area of a page without the window (`showPage`).
 
 A test of anything that shows needs `// @vitest-environment jsdom` as its first line. jsdom has no layout, no WebGL, no Monaco
 and no xterm.js: how the map, the grid of cards and the script editor look and feel is to be tried in a browser, and the terminal

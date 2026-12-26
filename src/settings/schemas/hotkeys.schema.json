@@ -409,6 +409,70 @@
       "default": ["B"],
       "description": "Show or hide the playable area and camera bounds"
     },
+    "mapBounds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Map size and playable area"
+    },
+    "mapTileset": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "The map's tileset"
+    },
+    "replaceTiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Replace tiles or cliffs"
+    },
+    "replaceThings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Replace things on the map"
+    },
+    "mapHeights": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Cliff levels and heights"
+    },
+    "itemTables": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "The map's item tables"
+    },
+    "randomGroups": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "The map's random groups"
+    },
+    "makeMinimap": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Make the minimap picture anew"
+    },
     "gizmo": {
       "type": "array",
       "items": {
@@ -465,13 +529,29 @@
       "default": ["X"],
       "description": "Show or hide the bars of the game's cinematics over the map"
     },
+    "contentsPanel": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Show or hide Contents"
+    },
     "toolsPanel": {
       "type": "array",
       "items": {
         "type": "string"
       },
       "default": ["A"],
-      "description": "Show or hide the panel beside the map"
+      "description": "Show or hide the Shelf"
+    },
+    "inspectorPanel": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Show or hide the Inspector"
     },
     "newTrigger": {
       "type": "array",
@@ -616,6 +696,14 @@
       },
       "default": ["Ctrl+`", "Ctrl+Ö"],
       "description": "Show or hide the terminal"
+    },
+    "console": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Show or hide the Console"
     },
     "newMap": {
       "type": "array",

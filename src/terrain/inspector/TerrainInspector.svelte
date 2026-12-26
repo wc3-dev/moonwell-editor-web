@@ -1,0 +1,28 @@
+<script lang="ts">
+/** The inspector of the terrain page: the values of what is chosen on the map, or the map's own. */
+import { type Shell, t } from "../../controls/index.ts";
+import type { TerrainEditor } from "../terrain.svelte.ts";
+import CameraValues from "./CameraValues.svelte";
+import ChosenThings from "./ChosenThings.svelte";
+import GroundValues from "./GroundValues.svelte";
+import MapValues from "./MapValues.svelte";
+import RegionValues from "./RegionValues.svelte";
+
+let { editor, shell }: { editor: TerrainEditor; shell: Pick<Shell, "facts"> } = $props();
+
+const { area, camera, region, things } = $derived(editor.chosen);
+</script>
+
+<aside class="min-h-0 overflow-auto rounded-ui bg-panel px-2.5 py-2" aria-label={t("terrain.inspector")}>
+  {#if things.length > 0}
+    <ChosenThings {editor} />
+  {:else if region}
+    <RegionValues {editor} {region} />
+  {:else if camera}
+    <CameraValues {editor} {camera} />
+  {:else if area}
+    <GroundValues {editor} {area} />
+  {:else}
+    <MapValues {shell} />
+  {/if}
+</aside>

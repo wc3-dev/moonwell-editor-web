@@ -23,7 +23,7 @@ export type Kit = {
   /** The ground at the view's corners, another list each time the camera moves or the view gets another size. */
   readonly seen: readonly (readonly [x: number, y: number])[];
   /** Puts the tools of a group in the user's hand; none for null. */
-  use(group: ToolGroup | null): void;
+  use(group: ToolGroup): void;
   /** Sends an edit and gives the core's answer. A refusal is shown in the status bar, and then there is none. */
   send<Answer>(edit: () => Promise<Answer>): Promise<Answer | undefined>;
   /** Sends an edit and waits until the view has it. Gives whether the core took it. */

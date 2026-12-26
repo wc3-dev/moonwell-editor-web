@@ -23,7 +23,7 @@ function onkeydown(event: KeyboardEvent): void {
 }
 </script>
 
-<div class="mt-1 flex items-center gap-1">
+<div class="flex min-w-0 flex-1 items-center gap-1">
   <input
     class="w-full min-w-0 flex-1 rounded-ui border border-transparent bg-field px-2 py-px text-normal outline-none focus:border-accent"
     placeholder={t("fields.filterPlaceholder")}

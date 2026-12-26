@@ -110,7 +110,7 @@ describe("the command palette", () => {
 
   it("does not give it back to a button, whose ring would show", async () => {
     await withMap();
-    const menu = screen.getByRole("button", { name: "Menu" });
+    const menu = screen.getByRole("button", { name: "File" });
     menu.focus();
     await open();
     await press("Escape");

@@ -12,9 +12,11 @@ export type Icon = Component<{ size?: number }>;
 export type Subject = {
   page: Page;
   commands: Command[];
+  /** Those that count on every page, such as what changes the whole map. */
+  everywhere?: Command[];
   /** What of it is changed and not saved, such as `2 objects`; "" for nothing. */
   changed?: (state: MapState) => string;
-  /** What it knows of the open map as a whole, for the settings' page on the map. */
+  /** What it knows of the open map as a whole, for the inspector while nothing is selected. */
   facts?: () => Fact[];
   /** For the subject whose page shows the map: has the user point at something there. Null when they gave up. */
   pick?: (what: MapPick) => Promise<Picked | null>;
@@ -23,7 +25,12 @@ export type Subject = {
 };
 
 /** Something to say of a map: what it is, and what it is for this one. */
-export type Fact = { name: string; value: string };
+export type Fact = {
+  name: string;
+  value: string;
+  /** Whether the value is a path or an id. */
+  mono?: boolean;
+};
 
 /** What the user can point at on the map. */
 export type { MapPick };
@@ -31,28 +38,41 @@ export type { MapPick };
 /** What the user pointed at on the map: a thing, by the name the map's script has for it, or a point of the ground. */
 export type Picked = { script: string } | { x: number; y: number };
 
-/** A subject's page, which shows in the window while its button in the header is on. */
+/** A subject's page, by the areas of the window (docs/dev.md, "The areas"). One that it does not name is not there. */
 export type Page = {
   /** The id of the command that shows it, such as `showTerrain`. */
   id: string;
   /** That command's keys out of the box; without this it has none. */
   keys?: string[];
   name: string;
+  /** What the switch between the pages calls it: its name in one word. */
+  short?: string;
   icon: Icon;
   /** Why there is nothing on it to show now, for the tooltip of its button, which is off then; "" when there is. */
   empty?: () => string;
-  view: View;
-  /** What stands in the header while it shows. */
-  tools?: View;
+  /** The work itself: the map, an object's fields, the cards, the code. */
+  stage: View;
+  /** Over the stage: the tools or what makes something new at its left, and how the stage shows at its right. */
+  toolbar?: View;
+  /** At the left: what the map has, to pick from. */
+  contents?: View;
+  /** Under the stage: how the tool in hand is set, and what the next click makes. */
+  shelf?: View;
+  /** At the right: the values of what is selected. */
+  inspector?: View;
+  /** What the mouse does now, for the status bar; "" for nothing to say. */
+  hint?: () => string;
 };
 
-/** What shows under every page, also while no map is open, such as the terminal. */
-export type Panel = {
-  /** What the menu calls it. */
-  name: string;
-  /** Shows and hides it. Its key works on every page. */
-  toggle: Command;
-  /** It takes no room while it is hidden. */
+/** What lies over the shelf in every editor, also while no map is open: the shells, and what is wrong with the map. */
+export type Console = {
+  /** Whether it shows. */
+  readonly open: boolean;
+  /** They count on every page. */
+  commands: Command[];
+  /** Shows what is wrong with the map, and what the last save warned of. */
+  showProblems(): void;
+  /** It stays on the page while the console is hidden. */
   view: View;
   /** What the general settings have for it. */
   setting: View;
@@ -73,6 +93,10 @@ export function view<Props extends Record<string, unknown>>(
   return { component, props };
 }
 
+/** The menus at the top of the window, in their order. */
+export const menuNames = ["file", "edit", "view", "map", "help"] as const;
+export type MenuName = (typeof menuNames)[number];
+
 /** Something the user can ask for. */
 export type Command = {
   /**
@@ -82,6 +106,11 @@ export type Command = {
   id: string;
   /** Its name to show. */
   name: string;
+  /**
+   * The menu that has it, and the group of that menu, whose lowest comes first: `edit.2`. Only what sets the tool in hand is in
+   * none, as the shelf and the toolbar have it.
+   */
+  menu?: `${MenuName}.${number}`;
   /** Its keys out of the box, such as `Ctrl+Shift+Z`. The user can give it others. */
   keys: string[];
   /** Whether there is something for it to do now; always, without this. */
@@ -97,6 +126,12 @@ export type Command = {
 export type Shell = {
   /** The open map; null with none. */
   readonly map: OpenMap | null;
+  /** What was found wrong with the open map as it was read. */
+  readonly problems: readonly string[];
+  /** What the last save warned of. */
+  readonly warnings: readonly string[];
+  /** What there is to say of the open map as a whole: what its files say, and what the subjects know. */
+  readonly facts: readonly Fact[];
   /** Shows a short message in the status bar for a while. */
   say(text: string, options?: Notice): void;
   /** The first of a command's keys as the page shows it, such as `Ctrl C`; "" for none. */

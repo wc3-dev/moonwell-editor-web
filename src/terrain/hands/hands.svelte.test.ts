@@ -23,21 +23,6 @@ const outlines = () => vi.spyOn(desk.editor.view, "outline");
 const args = <Args>() => desk.sent.map(([, each]) => each as Args);
 const quiet = () => new Promise((resolve) => setTimeout(resolve, 10));
 
-describe("with no tool", () => {
-  it("a click picks what is under the mouse, and a drag does nothing", async () => {
-    const { editor, press, release, under } = await open();
-    under.number = 1;
-    press(5, 5);
-    release(5, 5);
-    expect(editor.picked).toEqual({ what: "thing", number: 1 });
-    expect(editor.named?.text).toBe("Footman · hfoo · gg_unit_hfoo_0001");
-    under.number = 0;
-    press(5, 5);
-    release(50, 5);
-    expect(editor.picked).toEqual({ what: "thing", number: 1 });
-  });
-});
-
 describe("the Select tools", () => {
   it("choose the thing clicked, and with Shift add it or take it out", async () => {
     const { editor, press, release, under } = await open({ things: two });
