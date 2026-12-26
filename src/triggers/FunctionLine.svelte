@@ -4,8 +4,8 @@
  * What it holds, such as the actions of an If, is in blocks under it. A double click changes it for another function.
  */
 import type { FunctionView, TriggerView } from "../bridge/index.ts";
-import { Picture } from "../lists/index.ts";
 import BlockTitle from "./BlockTitle.svelte";
+import CategoryIcon from "./CategoryIcon.svelte";
 import type { TriggerEditor } from "./editor.svelte.ts";
 import FunctionLine from "./FunctionLine.svelte";
 import { saysMore } from "./functions.ts";
@@ -47,7 +47,7 @@ function change(event: MouseEvent): void {
     ondblclick={change}
     ondragstart={(event) => drag.start(event, trigger.id, function_)}
   >
-    <Picture path={category?.icon ?? ""} class="size-5" />
+    <CategoryIcon path={category?.icon ?? ""} class="mt-0.5 size-4" />
     <p class="m-0 min-w-0 flex-1 wrap-anywhere">
       {#if category?.shown}<span class="text-muted">{category.title} - </span>{/if}
       {#if saysMore(function_)}<Sentence trigger={trigger.id} function={function_} {editor} />{:else}{title}{/if}

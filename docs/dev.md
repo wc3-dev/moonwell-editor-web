@@ -304,6 +304,9 @@ written and its names looked up, and what a parameter can be set to, so the page
 - **The shelf has the game's functions** (`TriggersShelf.svelte`), and `TriggerEditor.goal` is where the one picked goes: last in
   the trigger selected, or where the user asked for it. That names a function by its id, as its path changes when another comes
   before it.
+- **The icon of a category of functions is World Editor's picture drawn anew** (`CategoryIcon.svelte`). `icons/` has an SVG with
+  the name of each of the game's files, in the theme's colours. It is 16 units wide, as it shows in 16 pixels: what it is of is
+  solid, and a thin line goes along the middle of a pixel. A picture that is not drawn there shows as the game has it.
 - **The inspector has one parameter**, or the variable selected (`TriggersInspector.svelte`). `TriggerEditor.parameter` is the one
   that is open with those around it. When an undo takes the function away that it was one of, it is the one around it.
 - **A change that would hold the map's script back is asked about** first (`Emptied.svelte`): a delete, and a variable's other type.

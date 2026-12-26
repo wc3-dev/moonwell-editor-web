@@ -5,8 +5,8 @@
  * blocks under it. It is dragged by its title bar (mdlsvensson, 2026-10-31).
  */
 import type { FunctionView, TriggerView } from "../bridge/index.ts";
-import { Picture } from "../lists/index.ts";
 import BlockTitle from "./BlockTitle.svelte";
+import CategoryIcon from "./CategoryIcon.svelte";
 import type { TriggerEditor } from "./editor.svelte.ts";
 import FunctionCard from "./FunctionCard.svelte";
 import { saysMore } from "./functions.ts";
@@ -47,7 +47,7 @@ const { path, title, enabled, blocks } = $derived(function_);
     draggable={!readOnly}
     ondragstart={(event) => drag.start(event, id, function_)}
   >
-    <Picture path={editor.icons.get(function_.category) ?? ""} class="size-[14px]" />
+    <CategoryIcon path={editor.icons.get(function_.category) ?? ""} plain class="size-[14px]" />
     <span class="truncate">{title}</span>
   </div>
 
