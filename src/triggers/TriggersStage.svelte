@@ -5,6 +5,7 @@
  */
 import { SvelteFlowProvider } from "@xyflow/svelte";
 import { Menu, t } from "../controls/index.ts";
+import ChangeVariable from "./ChangeVariable.svelte";
 import DeleteItem from "./DeleteItem.svelte";
 import type { TriggerEditor } from "./editor.svelte.ts";
 import Grid from "./Grid.svelte";
@@ -12,7 +13,7 @@ import MapScript from "./MapScript.svelte";
 
 let { editor }: { editor: TriggerEditor } = $props();
 
-const { here, tree, catalog, shown } = $derived(editor);
+const { here, tree, catalog, shown, variable } = $derived(editor);
 </script>
 
 {#if editor.problem}
@@ -46,4 +47,5 @@ const { here, tree, catalog, shown } = $derived(editor);
     <Menu label={t("triggers.menu")} {...here.menu} onclose={() => (here.menu = null)} />
   {/key}
 {/if}
-{#if here.deleting}<DeleteItem {editor} item={here.deleting} />{/if}
+{#if here.deleting}<DeleteItem {editor} {...here.deleting} />{/if}
+{#if variable.asks}<ChangeVariable {variable} asks={variable.asks} />{/if}

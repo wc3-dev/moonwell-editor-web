@@ -105,7 +105,7 @@ export function itemMenu(editor: TriggerEditor, item: TreeItem, card?: CardView)
       note: editor.keyOf("deleteObject"),
       danger: true,
       off,
-      run: () => editor.askDelete(item),
+      run: () => void editor.askDelete(item),
     },
   ];
 }

@@ -66,6 +66,13 @@ export type OpenParameter = {
   around: { name: string; path: string }[];
 };
 
+/** An item that the user asked to delete. */
+export type Deleting = {
+  item: TreeItem;
+  /** The triggers it would take a value away from that the script needs. */
+  emptied: string[];
+};
+
 /** What the shelf shows: the functions of a kind that a category and the text typed find, and the one chosen. */
 class Offer {
   kind = $state<ListKind>("action");
@@ -94,7 +101,7 @@ class Here {
   /** The parameter that is open: the function on the card, by its id, and the path from there. Null for none. */
   parameter = $state.raw<{ trigger: number; function: number; path: string } | null>(null);
   /** The item it asks whether to delete. */
-  deleting = $state.raw<TreeItem | null>(null);
+  deleting = $state.raw<Deleting | null>(null);
   menu = $state.raw<{ items: MenuItem[]; at: MenuPlace } | null>(null);
   /** The item whose name is in a box to change, in its row or on its card, which clicking away does not change. */
   renaming = $state.raw<{ id: number; zone: Zone } | null>(null);
@@ -403,8 +410,14 @@ export class TriggerEditor {
       await this.edit(messages.rename({ id, name: typed }));
   }
 
-  askDelete(item: TreeItem): void {
-    this.here.deleting = item;
+  async askDelete(item: TreeItem): Promise<void> {
+    const { here } = this;
+    try {
+      const emptied = await messages.emptiedByDelete({ id: item.id });
+      here.deleting = { item, emptied };
+    } catch (error) {
+      this.warn(errorText(error));
+    }
   }
 
   async delete({ id }: TreeItem): Promise<void> {

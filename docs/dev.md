@@ -291,6 +291,8 @@ written and its names looked up, and what a parameter can be set to, so the page
   before it.
 - **The inspector has one parameter**, or the variable selected (`TriggersInspector.svelte`). `TriggerEditor.parameter` is the one
   that is open with those around it. When an undo takes the function away that it was one of, it is the one around it.
+- **A change that would hold the map's script back is asked about** first (`Emptied.svelte`): a delete, and a variable's other type.
+  The core says which triggers it would leave without a value (`emptiedByDelete`, `emptiedBySetVariable`).
 - **A function that is dragged**, from a card or from the shelf, goes to the innermost place that takes its kind
   (`drag.svelte.ts`).
 - **A script on a card is in CodeMirror** (`ScriptBox.svelte`), not in Monaco, which puts a click in the wrong place when CSS
