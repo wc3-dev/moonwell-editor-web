@@ -381,6 +381,7 @@ export class TerrainEditor implements Kit {
     $effect(() => view.choose(chosen.numbers, this.gizmo.isThere));
     $effect(() => view.mark(chosen.marks));
     $effect(() => view.showGhosts(mouse.shows?.ghosts ?? this.#hand.ghosts ?? none));
+    $effect(() => view.draft(mouse.shows?.regions ?? none));
     $effect(() => view.outline(mouse.drag?.outlines ?? this.#hand.outlines ?? none));
     $effect(() => () => {
       mouse.drop();

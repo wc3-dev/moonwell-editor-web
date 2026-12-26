@@ -178,8 +178,9 @@ has that box over it, see-through, to be seen and picked by (`helperOf` in `gl/b
 game's selection circle (`gl/circles.ts`), as large as the thing's type says, or as its model is where the type says nothing. HD's
 and Definitive Edition's are at least as large as Classic's then (`gl/classicReach.ts`): many of their trees are narrower.
 
-A region is painted on the ground, the cliffs and the water (`gl/regions.ts`): see-through in its colour, with a border one cell wide
-and a stronger cell at each corner. The surfaces' shaders read the paint from a texture with a texel a cell, as they do the pathing.
+A region is painted on the ground, the cliffs and the water (`gl/regions.ts`): see-through in its colour, with a border half a cell
+wide and a stronger mark at each corner (`regionParts.ts`), which the mouse goes by too. A texture says which regions are in each
+cell of the map, and another where each one's edges are, so the surfaces' shaders draw the edges smooth from any distance.
 
 `ModelView` (`mapView/modelView.ts`) shows one model by itself on a small canvas, for the pages that let the user pick or look at
 one. It draws with the same `ModelLayer`, so a model looks as it does on the map. A page may have only so many WebGL contexts:

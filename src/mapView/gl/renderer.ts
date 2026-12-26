@@ -37,7 +37,7 @@ import { Occlusion } from "./occlusion.ts";
 import { gridSpacing, type Overlay, PathingTexture, pathingMask } from "./overlay.ts";
 import { PickPass } from "./pickPass.ts";
 import { pictureOf, pictureView } from "./picture.ts";
-import { paintOf, RegionTexture } from "./regions.ts";
+import { paintOf, RegionTextures } from "./regions.ts";
 import { ShadowMap, shadowReach, sunView } from "./shadows.ts";
 import { dropSky, makeSky, plainSky, skyTurn } from "./sky.ts";
 import { Target } from "./target.ts";
@@ -97,7 +97,7 @@ export class MapRenderer {
   /** How large the circles are in Classic, for HD and Definitive Edition; null in Classic itself. */
   private readonly classic: ClassicReaches | null;
   private readonly pathing: PathingTexture;
-  private readonly regions: RegionTexture;
+  private readonly regions: RegionTextures;
   private readonly pick: PickPass;
   /** The tileset's terrain light (ground and cliffs) and unit light (things) at noon. */
   private readonly terrainLight: Lighting;
@@ -167,7 +167,7 @@ export class MapRenderer {
         )
       : null;
     this.pathing = new PathingTexture(gl);
-    this.regions = new RegionTexture(gl);
+    this.regions = new RegionTextures(gl);
     this.pick = new PickPass(gl);
     this.kit = new ModelKit(gl, asks, scene.mode);
     const redraw = () => asks.redraw();
@@ -205,7 +205,9 @@ export class MapRenderer {
   }
 
   /** Takes over what changed in what is shown. */
-  update(part: "layers" | "pathing" | "chosen" | "faint" | "marked" | "ghosts" | "outlines"): void {
+  update(
+    part: "layers" | "pathing" | "chosen" | "faint" | "marked" | "drafts" | "ghosts" | "outlines",
+  ): void {
     const { shown } = this;
     if (part === "layers" || part === "chosen") this.circled = false;
     if (part === "layers") {
@@ -213,7 +215,8 @@ export class MapRenderer {
       void Promise.all(this.loadDecals());
     }
     if (part === "pathing") this.pathing.set(shown.pathing);
-    if (part === "marked") this.takeMarks();
+    if (part === "marked") this.marks.mark(shown);
+    if (part === "marked" || part === "drafts") this.takeRegions();
     if (part === "outlines") this.marks.outline(shown.outlines, shown.terrain);
     if (part === "ghosts") {
       const { ghosts } = shown;
@@ -248,8 +251,8 @@ export class MapRenderer {
     }
     if (things) this.takeThings();
     else if (tiles) this.layDecals();
-    if (marks) this.takeMarks();
-    else if (ground) this.marks.mark(shown);
+    if (marks || ground) this.marks.mark(shown);
+    if (marks) this.takeRegions();
     if (ground) this.marks.outline(shown.outlines, shown.terrain);
     if (things || ground) this.circled = false;
     if (pathing) this.pathing.set(shown.pathing);
@@ -501,12 +504,13 @@ export class MapRenderer {
     this.circled = true;
   }
 
-  // The regions and cameras, and which of them are chosen.
-  private takeMarks(): void {
-    const { marked, scene, terrain } = this.shown;
-    this.marks.mark(this.shown);
+  // The regions, with those that are dragged where they are by now.
+  private takeRegions(): void {
+    const { drafts, marked, scene, terrain } = this.shown;
+    const dragged = new Set(drafts.map(({ number }) => number));
+    const regions = [...scene.regions.filter(({ number }) => !dragged.has(number)), ...drafts];
     const chosen = marked.filter(({ kind }) => kind === "region").map(({ number }) => number);
-    this.regions.set(paintOf(scene.regions, new Set(chosen), terrain));
+    this.regions.set(paintOf(regions, new Set([...chosen, ...dragged]), terrain));
   }
 
   private takeTerrainModels(): void {
@@ -551,7 +555,7 @@ export class MapRenderer {
       gridColor: rgb(layers.gridColor),
       mask: pathingMask(layers.pathing),
       cells: this.pathing.texture,
-      regions: layers.regions && this.regions.painted ? this.regions.texture : null,
+      regions: layers.regions ? this.regions.made : null,
       origin: [terrain.left, terrain.bottom],
     };
   }

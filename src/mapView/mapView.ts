@@ -20,6 +20,7 @@ import {
   heightAt,
   type Mark,
   type Outline,
+  type RegionShape,
   type Shown,
   takeOver,
 } from "./shown.ts";
@@ -86,6 +87,7 @@ export class MapView {
     chosen: [],
     faint: false,
     marked: [],
+    drafts: [],
     ghosts: [],
     outlines: [],
   } satisfies Partial<Shown>;
@@ -244,6 +246,11 @@ export class MapView {
   /** Draws things half see-through that are not on the map, as they would stand there. */
   showGhosts(things: readonly PlacedThing[]): void {
     this.#change("ghosts", things);
+  }
+
+  /** Draws regions as they would be, each in place of the one on the map with its number, all as those that stand out. */
+  draft(regions: readonly RegionShape[]): void {
+    this.#change("drafts", regions);
   }
 
   /** Draws white lines on the ground. */

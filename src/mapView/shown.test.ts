@@ -31,6 +31,7 @@ const shownNow = (change: Partial<Shown> = {}): Shown => ({
   chosen: [],
   faint: false,
   marked: [],
+  drafts: [],
   ghosts: [],
   outlines: [],
   ...change,

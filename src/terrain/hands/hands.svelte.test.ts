@@ -545,10 +545,11 @@ describe("the Regions tools", () => {
   it("draw a new one on the grid of the ground, and choose it", async () => {
     const { changed, editor, move, press, release } = await open({ answers });
     editor.use("regions");
-    const shown = outlines();
+    const shown = vi.spyOn(editor.view, "draft");
     press(-600, -600);
     move(-300, -500);
-    expect(shown.mock.calls.at(-1)?.[0][0]).toHaveLength(4);
+    const draft = { left: -608, bottom: -608, right: -288, top: -512 };
+    expect(shown.mock.calls.at(-1)?.[0]).toMatchObject([draft]);
     release(-300, -500);
     await vi.waitFor(() => expect(desk.sent).toHaveLength(1));
     expect(desk.sent[0]).toEqual([
@@ -577,8 +578,9 @@ describe("the Regions tools", () => {
     ]);
   });
 
-  it("give one another size by its border, a cell wide, and say so with the pointer", async () => {
+  it("give one another size by its border, half a cell wide, and say so with the pointer", async () => {
     const { editor, move, press, release } = await open({ answers, regions: [region] });
+    editor.view.unitsPerPixel = () => 1;
     editor.use("regions");
     const drag = (from: readonly [number, number], to: readonly [number, number]) => {
       move(...from);
@@ -588,8 +590,11 @@ describe("the Regions tools", () => {
       release(...to);
       return pointer;
     };
-    expect(drag([490, 128], [560, 300])).toBe("ew-resize");
+    expect(drag([500, 128], [560, 300])).toBe("ew-resize");
     expect(drag([256, 10], [300, -60])).toBe("ns-resize");
+    // Inside the border, and a corner goes further in than that.
+    expect(drag([490, 128], [490, 128])).toBe("move");
+    expect(drag([484, 230], [484, 230])).toBe("nesw-resize");
     expect(drag([10, 10], [-60, -60])).toBe("nesw-resize");
     expect(drag([10, 250], [-60, 330])).toBe("nwse-resize");
     // Not past the side across from it.
@@ -600,7 +605,7 @@ describe("the Regions tools", () => {
     // Looking east, what goes to the right of the map goes up on the view.
     editor.view.move({ ...editor.view.camera, yaw: Math.PI / 2 });
     move(400, 100);
-    move(490, 128);
+    move(500, 128);
     expect(editor.cursor).toBe("ns-resize");
     await quiet();
     const all = { number: 1, left: 0, bottom: 0, right: 512, top: 256 };
@@ -638,16 +643,21 @@ describe("the Regions tools", () => {
     release(300, 200);
     expect([chosen(), desk.sent]).toEqual([[2, 3], []]);
 
-    const shown = outlines();
+    const shown = vi.spyOn(editor.view, "draft");
     press(96, 96);
     move(160, 60);
     expect(editor.cursor).toBe("move");
-    expect(shown.mock.calls.at(-1)?.[0].map(([corner]) => corner)).toEqual([
-      [128, 32],
-      [664, -32],
-    ]);
+    const drafts = [
+      { number: 2, left: 128, bottom: 32 },
+      { number: 3, left: 664, bottom: -32 },
+    ];
+    expect(shown.mock.calls.at(-1)?.[0]).toMatchObject(drafts);
     release(160, 60);
-    await vi.waitFor(() => expect(desk.sent).toHaveLength(1));
+    flushSync();
+    // They stay there until the map has them.
+    expect(shown.mock.calls.at(-1)?.[0]).toMatchObject(drafts);
+    await vi.waitFor(() => expect(shown.mock.calls.at(-1)?.[0]).toEqual([]));
+    expect(desk.sent).toHaveLength(1);
     expect(desk.sent[0]).toEqual(["setRegions", { numbers: [2, 3], x: 64, y: -32 }]);
     editor.remove();
     await vi.waitFor(() => expect(desk.sent).toHaveLength(2));

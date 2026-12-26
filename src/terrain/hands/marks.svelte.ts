@@ -1,7 +1,13 @@
 import { type CameraMark, part, type RegionMark, toolRules } from "../../bridge/index.ts";
-import { cameraAt, type Outline, regionAt } from "../../mapView/index.ts";
+import {
+  cameraAt,
+  type Outline,
+  type RegionShape,
+  regionAt,
+  regionParts,
+} from "../../mapView/index.ts";
 import { type Box, regionsInBox, toggled } from "../choosing.ts";
-import { circle, rectangle } from "../groundTools.ts";
+import { circle } from "../groundTools.ts";
 import type { Kit } from "../kit.ts";
 import { Boxing } from "./boxing.svelte.ts";
 import { type Drag, type Hand, isDragged, type Point, type Press } from "./hand.ts";
@@ -124,28 +130,31 @@ export class MarksHand implements Hand {
   }
 
   /**
-   * The sides of a region at a point; null for a point off it. A side reaches as far in as the border that is drawn, but no
-   * further than a third of the region, so that a small one can be moved too.
+   * The sides of a region at a point, as they are drawn: a corner's two, or that of its border; null for a point off it. From far
+   * away they reach some pixels.
    */
   #gripOf(region: RegionMark, [x, y]: Point, outside: boolean): Grip | null {
     const { left, bottom, right, top } = region;
-    const out = outside ? this.#reach(regionGrid / 2, 8) : 0;
-    const side = (from: number, to: number, at: number): number | null => {
-      const deep = Math.min(this.#reach(regionGrid, 8), (to - from) / 3);
-      if (at < from - out || at > to + out) return null;
+    const out = outside ? this.#reach(regionParts.border, 8) : 0;
+    if (x < left - out || x > right + out || y < bottom - out || y > top + out) return null;
+    const side = (from: number, to: number, at: number, reach: number): number => {
+      const deep = Math.min(reach, (to - from) * regionParts.share);
       if (at < from + deep) return -1;
       return at > to - deep ? 1 : 0;
     };
-    const [across, up] = [side(left, right, x), side(bottom, top, y)];
-    return across === null || up === null ? null : [across, up];
+    const sides = (reach: number) =>
+      [side(left, right, x, reach), side(bottom, top, y, reach)] as const;
+    const corner = sides(this.#reach(regionParts.corner, 10));
+    if (corner[0] !== 0 && corner[1] !== 0) return corner;
+    return sides(this.#reach(regionParts.border, 8));
   }
 
   /** A drag that draws a new region. */
   #draw(from: Point, start: Press): Drag {
     const edges = (to: Point): Edges => [onGrid(from[0]), onGrid(from[1]), ...cornerOf(from, to)];
     return follow(start, {
-      outline: (to) => [rectangle(edges(to))],
-      done: (to) => void this.#set(null, edges(to)),
+      regions: (to) => [shapeOf(drawn, edges(to))],
+      done: (to) => this.#set(null, edges(to)),
     });
   }
 
@@ -166,30 +175,31 @@ export class MarksHand implements Hand {
     const before = [left, bottom, right, top];
     return follow(start, {
       cursor: this.cursor,
-      outline: (to) => [rectangle(edges(to))],
+      regions: (to) => [shapeOf(region, edges(to))],
       done: (to) => {
         const after = edges(to);
-        if (after.some((edge, at) => edge !== before[at])) void this.#set(number, after);
+        return after.some((edge, at) => edge !== before[at]) && this.#set(number, after);
       },
     });
   }
 
   /** A drag that moves all the regions chosen; a click on one of them chooses it alone. */
   #carry({ number }: RegionMark, from: Point, start: Press): Drag {
-    const { chosen, send } = this.#kit;
+    const { chosen, edit } = this.#kit;
     const { regions } = chosen;
     return follow(start, {
       cursor: this.cursor,
-      outline: (to) => {
+      regions: (to) => {
         const [x, y] = gridStep(from, to);
-        return regions.map(({ left, bottom, right, top }) =>
-          rectangle([left + x, bottom + y, right + x, top + y]),
-        );
+        return regions.map((region) => {
+          const { left, bottom, right, top } = region;
+          return shapeOf(region, [left + x, bottom + y, right + x, top + y]);
+        });
       },
       done: (to) => {
         const [x, y] = gridStep(from, to);
         const numbers = regions.map((region) => region.number);
-        if (x !== 0 || y !== 0) void send(() => messages.setRegions({ numbers, x, y }));
+        return (x !== 0 || y !== 0) && edit(() => messages.setRegions({ numbers, x, y }));
       },
       clicked: () => {
         chosen.mark = { kind: "region", number };
@@ -199,9 +209,11 @@ export class MarksHand implements Hand {
 
   /** Gives a region these edges, or makes one of them when it has no number. */
   async #set(number: number | null, [left, bottom, right, top]: Edges): Promise<void> {
-    const { chosen, send } = this.#kit;
+    const { chosen, drawn, send } = this.#kit;
     const made = await send(() => messages.setRegion({ number, left, bottom, right, top }));
-    if (made !== undefined) chosen.mark = { kind: "region", number: made };
+    if (made === undefined) return;
+    chosen.mark = { kind: "region", number: made };
+    await drawn.caughtUp();
   }
 
   #moveCamera({ number }: CameraMark, start: Press): Drag {
@@ -218,6 +230,22 @@ export class MarksHand implements Hand {
   }
 }
 
+/** A region as it is drawn, before the core has given it its number and colour. */
+const drawn = { number: -1, color: 0xffffff };
+
+/** A region with other edges, whichever of two across from each other is the first. */
+const shapeOf = (
+  { number, color }: Pick<RegionShape, "number" | "color">,
+  [x0, y0, x1, y1]: Edges,
+): RegionShape => ({
+  number,
+  color,
+  left: Math.min(x0, x1),
+  bottom: Math.min(y0, y1),
+  right: Math.max(x0, x1),
+  top: Math.max(y0, y1),
+});
+
 /** An edge of a region, kept at least a cell to one side of the edge across from it when both would be one. */
 const apart = (across: number, edge: number, side: number): number =>
   edge === across ? across + side * regionGrid : edge;
@@ -229,30 +257,32 @@ function cornerOf(from: Point, to: Point): Point {
   return [edge(from[0], to[0]), edge(from[1], to[1])];
 }
 
-/** What a drag shows where the mouse is, and does there in the end. */
+/** What a drag shows where the mouse is, and does there in the end, which may take a while. */
 type Does = {
-  outline(to: Point): readonly Outline[];
-  done(to: Point): void;
+  outline?(to: Point): readonly Outline[];
+  regions?(to: Point): readonly RegionShape[];
+  done(to: Point): unknown;
   /** What it does when the mouse has not gone some way on the page. */
   clicked?(): void;
   cursor?: string;
 };
 
-function follow(start: Press, { outline, done, clicked, cursor }: Does): Drag {
+function follow(start: Press, { outline, regions, done, clicked, cursor }: Does): Drag {
   /** Where the mouse is by now; null until it has gone far enough on the page. */
   let to = $state.raw<Point | null>(null);
-  const outlines = $derived(to ? outline(to) : []);
+  const outlines = $derived(to ? outline?.(to) : undefined);
+  const shapes = $derived(to ? regions?.(to) : undefined);
   return {
     cursor,
     get outlines() {
       return outlines;
     },
+    get regions() {
+      return shapes;
+    },
     move: (at) => {
       if (at.ground && (to || isDragged(start, at))) to = at.ground;
     },
-    end: () => {
-      if (to) done(to);
-      else clicked?.();
-    },
+    end: () => (to ? done(to) : clicked?.()),
   };
 }

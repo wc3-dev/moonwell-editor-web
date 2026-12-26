@@ -6,4 +6,5 @@ export { type At, type CameraWays, type Graphics, MapView, type Under } from "./
 export { ModelPictures } from "./modelPictures.ts";
 export { colorBehind, type ModelHost, type ModelState, ModelView } from "./modelView.ts";
 export { cameraAt, regionAt } from "./picking.ts";
-export type { Mark, Outline } from "./shown.ts";
+export { regionParts } from "./regionParts.ts";
+export type { Mark, Outline, RegionShape } from "./shown.ts";

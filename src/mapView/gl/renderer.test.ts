@@ -14,6 +14,7 @@ vi.mock("./program.ts", () => ({
   floatRows: () => {},
   maskTexture: () => ({}),
   byteTexture: () => ({}),
+  numberTexture: () => ({}),
   plainTexture: () => ({}),
 }));
 
@@ -41,6 +42,7 @@ const dry = (mode: Scene["mode"]): Shown => ({
   chosen: [],
   faint: false,
   marked: [],
+  drafts: [],
   ghosts: [],
   outlines: [],
 });
