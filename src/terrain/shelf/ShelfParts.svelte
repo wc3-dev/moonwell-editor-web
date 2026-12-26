@@ -7,7 +7,7 @@ let { settings, picks }: { settings: Snippet; picks?: Snippet } = $props();
 
 <div
   class="flex min-h-0 flex-col gap-3 overflow-auto px-2.5 py-2 {picks
-    ? 'w-[270px] shrink-0 border-r border-line-faint'
+    ? 'w-[45%] min-w-[180px] max-w-[270px] shrink-0 border-r border-line-faint'
     : 'flex-1'}"
 >
   {@render settings()}

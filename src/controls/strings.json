@@ -565,7 +565,7 @@
   "terrain.grid.large": "Large",
   "terrain.grid.medium": "Medium",
   "terrain.grid.small": "Small",
-  "terrain.groundChosen": "Piece of the terrain",
+  "terrain.groundChosen": "Area of the map",
   "terrain.group": "Random group",
   "terrain.group.cameras": "Cameras",
   "terrain.group.cliffs": "Cliffs",

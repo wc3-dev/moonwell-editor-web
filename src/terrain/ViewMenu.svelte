@@ -66,9 +66,10 @@ const { sight } = $derived(editor);
   <Popover.Trigger
     class="ml-auto flex h-[22px] shrink-0 items-center gap-1.5 rounded-ui px-2 text-soft hover:bg-hover hover:text-normal aria-expanded:bg-raised"
     title={t("terrain.layers")}
+    aria-label={t("terrain.view")}
   >
     <Eye size={14} />
-    {t("terrain.view")}
+    <span class="max-[860px]:hidden">{t("terrain.view")}</span>
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Content

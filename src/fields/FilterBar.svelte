@@ -6,6 +6,7 @@
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
 import Eye from "@lucide/svelte/icons/eye";
 import EyeOff from "@lucide/svelte/icons/eye-off";
+import ListFilter from "@lucide/svelte/icons/list-filter";
 import PencilLine from "@lucide/svelte/icons/pencil-line";
 import X from "@lucide/svelte/icons/x";
 import { IconButton, Popover, t, tCount } from "../controls/index.ts";
@@ -21,6 +22,12 @@ function onkeydown(event: KeyboardEvent): void {
   event.stopPropagation();
   panel.filter = "";
 }
+
+const categories = $derived(
+  panel.hiddenCount === 0
+    ? t("fields.allCategories")
+    : tCount("fields.hiddenCategories", panel.hiddenCount),
+);
 </script>
 
 <div class="flex min-w-0 flex-1 items-center gap-1">
@@ -42,14 +49,16 @@ function onkeydown(event: KeyboardEvent): void {
   <button
     type="button"
     class="dropdown flex h-[22px] shrink-0 cursor-pointer items-center gap-1 rounded-ui border border-transparent bg-field px-1.5 text-soft hover:border-muted"
+    title={categories}
+    aria-label={categories}
     aria-haspopup="dialog"
     aria-expanded={open}
     bind:this={button}
     onclick={() => (open = !open)}
   >
-    {panel.hiddenCount === 0
-      ? t("fields.allCategories")
-      : tCount("fields.hiddenCategories", panel.hiddenCount)}
+    <!-- A small window leaves the room to the filter. -->
+    <ListFilter size={14} class="min-[1041px]:hidden {panel.hiddenCount > 0 ? 'text-accent-text' : ''}" />
+    <span class="max-[1040px]:hidden">{categories}</span>
     <ChevronDown size={12} class="text-faint" />
   </button>
   {#if panel.narrowed}

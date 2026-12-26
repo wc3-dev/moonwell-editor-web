@@ -78,11 +78,17 @@ function onkeydown(event: KeyboardEvent): void {
   event.preventDefault();
   editor.letGo();
 }
+
+const room = $state({ width: 0, height: 0 });
 </script>
 
 <svelte:window {onkeydown} />
 
-<div class="relative min-h-0 overflow-hidden rounded-ui bg-[#0d0d12]">
+<div
+  class="relative min-h-0 overflow-hidden rounded-ui bg-[#0d0d12]"
+  bind:clientWidth={room.width}
+  bind:clientHeight={room.height}
+>
   <!-- The view's canvas takes the focus and the keys. -->
   <div
     class="h-full {cursor}"
@@ -117,7 +123,7 @@ function onkeydown(event: KeyboardEvent): void {
       <p class="m-0 rounded-ui bg-panel/90 px-2 py-1 {warn ? 'text-warning' : 'text-muted'}">{text}</p>
     {/each}
   </div>
-  {#if editor.minimap}<Minimap {editor} />{/if}
+  {#if editor.minimap}<Minimap {editor} {room} />{/if}
   {#if pointing.what}
     <p
       class="pointer-events-none absolute top-3 left-1/2 m-0 -translate-x-1/2 rounded-ui border border-accent bg-panel/95 px-3 py-1 text-normal"

@@ -451,6 +451,26 @@ describe("the areas", () => {
     expect(screen.queryByRole("button", { name: "Show or hide the Shelf" })).toBeNull();
   });
 
+  it("leave the stage the widest in a small window, unless they were made wider", async () => {
+    const { shell } = await withMap({}, undefined, twoPages());
+    const { areas } = shell;
+    const beside = () => [areas.size("contents"), areas.size("inspector")];
+    const wide = window.innerWidth;
+    const resize = (width: number) => {
+      window.innerWidth = width;
+      window.dispatchEvent(new Event("resize"));
+      flushSync();
+    };
+    resize(1500);
+    expect(beside()).toEqual([270, 290]);
+    areas.resize("contents", 300);
+    resize(900);
+    expect(beside()).toEqual([300, 225]);
+    areas.reset("contents");
+    expect(beside()).toEqual([243, 225]);
+    resize(wide);
+  });
+
   it("change size with a drag, are kept once it ends, and are as usual after a double click", async () => {
     const { asked, shell } = await withMap({}, undefined, twoPages());
     const edge = screen.getByTitle(/^Drag to change the size of Contents/);

@@ -76,7 +76,7 @@ function atBox(input: HTMLInputElement): void {
   class="flex min-h-0 min-w-0 overflow-hidden rounded-ui bg-panel"
   aria-label={t("triggers.functions")}
 >
-  <div class="flex w-[200px] shrink-0 flex-col gap-1.5 border-r border-line-faint px-2 py-2">
+  <div class="flex w-[30%] min-w-[110px] max-w-[200px] shrink-0 flex-col gap-1.5 border-r border-line-faint px-2 py-2">
     <div class="flex gap-0.5" role="group" aria-label={t("triggers.function.kind")}>
       {#each functionIcons as [each, icon] (each)}
         <IconButton
@@ -114,9 +114,9 @@ function atBox(input: HTMLInputElement): void {
       box={atBox}
     />
   </div>
-  <div class="flex w-[260px] shrink-0 flex-col gap-2 overflow-auto border-l border-line-faint px-2.5 py-2">
+  <div class="flex w-[34%] min-w-[130px] max-w-[260px] shrink-0 flex-col gap-2 overflow-auto border-l border-line-faint px-2.5 py-2">
     {#if chosen}
-      <p class="m-0 text-normal">{sentence}</p>
+      <p class="m-0 text-normal wrap-anywhere">{sentence}</p>
       {#if chosen.hint}<p class="m-0 text-muted">{chosen.hint}</p>{/if}
     {/if}
     <div class="mt-auto flex flex-col items-start gap-1">

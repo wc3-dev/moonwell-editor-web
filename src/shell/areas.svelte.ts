@@ -13,6 +13,8 @@ type Kept = { sizes: Partial<Record<AreaName, number>>; folded: readonly AreaNam
 
 const names: readonly AreaName[] = ["contents", "shelf", "inspector"];
 const usual: Readonly<Record<AreaName, number>> = { contents: 270, shelf: 230, inspector: 290 };
+/** The most of a window's width that an area has while it has its usual size: the stage is the widest in a small one too. */
+const share: Readonly<Partial<Record<AreaName, number>>> = { contents: 0.27, inspector: 0.25 };
 export const least: Readonly<Record<AreaName, number>> = {
   contents: 160,
   shelf: 100,
@@ -23,10 +25,15 @@ export const least: Readonly<Record<AreaName, number>> = {
 export class Areas {
   readonly #page: () => string;
   #all = $state.raw<Readonly<Record<string, Kept>>>(read());
+  #width = $state(window.innerWidth);
 
   /** @param page The id of the page that shows; "" while no map is open. */
   constructor(page: () => string) {
     this.#page = page;
+    // The areas are there as long as the window is.
+    window.addEventListener("resize", () => {
+      this.#width = window.innerWidth;
+    });
   }
 
   get #now(): Kept {
@@ -38,7 +45,10 @@ export class Areas {
   }
 
   size(area: AreaName): number {
-    return this.#now.sizes[area] ?? usual[area];
+    const made = this.#now.sizes[area];
+    if (made !== undefined) return made;
+    const part = share[area];
+    return part ? Math.min(usual[area], Math.round(this.#width * part)) : usual[area];
   }
 
   /** Whether the user has folded an area away. */
