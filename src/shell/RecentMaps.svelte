@@ -36,19 +36,19 @@ async function forget(map: RecentMap): Promise<void> {
   <ul class="m-0 list-none p-0" aria-label={t("start.recent")}>
     {#each maps as map (map.path)}
       {@const { name, folder } = placeOf(map.path)}
-      <li class="group flex min-w-0 items-center rounded-ui pr-1 hover:bg-hover">
+      <li class="group flex min-w-0 items-center rounded-ui pr-1.5 hover:bg-hover">
         <button
           type="button"
-          class="flex min-w-0 flex-1 items-baseline gap-3 px-2 py-1 text-left disabled:opacity-45 {map.found
-            ? 'text-normal'
-            : 'text-faint'}"
+          class="flex min-w-0 flex-1 flex-col px-2 py-1 text-left disabled:opacity-45"
           aria-label={name}
           title={map.found ? map.path : t("start.gone", { path: map.path })}
           disabled={!shell.canOpen}
           onclick={() => open(map)}
         >
-          <span class="max-w-[60%] shrink-0 truncate">{name}</span>
-          <span class="min-w-0 truncate text-[12px] {map.found ? 'text-muted' : ''}">{folder}</span>
+          <span class="max-w-full truncate {map.found ? 'font-semibold text-normal' : 'text-muted'}">{name}</span>
+          <span class="max-w-full truncate font-mono text-[11px] leading-4 {map.found ? 'text-muted/75' : 'text-faint'}">
+            {folder}
+          </span>
         </button>
         <button
           type="button"

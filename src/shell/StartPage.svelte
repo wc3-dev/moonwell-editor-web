@@ -3,11 +3,9 @@
  * What shows while no map is open: the well on its own night, whatever the theme, and what to open beside it (mdlsvensson,
  * 2026-12-26). When the game is not found, or did not load, it asks for its folder, and the maps wait for it.
  */
-import CommandIcon from "@lucide/svelte/icons/command";
 import FileArchive from "@lucide/svelte/icons/file-archive";
 import FilePlus from "@lucide/svelte/icons/file-plus";
 import FolderOpen from "@lucide/svelte/icons/folder-open";
-import Settings from "@lucide/svelte/icons/settings";
 import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
 import { type Icon, t } from "../controls/index.ts";
 import { settings } from "../settings/index.ts";
@@ -18,7 +16,11 @@ let { shell }: { shell: EditorShell } = $props();
 
 const { game, session, frame } = $derived(shell);
 const missing = $derived(game.view === "missing" || game.view === "failed");
-const loading = $derived(!missing && game.view !== "ready");
+/** What the page waits for; empty when for nothing. */
+const doing = $derived.by(() => {
+  if (session.opening) return t("start.opening");
+  return missing || game.view === "ready" ? "" : t("start.loading");
+});
 
 /** The logo's width and height in its own pixels. */
 const art = 256;
@@ -32,32 +34,18 @@ const pixel = $derived.by(() => {
 });
 </script>
 
-{#snippet tile(id: string, Icon: Icon, label: string)}
-  {@const { ready, run } = shell.command(id)}
+{#snippet tile(id: string, Icon: Icon)}
+  {@const { name, ready, run } = shell.command(id)}
   {@const key = shell.keyOf(id)}
   <button
     type="button"
     class="tile rounded-ui border border-line-faint bg-panel p-3.5 text-left text-normal hover:border-line hover:bg-hover disabled:pointer-events-none disabled:opacity-45"
-    aria-label={label}
+    aria-label={name}
     disabled={ready?.() === false}
     onclick={run}
   >
     <span class="text-accent-text"><Icon size={20} /></span>
-    <span class="label truncate">{label}</span>
-    {#if key}<kbd class="font-mono text-[11px] leading-4 text-muted">{key}</kbd>{/if}
-  </button>
-{/snippet}
-
-{#snippet more(id: string, Icon: Icon, label: string)}
-  {@const key = shell.keyOf(id)}
-  <button
-    type="button"
-    class="flex items-center gap-2 rounded-ui px-2 py-1 text-soft hover:bg-hover hover:text-normal"
-    aria-label={label}
-    onclick={shell.command(id).run}
-  >
-    <Icon size={15} />
-    {label}
+    <span class="label truncate">{name}</span>
     {#if key}<kbd class="font-mono text-[11px] leading-4 text-muted">{key}</kbd>{/if}
   </button>
 {/snippet}
@@ -86,7 +74,7 @@ const pixel = $derived.by(() => {
         </picture>
       </h1>
       <p class="m-0 h-5" role="status">
-        {loading ? t("start.loading") : [t("window.app"), frame.about?.version].filter(Boolean).join(" ")}
+        {doing || [t("window.app"), frame.about?.version].filter(Boolean).join(" ")}
       </p>
     </div>
   </div>
@@ -121,9 +109,9 @@ const pixel = $derived.by(() => {
       {/if}
 
       <div class="tiles grid gap-2" role="group" aria-label={t("start.open")}>
-        {@render tile("newMap", FilePlus, t("start.newMap"))}
-        {@render tile("openFolder", FolderOpen, session.opening ? t("start.opening") : t("start.openFolder"))}
-        {@render tile("openArchive", FileArchive, t("start.openArchive"))}
+        {@render tile("newMap", FilePlus)}
+        {@render tile("openArchive", FileArchive)}
+        {@render tile("openFolder", FolderOpen)}
       </div>
 
       <section class="mt-9">
@@ -141,11 +129,6 @@ const pixel = $derived.by(() => {
         </div>
         <RecentMaps {shell} />
       </section>
-
-      <div class="mt-7 flex flex-wrap gap-1">
-        {@render more("settings", Settings, t("start.settings"))}
-        {@render more("commandPalette", CommandIcon, t("start.commands"))}
-      </div>
     </div>
   </div>
 </main>

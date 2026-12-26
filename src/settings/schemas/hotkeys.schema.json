@@ -15,7 +15,15 @@
         "type": "string"
       },
       "default": ["Ctrl+S"],
-      "description": "Save the map"
+      "description": "Save Map"
+    },
+    "saveAs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Ctrl+Shift+S"],
+      "description": "Save Map As"
     },
     "undo": {
       "type": "array",
@@ -431,7 +439,7 @@
         "type": "string"
       },
       "default": [],
-      "description": "Map size and playable area"
+      "description": "Map Size"
     },
     "mapTileset": {
       "type": "array",
@@ -439,23 +447,15 @@
         "type": "string"
       },
       "default": [],
-      "description": "The map's tileset"
+      "description": "Modify Tileset"
     },
-    "replaceTiles": {
+    "findReplace": {
       "type": "array",
       "items": {
         "type": "string"
       },
       "default": [],
-      "description": "Replace tiles or cliffs"
-    },
-    "replaceThings": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "default": [],
-      "description": "Replace things on the map"
+      "description": "Find and Replace"
     },
     "mapHeights": {
       "type": "array",
@@ -487,7 +487,7 @@
         "type": "string"
       },
       "default": [],
-      "description": "Make the minimap picture anew"
+      "description": "Update Minimap"
     },
     "play": {
       "type": "array",
@@ -831,7 +831,7 @@
         "type": "string"
       },
       "default": ["F10"],
-      "description": "Open the settings"
+      "description": "Preferences"
     },
     "commandPalette": {
       "type": "array",
@@ -863,15 +863,7 @@
         "type": "string"
       },
       "default": ["Ctrl+N"],
-      "description": "New map"
-    },
-    "openFolder": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "default": [],
-      "description": "Open a map folder"
+      "description": "New Map"
     },
     "openArchive": {
       "type": "array",
@@ -879,7 +871,15 @@
         "type": "string"
       },
       "default": ["Ctrl+O"],
-      "description": "Open a map archive (.w3x, .w3m)"
+      "description": "Open Map"
+    },
+    "openFolder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": ["Ctrl+Shift+O"],
+      "description": "Open Folder"
     },
     "reload": {
       "type": "array",
@@ -887,7 +887,7 @@
         "type": "string"
       },
       "default": [],
-      "description": "Reload the map from disk"
+      "description": "Reload Map from Disk"
     },
     "about": {
       "type": "array",

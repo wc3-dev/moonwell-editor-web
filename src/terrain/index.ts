@@ -106,8 +106,7 @@ function mapCommands(editor: TerrainEditor, shell: Shell): Command[] {
   return [
     opens("mapBounds", t("terrain.menu.bounds"), "bounds"),
     opens("mapTileset", t("terrain.menu.tileset"), "tileset"),
-    opens("replaceTiles", t("terrain.menu.replaceTiles"), "replaceTiles"),
-    opens("replaceThings", t("terrain.menu.replaceThings"), "replaceThings"),
+    opens("findReplace", t("terrain.menu.findReplace"), "findReplace"),
     opens("mapHeights", t("terrain.menu.heights"), "heights"),
     lists("itemTables", t("terrain.tables.items"), "itemTable"),
     lists("randomGroups", t("terrain.tables.groups"), "randomGroup"),

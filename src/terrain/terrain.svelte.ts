@@ -47,7 +47,7 @@ const messages = part("terrain");
 export type Note = { text: string; warn: boolean };
 
 /** The dialogs of the page. */
-export type TerrainDialog = "bounds" | "tileset" | "replaceTiles" | "replaceThings" | "heights";
+export type TerrainDialog = "bounds" | "tileset" | "findReplace" | "heights";
 
 const none: never[] = [];
 

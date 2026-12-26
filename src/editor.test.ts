@@ -38,8 +38,8 @@ async function openTheMap(conversation = editAUnit()): Promise<void> {
   // What the editor opens with until the settings turn it off.
   const notice = await screen.findByRole("dialog", { name: /alpha software/ });
   await fireEvent.click(within(notice).getByRole("button", { name: "Close" }));
-  await waitFor(() => expect(button("Open map folder…").disabled).toBe(false));
-  await fireEvent.click(button("Open map folder…"));
+  await waitFor(() => expect(button("Open Folder…").disabled).toBe(false));
+  await fireEvent.click(button("Open Folder…"));
   const box = await screen.findByLabelText("The path of a map folder or archive (.w3x, .w3m)");
   await fireEvent.input(box, { target: { value: map } });
   await fireEvent.click(button("Open"));
@@ -81,8 +81,8 @@ describe("the editor", () => {
     expect(within(recent).getByRole("button", { name: "Gone.w3x" }).title).toBe(
       "C:\\Maps\\Gone.w3x is not there any more.",
     );
-    await waitFor(() => expect(button("Open map folder…").disabled).toBe(false));
-    expect(button("Open map folder…").textContent).toContain("Ctrl O");
+    await waitFor(() => expect(button("Open Folder…").disabled).toBe(false));
+    expect(button("Open Folder…").textContent).toContain("Ctrl O");
     expect(core.names[0]).toBe("settings.files");
     await fireEvent.click(button("View"));
     await screen.findByRole("menuitem", { name: "Show or hide the terminal Ctrl `" });
@@ -115,7 +115,9 @@ describe("the editor", () => {
 
     // Another map waits for what happens to the edit.
     await fireEvent.click(button("File"));
-    await fireEvent.click(await screen.findByRole("menuitem", { name: "Open a map folder" }));
+    await fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Open Folder… Ctrl Shift O" }),
+    );
     const box = await screen.findByLabelText("The path of a map folder or archive (.w3x, .w3m)");
     await fireEvent.input(box, { target: { value: map } });
     await fireEvent.click(button("Open"));
@@ -211,11 +213,11 @@ describe("the commands", () => {
     }
   });
 
-  it("are each in a menu, but for those that only set the tool in hand", () => {
-    const tools = shell()
+  it("are each in a menu, but for those that only set the tool in hand and those with a button of their own", () => {
+    const others = shell()
       .everyCommand.filter(({ menu }) => menu === undefined)
       .map(({ id }) => id);
-    expect(tools).toEqual([
+    expect(others).toEqual([
       ...["selectThings", "selectArea", "terrainTools", "placeDoodads", "placeUnits"],
       ...[
         "regionTools",
@@ -228,6 +230,7 @@ describe("the commands", () => {
         "brushSize8",
       ],
       ...["roundBrush", "squareBrush"],
+      ...["play", "stopGame"],
     ]);
   });
 

@@ -1,3 +1,4 @@
+export { default as Badge } from "./Badge.svelte";
 export { boxLook } from "./box.ts";
 export { default as CheckRow } from "./CheckRow.svelte";
 export { default as Choice } from "./Choice.svelte";

@@ -185,16 +185,16 @@ describe("the commands", () => {
     expect(shell.commandOf("F5")?.id).toBe("save");
     expect(shell.commandOf("Ctrl+3")?.id).toBe("showObjects");
     expect([shell.keyOf("save"), shell.keyOf("showTerrain")]).toEqual(["F5", ""]);
-    expect(shell.nameWithKey("save")).toBe("Save the map (F5)");
+    expect(shell.nameWithKey("save")).toBe("Save Map (F5)");
     expect(shell.nameWithKey("showTerrain")).toBe("Show the Terrain Editor");
   });
 
   it("are offered when they can run where the user is", async () => {
-    expect(offered()).toEqual(["settings", "newMap", "openFolder", "openArchive", "about"]);
+    expect(offered()).toEqual(["settings", "newMap", "openArchive", "openFolder", "about"]);
     await shell.session.open("A");
     expect(offered()).toEqual([
-      ...["save", "undo", "redo", "copyObject", "deleteObject", "nextGrid", "settings"],
-      ...["newMap", "openFolder", "openArchive", "reload", "about", "showObjects"],
+      ...["save", "saveAs", "undo", "redo", "copyObject", "deleteObject", "nextGrid"],
+      ...["settings", "newMap", "openArchive", "openFolder", "reload", "about", "showObjects"],
     ]);
   });
 
